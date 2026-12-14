@@ -5,7 +5,7 @@ const PORT = 5183;
 export default defineConfig({
   // The test file sits at the root because tsconfig.json covers root *.ts files.
   testDir: '.',
-  testMatch: 'ui.e2e.test.ts',
+  testMatch: '*.e2e.test.ts',
   outputDir: 'test-results',
   fullyParallel: false,
   workers: 1,

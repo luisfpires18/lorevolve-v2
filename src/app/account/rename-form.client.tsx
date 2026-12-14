@@ -17,6 +17,7 @@ export function RenameForm({ action, name }: RenameFormProps) {
       <Field
         name="name"
         label="Name"
+        autoComplete="name"
         defaultValue={state.name ?? name}
         required
         maxLength={80}

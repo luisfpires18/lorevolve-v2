@@ -1,1 +1,1 @@
-export { authHandler, getActor, renameAccount } from './operations';
+export { authHandler, authSettings, getActor, renameAccount } from './operations';

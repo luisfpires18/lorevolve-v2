@@ -21,6 +21,13 @@ export const auth = betterAuth({
     disableSignUp: !emailConfigured,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
+    // The sign-up screen answers the same for a taken address, so the owner is told by email.
+    onExistingUserSignUp: ({ user }: { user: { email: string } }) =>
+      sendEmail({
+        to: user.email,
+        subject: 'You already have a LorEvolve account',
+        text: `Someone tried to create a LorEvolve account with this email address, and you already have one.\n\nSign in: ${appUrl ?? ''}/sign-in\nForgot your password? ${appUrl ?? ''}/forgot-password\n\nIf this was not you, ignore this email.`,
+      }),
     sendResetPassword: ({ user, url }: Message) =>
       sendEmail({
         to: user.email,
