@@ -1,0 +1,49 @@
+// Browser-side calls to the auth endpoints. Going through HTTP keeps the origin check, Turnstile
+// and the rate limits of #9 in force for every screen.
+export interface AuthFailure {
+  code: string;
+  status: number;
+}
+
+/** POSTs to /api/auth/<path>. Resolves to null on success. */
+export async function postAuth(
+  path: string,
+  body: object,
+  captcha?: string,
+): Promise<AuthFailure | null> {
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (captcha) headers['x-captcha-response'] = captcha;
+  const response = await fetch(`/api/auth/${path}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  }).catch(() => null);
+  if (!response) return { code: 'NETWORK', status: 0 };
+  if (response.ok) return null;
+  const data = (await response.json().catch(() => ({}))) as { code?: string };
+  return { code: data.code ?? 'UNKNOWN', status: response.status };
+}
+
+const MESSAGES: Record<string, string> = {
+  NETWORK: 'Could not reach LorEvolve. Check your connection and try again.',
+  INVALID_EMAIL_OR_PASSWORD: 'Email or password is incorrect.',
+  EMAIL_NOT_VERIFIED: 'Verify your email before signing in. We sent you a new link.',
+  INVALID_EMAIL: 'Enter a valid email address.',
+  PASSWORD_TOO_SHORT: 'Use at least 8 characters.',
+  PASSWORD_TOO_LONG: 'Use 128 characters or fewer.',
+  EMAIL_PASSWORD_SIGN_UP_DISABLED: 'Registration is closed.',
+  INVALID_TOKEN: 'This link is invalid, has expired or was already used.',
+  MISSING_RESPONSE: 'The security check did not finish. Wait a moment and try again.',
+  VERIFICATION_FAILED: 'The security check failed. Try again.',
+};
+
+/** What to tell the user about a failed auth call. */
+export function authMessage(failure: AuthFailure): string {
+  if (failure.status === 429) return 'Too many attempts. Wait a minute and try again.';
+  return MESSAGES[failure.code] ?? 'Something went wrong. Try again.';
+}
+
+/** Only same-site paths are followed after sign-in. */
+export function safeNext(next: string | undefined, fallback: string): string {
+  return next && /^\/(?![/\\])/.test(next) ? next : fallback;
+}

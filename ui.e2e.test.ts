@@ -1,15 +1,13 @@
 // Browser checks for the shared UI (#3): themes, keyboard, layout and axe-core on a real M1 screen.
 // Needs the local dev server with .dev.vars copied from .dev.vars.example and local migrations applied.
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Cookie, type Page } from '@playwright/test';
+import { verifyLink } from './e2e.helpers';
 
-const SECRET = /^BETTER_AUTH_SECRET=(.+)$/m.exec(readFileSync('.dev.vars.example', 'utf8'))?.[1];
 const WIDTHS = [320, 390, 768, 1440];
 const THEMES = ['light', 'dark'] as const;
-
-const b64 = (value: string) => Buffer.from(value).toString('base64url');
 
 // Registers a user and verifies the email with a token signed by the local placeholder secret, so
 // the page under test is the signed-in account screen. Local email is never delivered.
@@ -26,7 +24,6 @@ async function signIn(page: Page): Promise<string> {
     await page.context().addCookies(session.cookies);
     return session.email;
   }
-  if (!SECRET) throw new Error('BETTER_AUTH_SECRET missing from .dev.vars.example');
   const email = `e2e-${randomUUID()}@example.com`;
   const origin = new URL(test.info().project.use.baseURL ?? '').origin;
   const signUp = await page.request.post('/api/auth/sign-up/email', {
@@ -34,10 +31,7 @@ async function signIn(page: Page): Promise<string> {
     data: { name: 'Ada', email, password: randomUUID() },
   });
   expect(signUp.status()).toBe(200);
-  const now = Math.floor(Date.now() / 1000);
-  const body = `${b64('{"alg":"HS256"}')}.${b64(JSON.stringify({ email, iat: now, exp: now + 600 }))}`;
-  const token = `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`;
-  await page.request.get(`/api/auth/verify-email?token=${token}`);
+  await page.request.get(verifyLink(email));
   mkdirSync('test-results', { recursive: true });
   writeFileSync(SESSION_FILE, JSON.stringify({ email, cookies: await page.context().cookies() }));
   return email;

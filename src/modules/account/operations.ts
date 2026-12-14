@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../platform/db';
+import { emailConfigured } from '../../platform/email';
+import { turnstileSiteKey } from '../../platform/runtime';
 import { auth } from './auth';
 import type { Actor } from './index';
 import { user } from './schema';
@@ -10,10 +12,14 @@ export const authHandler = (request: Request) => auth.handler(request);
 /** The signed-in user behind these request headers, from a verified session only. */
 export async function getActor(headers: Headers): Promise<Actor | null> {
   const session = await auth.api.getSession({ headers });
-  if (!session) return null;
+  // Workspace access needs a verified email, whatever the session says.
+  if (!session?.user.emailVerified) return null;
   const { id, name, email } = session.user;
   return { id, name, email };
 }
+
+/** What the auth screens need to render: whether registration is open, and the Turnstile site key. */
+export const authSettings = () => ({ signUpOpen: emailConfigured, turnstileSiteKey });
 
 const Name = z.string().trim().min(1).max(80);
 

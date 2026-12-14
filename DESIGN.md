@@ -45,12 +45,14 @@ animates, and the 1px press on buttons is removed under reduced motion.
 
 Shared UI lives in `src/ui`. Each UI PR updates this table.
 
-| Component      | Responsibility                                                    | Variants               | Location                          |
-| -------------- | ----------------------------------------------------------------- | ---------------------- | --------------------------------- |
-| `Button`       | The one button: hover, press, focus and disabled states           | `primary`, `secondary` | `src/ui/button.tsx`               |
-| `SubmitButton` | Submit for a `<form action>`; disabled with a pending label       | none                   | `src/ui/submit-button.client.tsx` |
-| `Field`        | Labelled text input; hint and error under the field and announced | hint, error            | `src/ui/field.tsx`                |
-| `ThemeSwitch`  | System, light or dark; native radio group                         | none                   | `src/ui/theme-switch.client.tsx`  |
+| Component      | Responsibility                                                                 | Variants               | Location                          |
+| -------------- | ------------------------------------------------------------------------------ | ---------------------- | --------------------------------- |
+| `Button`       | The one button: hover, press, focus and disabled states                        | `primary`, `secondary` | `src/ui/button.tsx`               |
+| `SubmitButton` | Submit for a `<form action>`; disabled with a pending label                    | none                   | `src/ui/submit-button.client.tsx` |
+| `Field`        | Labelled text input; hint and error under the field and announced              | hint, error            | `src/ui/field.tsx`                |
+| `ThemeSwitch`  | System, light or dark; native radio group                                      | none                   | `src/ui/theme-switch.client.tsx`  |
+| `Notice`       | A message about the whole form or page; errors are alerts, the rest status     | `info`, `error`        | `src/ui/notice.tsx`               |
+| `Turnstile`    | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token | none                   | `src/ui/turnstile.client.tsx`     |
 
 The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No
 Radix or shadcn/ui primitive is installed yet: these four need none. Add one when a screen needs a
@@ -59,6 +61,10 @@ dialog, menu or similar.
 Shared components take no `className` or `style`: their look comes from variants only, and a
 passed class cannot override it. Field ids and the theme group name are generated, so two instances
 never collide.
+
+Auth screens (`src/app/(auth)`) share one narrow column from their layout and one form pattern: a
+client form action that posts to `/api/auth`, a `Notice` above the fields for form-level results, and
+field errors under their field.
 
 Deferred until a screen needs them (from the #3 critique): a link styled as a button, a danger
 button, full-width buttons, `success` and `warning` tokens, textarea and password fields, a visible
