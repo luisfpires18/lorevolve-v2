@@ -14,8 +14,8 @@ const ENVIRONMENTS = {
   },
   production: {
     worker: 'lorevolve',
-    d1: '3b5ce6b5-689d-4804-abe5-f8ee5521ace2',
-    r2: 'lorevolve-v2-production-private',
+    d1: '248a4a85-b2a4-4a32-a318-214c15d9f8f4',
+    r2: 'lorevolve-production-private',
     // No public URL until production gets its own domain.
     workersDev: false,
     turnstileSiteKey: undefined,
