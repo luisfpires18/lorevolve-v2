@@ -1,0 +1,139 @@
+// Proves the quality gates reject what AGENTS.md forbids. Fixtures live in tooling/fixtures.
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { cruise, type IConfiguration } from 'dependency-cruiser';
+import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
+import { describe, expect, it } from 'vitest';
+
+const root = path.resolve(import.meta.dirname, '..');
+const depConfig = createRequire(import.meta.url)('../.dependency-cruiser.cjs') as IConfiguration;
+
+async function dependencyViolations(): Promise<string[]> {
+  const result = await cruise(['src'], {
+    baseDir: path.join(root, 'tooling/fixtures'),
+    validate: true,
+    ruleSet: { forbidden: depConfig.forbidden ?? [] },
+    doNotFollow: { path: 'node_modules' },
+    tsPreCompilationDeps: true,
+  });
+  if (typeof result.output === 'string') throw new Error('unexpected string output');
+  return result.output.summary.violations.map((v) => `${v.rule.name} ${v.from} -> ${v.to}`);
+}
+
+describe('dependency rules', () => {
+  const cases: [rule: string, from: string][] = [
+    ['no-circular', 'src/modules/account/a.ts'],
+    ['ui-not-to-modules', 'src/ui/label.ts'],
+    ['unapproved-module', 'src/modules/billing/index.ts'],
+    ['module-internals-private', 'src/app/page.ts'],
+    ['routes-not-to-platform', 'src/app/page.ts'],
+    // widget.client.tsx -> format.ts -> platform/db.ts: transitive.
+    ['client-not-to-server', 'src/modules/account/widget.client.tsx'],
+    ['client-not-to-server', 'src/ui/form.client.tsx'],
+    ['cross-module-public-contract', 'src/modules/billing/leak.ts'],
+    ['schema-owner-private', 'src/modules/billing/leak.ts'],
+    ['schema-not-outside-modules', 'src/app/admin.ts'],
+    ['schema-not-in-public-contract', 'src/modules/account/server.ts'],
+    ['to-unapproved-module', 'src/app/billing-link.ts'],
+    ['platform-is-lowest', 'src/platform/bad.ts'],
+    ['nothing-imports-routes', 'src/platform/bad.ts'],
+  ];
+
+  it('allows own-schema use and public-entry imports', async () => {
+    const found = await dependencyViolations();
+    expect(found.filter((v) => v.includes('src/modules/account/repo.ts'))).toEqual([]);
+    const billingIndex = found.filter((v) => v.includes(' src/modules/billing/index.ts '));
+    expect(billingIndex.map((v) => v.split(' ')[0])).toEqual(['unapproved-module']);
+  });
+
+  it.each(cases)('rejects %s from %s', async (rule, from) => {
+    const found = await dependencyViolations();
+    expect(found.some((v) => v.startsWith(`${rule} ${from}`))).toBe(true);
+  });
+});
+
+const eslint = new ESLint({
+  cwd: root,
+  ignore: false,
+  // Virtual files are outside the TS project, so type-aware rules are off here; all others apply.
+  overrideConfig: [
+    tseslint.configs.disableTypeChecked,
+    { languageOptions: { parserOptions: { projectService: false } } },
+  ],
+});
+
+async function lintRules(file: string, code: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath: path.join(root, file) });
+  return (result?.messages ?? []).map((m) => m.ruleId ?? m.message);
+}
+
+const lines = (n: number, line: string) => Array.from({ length: n }, () => line).join('\n');
+const fn = (body: string) => `export function f(x: number) {\n${body}\n  return x;\n}\n`;
+const nest = (depth: number): string =>
+  depth === 0 ? 'x++;' : `if (x > ${String(depth)}) { ${nest(depth - 1)} }`;
+const component = (n: number) =>
+  `export function C() {\n  return (\n    <div>\n${lines(n, '      <p>row</p>')}\n    </div>\n  );\n}\n`;
+
+describe('lint rules', () => {
+  it('confines Cloudflare and raw D1 imports to src/platform', async () => {
+    const code = "import { env } from 'cloudflare:workers';\nexport const e = env;\n";
+    expect(await lintRules('src/app/x.ts', code)).toContain('no-restricted-imports');
+    expect(await lintRules('src/platform/x.ts', code)).not.toContain('no-restricted-imports');
+  });
+
+  it("allows 'use client' only in *.client.tsx", async () => {
+    const code = "'use client';\nexport const A = () => null;\n";
+    expect(await lintRules('src/ui/a.tsx', code)).toContain('no-restricted-syntax');
+    expect(await lintRules('src/ui/a.client.tsx', code)).not.toContain('no-restricted-syntax');
+  });
+
+  it('caps production files at 300 lines and tests at 400', async () => {
+    const numbered = (n: number) =>
+      Array.from({ length: n }, (_, i) => `export const v${String(i)} = ${String(i)};`).join('\n');
+    expect(await lintRules('src/ui/x.ts', numbered(301))).toContain('max-lines');
+    expect(await lintRules('src/ui/x.ts', numbered(300))).not.toContain('max-lines');
+    expect(await lintRules('src/ui/x.test.ts', numbered(400))).not.toContain('max-lines');
+    expect(await lintRules('src/ui/x.test.ts', numbered(401))).toContain('max-lines');
+  });
+
+  it('caps functions at 50 lines and React components at 150', async () => {
+    const rule = 'gates/function-size';
+    expect(await lintRules('src/ui/x.ts', fn(lines(49, '  x++;')))).toContain(rule);
+    expect(await lintRules('src/ui/x.ts', fn(lines(47, '  x++;')))).not.toContain(rule);
+    expect(await lintRules('src/ui/c.tsx', component(150))).toContain(rule);
+    expect(await lintRules('src/ui/c.tsx', component(140))).not.toContain(rule);
+    const arrow = `export const Card = () => (\n  <div>\n${lines(140, '    <p>row</p>')}\n  </div>\n);\n`;
+    expect(await lintRules('src/ui/c.tsx', arrow)).not.toContain(rule);
+  });
+
+  it('gives TSX business functions the 50-line limit, not the component one', async () => {
+    const rule = 'gates/function-size';
+    expect(await lintRules('src/ui/c.tsx', fn(lines(49, '  x++;')))).toContain(rule);
+    const pascalNoJsx = fn(lines(49, '  x++;')).replace('function f', 'function Total');
+    expect(await lintRules('src/ui/c.tsx', pascalNoJsx)).toContain(rule);
+    const helperInComponent = `export function C() {\n  function total(x: number) {\n${lines(49, '    x++;')}\n    return x;\n  }\n  return <p>{total(1)}</p>;\n}\n`;
+    expect(await lintRules('src/ui/c.tsx', helperInComponent)).toContain(rule);
+  });
+
+  it('caps complexity at 10 and nesting at 4', async () => {
+    const branches = lines(10, '  if (x > 1) x++;');
+    expect(await lintRules('src/ui/x.ts', fn(branches))).toContain('complexity');
+    expect(await lintRules('src/ui/x.ts', fn(`  ${nest(5)}`))).toContain('max-depth');
+    expect(await lintRules('src/ui/x.ts', fn(`  ${nest(4)}`))).not.toContain('max-depth');
+  });
+
+  it('rejects any and unexplained or blanket suppressions', async () => {
+    expect(await lintRules('src/ui/x.ts', 'export const v: any = 1;\n')).toContain(
+      '@typescript-eslint/no-explicit-any',
+    );
+    const bare = '// eslint-disable-next-line no-console\nconsole.log(1);\n';
+    expect(await lintRules('src/ui/x.ts', bare)).toContain(
+      '@eslint-community/eslint-comments/require-description',
+    );
+    const blanket = '/* eslint-disable */\nexport const v = 1;\n';
+    expect(await lintRules('src/ui/x.ts', blanket)).toContain(
+      '@eslint-community/eslint-comments/no-unlimited-disable',
+    );
+  });
+});
