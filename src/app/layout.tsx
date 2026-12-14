@@ -26,7 +26,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <header className="border-b border-border">
-          <div className={`${COLUMN} flex min-h-16 items-center justify-between gap-4`}>
+          <div
+            className={`${COLUMN} flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2`}
+          >
             <Link
               href="/"
               className="inline-flex min-h-11 items-center text-lg font-semibold text-foreground no-underline"
