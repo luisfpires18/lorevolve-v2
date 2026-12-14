@@ -1,7 +1,7 @@
 // Browser checks for the shared UI (#3): themes, keyboard, layout and axe-core on a real M1 screen.
 // Needs the local dev server with .dev.vars copied from .dev.vars.example and local migrations applied.
 import { createHmac, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Cookie, type Page } from '@playwright/test';
 
@@ -13,11 +13,16 @@ const b64 = (value: string) => Buffer.from(value).toString('base64url');
 
 // Registers a user and verifies the email with a token signed by the local placeholder secret, so
 // the page under test is the signed-in account screen. Local email is never delivered.
-// One account per run: sign-up is rate limited.
-let session: { email: string; cookies: Cookie[] } | undefined;
+// One account per run: sign-up is rate limited. The session is kept in a file because Playwright
+// starts a new worker process after a failed test. The output folder is emptied before each run.
+const SESSION_FILE = 'test-results/session.json';
 
 async function signIn(page: Page): Promise<string> {
-  if (session) {
+  if (existsSync(SESSION_FILE)) {
+    const session = JSON.parse(readFileSync(SESSION_FILE, 'utf8')) as {
+      email: string;
+      cookies: Cookie[];
+    };
     await page.context().addCookies(session.cookies);
     return session.email;
   }
@@ -33,7 +38,8 @@ async function signIn(page: Page): Promise<string> {
   const body = `${b64('{"alg":"HS256"}')}.${b64(JSON.stringify({ email, iat: now, exp: now + 600 }))}`;
   const token = `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`;
   await page.request.get(`/api/auth/verify-email?token=${token}`);
-  session = { email, cookies: await page.context().cookies() };
+  mkdirSync('test-results', { recursive: true });
+  writeFileSync(SESSION_FILE, JSON.stringify({ email, cookies: await page.context().cookies() }));
   return email;
 }
 
