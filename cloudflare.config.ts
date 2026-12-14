@@ -4,7 +4,7 @@ import { bindings, defineConfig, defineWorker } from 'cf/config';
 // `--mode staging` / `--mode production` (deploys: `--env`). Resource IDs are not secrets.
 const ENVIRONMENTS = {
   staging: {
-    worker: 'lorevolve-v2-staging',
+    worker: 'lorevolve-staging',
     d1: 'fb7e2c0a-4756-40a3-8812-4fced6d3159a',
     r2: 'lorevolve-v2-staging-private',
     workersDev: true,
@@ -13,7 +13,7 @@ const ENVIRONMENTS = {
     turnstileSiteKey: '1x00000000000000000000AA',
   },
   production: {
-    worker: 'lorevolve-v2',
+    worker: 'lorevolve',
     d1: '3b5ce6b5-689d-4804-abe5-f8ee5521ace2',
     r2: 'lorevolve-v2-production-private',
     // No public URL until production gets its own domain.
