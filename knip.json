@@ -7,6 +7,5 @@
     "dependencies": "error",
     "files": "error"
   },
-  "entry": ["cloudflare.config.ts"],
-  "ignoreDependencies": ["drizzle-orm"]
+  "entry": ["cloudflare.config.ts"]
 }

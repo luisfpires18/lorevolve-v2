@@ -1,2 +1,5 @@
 # Cloudflare's published always-pass Turnstile test secret. Never put real secrets here.
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# Local-only placeholders. Real values are set per environment with `cf workers secrets`.
+BETTER_AUTH_SECRET=local-only-not-a-real-secret-0123456789abcdef
+RESEND_API_KEY=re_local_placeholder

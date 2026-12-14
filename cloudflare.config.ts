@@ -11,6 +11,7 @@ const ENVIRONMENTS = {
     // Cloudflare's published always-pass test site key; the matching test secret is set with
     // `cf workers secrets` (see AGENTS.md). Real keys arrive with a real hostname.
     turnstileSiteKey: '1x00000000000000000000AA',
+    appUrl: 'https://lorevolve-dev.luisfrpires18.workers.dev',
   },
   production: {
     worker: 'lorevolve',
@@ -19,12 +20,19 @@ const ENVIRONMENTS = {
     // No public URL until production gets its own domain.
     workersDev: false,
     turnstileSiteKey: undefined,
+    // Auth stays off in production until it has a hostname and its own secrets.
+    appUrl: undefined,
   },
 } as const;
 
-// Local dev and tests use the dev shape with local simulations only.
-const pick = (mode: string | undefined) =>
-  mode === 'production' ? ENVIRONMENTS.production : ENVIRONMENTS.dev;
+// Local dev and tests use the dev shape with local simulations only, and no fixed URL: auth
+// follows the request URL there.
+const pick = (mode: string | undefined) => {
+  if (mode === 'production') return ENVIRONMENTS.production;
+  return mode === 'dev' ? ENVIRONMENTS.dev : { ...ENVIRONMENTS.dev, appUrl: undefined };
+};
+// V1's verified Resend domain (lorevolve.com). Each environment has its own sending-only key.
+const EMAIL_FROM = 'LorEvolve <noreply@lorevolve.com>';
 
 export default defineConfig(({ mode }) => {
   const target = pick(mode);
@@ -34,6 +42,8 @@ export default defineConfig(({ mode }) => {
       name: target.worker,
       entrypoint: 'vinext/server/fetch-handler',
       compatibilityDate: '2026-12-14',
+      // Better Auth hashes passwords with node:crypto scrypt and uses AsyncLocalStorage.
+      compatibilityFlags: ['nodejs_compat'],
       workersDev: target.workersDev,
       previewUrls: false,
       assets: {
@@ -52,6 +62,10 @@ export default defineConfig(({ mode }) => {
         FILES: bindings.r2({ name: target.r2, jurisdiction: 'eu' }),
         TURNSTILE_SITE_KEY: target.turnstileSiteKey && bindings.text(target.turnstileSiteKey),
         TURNSTILE_SECRET_KEY: target.turnstileSiteKey && bindings.secret(),
+        APP_URL: target.appUrl && bindings.text(target.appUrl),
+        BETTER_AUTH_SECRET: target.turnstileSiteKey && bindings.secret(),
+        RESEND_API_KEY: target.turnstileSiteKey && bindings.secret(),
+        EMAIL_FROM: target.turnstileSiteKey && bindings.text(EMAIL_FROM),
       },
     }),
   };
