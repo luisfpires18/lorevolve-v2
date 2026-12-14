@@ -1,0 +1,118 @@
+@import 'tailwindcss';
+
+/* Semantic tokens (DESIGN.md "Tokens"). light-dark() follows color-scheme, so "system" needs no
+   script; an explicit choice sets data-theme on <html>. */
+:root {
+  color-scheme: light dark;
+  --background: light-dark(oklch(0.985 0.003 85), oklch(0.17 0.008 240));
+  --surface: light-dark(oklch(0.955 0.005 85), oklch(0.215 0.01 240));
+  --foreground: light-dark(oklch(0.22 0.01 250), oklch(0.94 0.005 85));
+  --muted: light-dark(oklch(0.45 0.012 250), oklch(0.72 0.01 240));
+  --border: light-dark(oklch(0.88 0.006 85), oklch(0.3 0.01 240));
+  --control-border: light-dark(oklch(0.56 0.01 250), oklch(0.56 0.012 240));
+  --primary: light-dark(oklch(0.42 0.085 200), oklch(0.8 0.1 195));
+  --primary-hover: light-dark(oklch(0.36 0.085 200), oklch(0.86 0.1 195));
+  --primary-foreground: light-dark(oklch(0.985 0.003 85), oklch(0.17 0.02 220));
+  --danger: light-dark(oklch(0.5 0.19 27), oklch(0.76 0.14 25));
+  --ring: light-dark(oklch(0.5 0.12 200), oklch(0.8 0.1 195));
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Only these tokens exist as utilities: the default palette, radii and fonts are removed. */
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-control-border: var(--control-border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-danger: var(--danger);
+  --color-ring: var(--ring);
+
+  --radius-*: initial;
+  --radius-control: 0.5rem;
+  --radius-inner: 0.25rem;
+
+  --font-*: initial;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --text-*: initial;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.25rem;
+}
+
+/* The one transition: colours only, so the focus ring never fades in. */
+@utility transition-control {
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background: var(--background);
+    color: var(--foreground);
+    caret-color: var(--primary);
+    accent-color: var(--primary);
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  /* One heading scale for every screen. */
+  h1 {
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  /* One link look. */
+  a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--primary-hover);
+  }
+
+  /* One focus ring, visible at once on every control. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
