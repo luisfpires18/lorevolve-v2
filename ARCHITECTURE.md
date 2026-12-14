@@ -65,18 +65,18 @@ Next.js App Router built with **vinext 1.4.9** (Vite 8) and deployed to Cloudfla
 `cf` CLI. `cloudflare.config.ts` is the only Worker configuration; it selects resources by mode.
 Bindings are read with `import { env } from 'cloudflare:workers'` in `src/platform` only.
 
-| Environment | Worker              | D1 (EU)                   | R2 (EU, private)                  | URL                                                 |
-| ----------- | ------------------- | ------------------------- | --------------------------------- | --------------------------------------------------- |
-| staging     | `lorevolve-staging` | `lorevolve-v2-staging`    | `lorevolve-v2-staging-private`    | https://lorevolve-staging.luisfrpires18.workers.dev |
-| production  | `lorevolve`         | `lorevolve-v2-production` | `lorevolve-v2-production-private` | none until it has a domain                          |
+| Environment | Worker          | D1 (EU)                   | R2 (EU, private)                  | URL                                             |
+| ----------- | --------------- | ------------------------- | --------------------------------- | ----------------------------------------------- |
+| dev         | `lorevolve-dev` | `lorevolve-dev`           | `lorevolve-dev-private`           | https://lorevolve-dev.luisfrpires18.workers.dev |
+| production  | `lorevolve`     | `lorevolve-v2-production` | `lorevolve-v2-production-private` | none until it has a domain                      |
 
 - Every database and bucket was created with `jurisdiction: eu` and read back as `eu`. Buckets have
   no public `r2.dev` access or custom domain; unauthenticated S3 reads and writes are rejected.
-- Staging and production share no Worker, database, bucket or secret. Local dev and tests use
-  local simulations of the staging shape and never reach remote resources.
+- Dev and production share no Worker, database, bucket or secret. Local dev and tests use
+  local simulations of the dev shape and never reach remote resources.
 - Workers Logs: enabled, query strings redacted, invocation logs off because they record request
   headers and cookies. Never log secrets, tokens, cookies or request bodies.
 - Preview and version URLs are off.
 - `GET /api/health` is the only diagnostic endpoint: read-only, no bindings, `no-store`.
-- Turnstile: staging uses Cloudflare's published test keys; production has none until it has a
+- Turnstile: dev uses Cloudflare's published test keys; production has none until it has a
   hostname. Server-side validation arrives with auth (#9).

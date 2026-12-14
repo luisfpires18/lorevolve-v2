@@ -1,12 +1,12 @@
 import { bindings, defineConfig, defineWorker } from 'cf/config';
 
-// Staging and production never share a Worker, database, bucket or secret. Select with
-// `--mode staging` / `--mode production` (deploys: `--env`). Resource IDs are not secrets.
+// Dev and production never share a Worker, database, bucket or secret. Select with
+// `--mode dev` / `--mode production` (deploys: `--env`). Resource IDs are not secrets.
 const ENVIRONMENTS = {
-  staging: {
-    worker: 'lorevolve-staging',
-    d1: 'fb7e2c0a-4756-40a3-8812-4fced6d3159a',
-    r2: 'lorevolve-v2-staging-private',
+  dev: {
+    worker: 'lorevolve-dev',
+    d1: '734fc441-42dd-481c-93f9-60177d4ac694',
+    r2: 'lorevolve-dev-private',
     workersDev: true,
     // Cloudflare's published always-pass test site key; the matching test secret is set with
     // `cf workers secrets` (see AGENTS.md). Real keys arrive with a real hostname.
@@ -22,9 +22,9 @@ const ENVIRONMENTS = {
   },
 } as const;
 
-// Local dev and tests use the staging shape with local simulations only.
+// Local dev and tests use the dev shape with local simulations only.
 const pick = (mode: string | undefined) =>
-  mode === 'production' ? ENVIRONMENTS.production : ENVIRONMENTS.staging;
+  mode === 'production' ? ENVIRONMENTS.production : ENVIRONMENTS.dev;
 
 export default defineConfig(({ mode }) => {
   const target = pick(mode);

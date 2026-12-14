@@ -32,8 +32,8 @@ Resources, environments and logging are described in `ARCHITECTURE.md` ("Platfor
 | Task              | Command                                                                           |
 | ----------------- | --------------------------------------------------------------------------------- |
 | New migration     | `pnpm db:generate` after editing a module `schema.ts`                             |
-| Apply migrations  | `pnpm db:migrate:local` / `:staging` / `:production`                              |
-| Deploy staging    | merge to `master` (CI), or `pnpm deploy:staging`                                  |
+| Apply migrations  | `pnpm db:migrate:local` / `:dev` / `:production`                                  |
+| Deploy dev        | merge to `master` (CI), or `pnpm deploy:dev`                                      |
 | Deploy production | `pnpm deploy:production`, owner-authorized only                                   |
 | Set a secret      | `pnpm exec cf workers secrets update <NAME> --worker <worker> --type secret_text` |
 | List deployments  | `pnpm exec cf workers deployments list --worker <worker>`                         |
@@ -119,7 +119,7 @@ collaborator.
   Bypass: repository admins, only when merging a PR.
 - **`gate-integrity`** runs from the base branch, so a PR cannot edit it, `tooling/**` or the gate
   configs in a way that lets its own run pass: those edits fail until the owner labels the PR.
-- **`staging` environment** deploys only from `master` and holds `CLOUDFLARE_API_TOKEN`.
+- **`dev` environment** deploys only from `master` and holds `CLOUDFLARE_API_TOKEN`.
 - Actions: the workflow token is read-only and cannot approve PRs. Actions are pinned to commit
   SHAs.
 
