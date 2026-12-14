@@ -20,7 +20,7 @@ Closes #
 - What genuinely different behaviour requires a new component?
 - What obsolete implementation can be removed?
 - Is the component inventory in `DESIGN.md` updated?
-- Which skills ran (Impeccable mode and commands, Taste for the landing page)?
+- Which Impeccable mode and commands ran, and which Taste principles were checked (full Taste rules for the landing page)?
 - Checked in light and dark themes, at mobile and desktop widths?
 - Keyboard, focus and contrast checked (axe-core result)?
 - Visual baselines added or updated where relevant?

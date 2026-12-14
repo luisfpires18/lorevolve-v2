@@ -7,6 +7,16 @@ import tseslint from 'typescript-eslint';
 import gates from './tooling/eslint-rules/function-size.mjs';
 
 const SIZE = { skipBlankLines: true, skipComments: true };
+// Client components are named *.client.tsx so dependency rules can keep them off server code.
+const USE_CLIENT = {
+  selector: "ExpressionStatement[directive='use client']",
+  message: "Name client components *.client.tsx; 'use client' is only allowed there.",
+};
+// Every export of a 'use server' file is a public endpoint, so those files live in one place.
+const USE_SERVER = {
+  selector: "Program > ExpressionStatement[directive='use server']",
+  message: "File-level 'use server' is only allowed in src/app/**/actions.ts.",
+};
 
 export default tseslint.config(
   {
@@ -52,19 +62,16 @@ export default tseslint.config(
           ],
         },
       ],
-      // Client components are named *.client.tsx so dependency rules can keep them off server code.
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "ExpressionStatement[directive='use client']",
-          message: "Name client components *.client.tsx; 'use client' is only allowed there.",
-        },
-      ],
+      'no-restricted-syntax': ['error', USE_CLIENT, USE_SERVER],
     },
   },
   {
     files: ['**/*.client.tsx', '**/*.client.ts'],
-    rules: { 'no-restricted-syntax': 'off' },
+    rules: { 'no-restricted-syntax': ['error', USE_SERVER] },
+  },
+  {
+    files: ['src/app/**/actions.ts'],
+    rules: { 'no-restricted-syntax': ['error', USE_CLIENT] },
   },
   {
     files: ['src/platform/**'],

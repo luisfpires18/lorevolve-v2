@@ -9,9 +9,9 @@ import { describe, expect, it } from 'vitest';
 const root = path.resolve(import.meta.dirname, '..');
 const depConfig = createRequire(import.meta.url)('../.dependency-cruiser.cjs') as IConfiguration;
 
-async function dependencyViolations(): Promise<string[]> {
+async function dependencyViolations(tree: 'bad' | 'good'): Promise<string[]> {
   const result = await cruise(['src'], {
-    baseDir: path.join(root, 'tooling/fixtures'),
+    baseDir: path.join(root, 'tooling/fixtures', tree),
     validate: true,
     ruleSet: { forbidden: depConfig.forbidden ?? [] },
     doNotFollow: { path: 'node_modules' },
@@ -31,6 +31,12 @@ describe('dependency rules', () => {
     // widget.client.tsx -> format.ts -> platform/db.ts: transitive.
     ['client-not-to-server', 'src/modules/account/widget.client.tsx'],
     ['client-not-to-server', 'src/ui/form.client.tsx'],
+    // list.client.tsx -> view.ts -> schema.ts: own-module schema, transitive.
+    ['client-not-to-server', 'src/modules/account/list.client.tsx'],
+    // A client component may not import a 'use server' file; actions arrive as props.
+    ['client-not-to-server', 'src/app/rename.client.tsx'],
+    // index.ts -> labels.ts -> schema.ts: indirect schema exposure.
+    ['public-index-client-safe', 'src/modules/account/index.ts'],
     ['cross-module-public-contract', 'src/modules/billing/leak.ts'],
     ['schema-owner-private', 'src/modules/billing/leak.ts'],
     ['schema-not-outside-modules', 'src/app/admin.ts'],
@@ -40,15 +46,13 @@ describe('dependency rules', () => {
     ['nothing-imports-routes', 'src/platform/bad.ts'],
   ];
 
-  it('allows own-schema use and public-entry imports', async () => {
-    const found = await dependencyViolations();
-    expect(found.filter((v) => v.includes('src/modules/account/repo.ts'))).toEqual([]);
-    const billingIndex = found.filter((v) => v.includes(' src/modules/billing/index.ts '));
-    expect(billingIndex.map((v) => v.split(' ')[0])).toEqual(['unapproved-module']);
+  it('accepts the supported Server Action pattern and own-schema use', async () => {
+    // good/: page.tsx passes actions.ts to name-form.client.tsx; operations.ts uses its schema.
+    expect(await dependencyViolations('good')).toEqual([]);
   });
 
   it.each(cases)('rejects %s from %s', async (rule, from) => {
-    const found = await dependencyViolations();
+    const found = await dependencyViolations('bad');
     expect(found.some((v) => v.startsWith(`${rule} ${from}`))).toBe(true);
   });
 });
@@ -86,6 +90,23 @@ describe('lint rules', () => {
     const code = "'use client';\nexport const A = () => null;\n";
     expect(await lintRules('src/ui/a.tsx', code)).toContain('no-restricted-syntax');
     expect(await lintRules('src/ui/a.client.tsx', code)).not.toContain('no-restricted-syntax');
+  });
+
+  it("allows file-level 'use server' only in src/app/**/actions.ts", async () => {
+    const code = "'use server';\nexport async function act() {}\n";
+    expect(await lintRules('src/app/settings/actions.ts', code)).not.toContain(
+      'no-restricted-syntax',
+    );
+    expect(await lintRules('src/modules/account/actions.ts', code)).toContain(
+      'no-restricted-syntax',
+    );
+    expect(await lintRules('src/app/settings/x.client.tsx', code)).toContain(
+      'no-restricted-syntax',
+    );
+    const inline = "export async function act() {\n  'use server';\n}\n";
+    expect(await lintRules('src/app/settings/page.tsx', inline)).not.toContain(
+      'no-restricted-syntax',
+    );
   });
 
   it('caps production files at 300 lines and tests at 400', async () => {

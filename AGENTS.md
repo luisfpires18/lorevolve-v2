@@ -28,20 +28,26 @@ Individual gates: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm deps
 - Add a dependency only for a current requirement. No speculative packages, generic services,
   repositories, DI or command frameworks.
 - Fill in `.github/pull_request_template.md` completely, including the UI questions for UI work.
+- Agents may merge an implementation PR when the owner or established repository policy
+  authorizes it, all required checks pass and no blocking review remains. A PR that changes
+  protected files (below) needs separate owner authorization to merge.
 
 ## Code limits (enforced by ESLint)
 
-| Limit                    | Value |
-| ------------------------ | ----- |
-| Production file lines    | 300   |
-| Test file lines          | 400   |
-| Function lines, any file | 50    |
-| React component function | 150   |
-| Cyclomatic complexity    | 10    |
-| Nesting depth            | 4     |
+| Limit                                        | Value |
+| -------------------------------------------- | ----- |
+| File lines, production code                  | 300   |
+| File lines, tests and `tooling/**`           | 400   |
+| Function lines, business and other functions | 50    |
+| Function lines, React components             | 150   |
+| Function lines, tests and `tooling/**`       | none  |
+| Cyclomatic complexity                        | 10    |
+| Nesting depth                                | 4     |
 
-A React component is a PascalCase function that renders JSX (`gates/function-size` in
-`tooling/eslint-rules`); every other function in a `.tsx` file keeps the 50-line limit.
+Line counts skip blank and comment-only lines. A React component is a PascalCase function that
+renders JSX (`gates/function-size` in `tooling/eslint-rules`); every other function, in `.ts` or
+`.tsx`, has the 50-line limit. Tests are `*.test.ts` and `*.test.tsx`. Complexity and nesting
+apply everywhere.
 Aim for files under 200 lines. Generated code and migrations are excluded. No unjustified `any`,
 unused exports or unused dependencies (Knip). Never split or compress code just to pass a limit:
 extract by responsibility. A suppression must be a narrow, single-rule
@@ -69,7 +75,7 @@ also contain feature work:
 Checked on `luisfpires18/lorevolve-v2` (public, personal account, owner is the only
 collaborator):
 
-- Rulesets and branch protection are available, but none exist and `master` has no commits yet.
+- Rulesets and branch protection are available, but none exist yet.
 - Actions: default workflow token is read-only and cannot approve PRs. Any action may run; SHA
   pinning is not required.
 - `CODEOWNERS` is added, but it is not enforcement on its own.
@@ -79,9 +85,9 @@ Gaps that remain open until fixed:
 1. **Agents act as the owner (accepted limitation).** Claude and Codex use the owner's GitHub
    credentials, which have admin rights, so they can technically edit rulesets, bypass protection
    and merge exactly as the owner can. GitHub cannot tell agent actions from owner actions. By owner
-   decision there is no separate bot account. Agents must never change repository settings,
-   rulesets or protections, and never merge; the owner does both. This is a process rule, not a
-   technical one.
+   decision there is no separate bot account. Agents must not change repository settings,
+   rulesets or protections without separate owner authorization. Merging follows "How work is
+   accepted". These are process rules, not technical ones.
 2. **No ruleset yet.** Planned for `master`: require a PR, require the `check` status, block force
    push and deletion, empty bypass list.
 3. **No trusted CI yet (#2).** A `pull_request` workflow runs the PR's own configs, so a PR could

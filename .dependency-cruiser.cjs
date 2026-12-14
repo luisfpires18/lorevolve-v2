@@ -7,6 +7,7 @@ const PUBLIC_ENTRY = '^src/modules/[^/]+/(index|server)\\.tsx?$';
 const SCHEMA = '^src/modules/[^/]+/schema(\\.tsx?$|/)';
 const SERVER_ONLY = [
   '^src/platform/',
+  SCHEMA,
   '^src/modules/[^/]+/server\\.tsx?$',
   '\\.server\\.tsx?$',
   '/server/',
@@ -107,8 +108,16 @@ module.exports = {
       to: { path: SCHEMA },
     },
     {
+      name: 'public-index-client-safe',
+      comment: 'index.ts is the client-safe contract: it must not reach schema or server code.',
+      severity: 'error',
+      from: { path: '^src/modules/[^/]+/index\\.tsx?$' },
+      to: { path: SERVER_ONLY, reachable: true },
+    },
+    {
       name: 'client-not-to-server',
-      comment: 'Client components (*.client.tsx) must not reach server-only code.',
+      comment:
+        'Client components (*.client.tsx) must not reach server-only code or schemas, even in their own module. Server Actions reach them as props from a Server Component.',
       severity: 'error',
       from: { path: '\\.client\\.tsx?$' },
       to: { path: SERVER_ONLY, reachable: true },
