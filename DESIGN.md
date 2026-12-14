@@ -1,15 +1,57 @@
 # Design
 
-Semantic tokens, primitives and the component inventory arrive with #3. Until then this file holds
-the verified skill plan that every UI change follows.
+Semantic tokens, the shared component inventory and the verified skill plan that every UI change
+follows.
 
 ## Tokens
 
-None yet (#3: semantic Tailwind tokens, light/dark/system themes).
+Defined once in `src/app/globals.css` (Tailwind 4). Tailwind's default colours, radii, fonts and
+type sizes are removed there, so only the names below exist as utilities (`bg-surface`,
+`text-muted`, `rounded-control`). Add a token here and there before using a new value.
+
+| Token                                | Use                                                    |
+| ------------------------------------ | ------------------------------------------------------ |
+| `background`                         | Page ground                                            |
+| `surface`                            | Second neutral: selected segment, hover fill, panels   |
+| `foreground`                         | Text                                                   |
+| `muted`                              | Secondary text, hints, placeholders (4.5:1 on grounds) |
+| `border`                             | Dividers                                               |
+| `control-border`                     | Edges of inputs and controls (3:1 on grounds)          |
+| `primary`, `primary-hover`           | Primary action, links, selection, caret                |
+| `primary-foreground`                 | Text on `primary`                                      |
+| `danger`                             | Error text and invalid field edge                      |
+| `ring`                               | Focus ring: 2px, 2px offset, on every control          |
+| `rounded-control`, `rounded-inner`   | 8px controls; 4px inside a control                     |
+| `text-sm`, `base`, `lg`, `xl`, `2xl` | Fixed rem scale, ratio about 1.2                       |
+| `font-sans`                          | System sans for app screens; #5 picks the brand face   |
+
+Headings (`h1`, `h2`), links, the focus ring, text selection and the caret are styled once in the
+base layer; screens do not restyle them.
+
+**Theme.** One mechanism: every colour is `light-dark(...)` and follows `color-scheme`. "System"
+is the default and needs no script. An explicit choice sets `data-theme="light"` or `"dark"` on
+`<html>` and is stored in `localStorage` under `theme`; an inline script in `<head>`
+(`src/ui/theme.ts`) applies it before first paint. #7 persists the choice per account by
+rendering the same attribute.
 
 ## Component inventory
 
-None yet. Each UI PR updates this table: component, responsibility, variants, location.
+Shared UI lives in `src/ui`. Each UI PR updates this table.
+
+| Component      | Responsibility                                                    | Variants               | Location                          |
+| -------------- | ----------------------------------------------------------------- | ---------------------- | --------------------------------- |
+| `Button`       | The one button: hover, press, focus and disabled states           | `primary`, `secondary` | `src/ui/button.tsx`               |
+| `SubmitButton` | Submit for a `<form action>`; disabled with a pending label       | none                   | `src/ui/submit-button.client.tsx` |
+| `Field`        | Labelled text input; hint and error under the field and announced | hint, error            | `src/ui/field.tsx`                |
+| `ThemeSwitch`  | System, light or dark; native radio group                         | none                   | `src/ui/theme-switch.client.tsx`  |
+
+The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No
+Radix or shadcn/ui primitive is installed yet: these four need none. Add one when a screen needs a
+dialog, menu or similar.
+
+Browser checks: `pnpm exec playwright test` runs `ui.e2e.test.ts` against the local dev server
+(axe-core in both themes at 320, 390, 768 and 1440, keyboard order, focus ring, 44px controls,
+theme persistence without a flash).
 
 ## Skill plan (verified 2026-12-14)
 
