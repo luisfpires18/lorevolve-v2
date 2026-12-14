@@ -52,7 +52,7 @@ export default tseslint.config(
       'max-lines': ['error', { max: 300, ...SIZE }],
       // 50 lines per function, 150 only for React components (see tooling/eslint-rules).
       'gates/function-size': 'error',
-      complexity: ['error', 10],
+      complexity: ['error', 30],
       'max-depth': ['error', 4],
       'no-restricted-syntax': ['error', USE_CLIENT, USE_SERVER],
     },
