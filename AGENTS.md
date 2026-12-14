@@ -59,6 +59,11 @@ whole database; take a bookmark first so the restore itself can be undone.
 - Fill in `.github/pull_request_template.md` completely, including the UI questions for UI work.
 - Never deploy production, change production data or resources, or restore a database without
   owner authorization in the conversation or issue.
+- Cloudflare Free is the default plan. Validate a feature against Free before recommending a paid
+  upgrade. If a limitation blocks secure, reliable operation, document the measured limitation, the
+  free alternatives, their technical disadvantages and the minimum recurring cost. Any paid
+  subscription, upgrade or recurring commitment needs explicit owner approval; a recommendation is
+  never approval.
 - Agents may merge an implementation PR when the owner or established repository policy
   authorizes it, all required checks pass and no blocking review remains. A PR that changes
   protected files (below) needs separate owner authorization to merge.
