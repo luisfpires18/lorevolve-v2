@@ -1,0 +1,15 @@
+# Gate and instruction files. CODEOWNERS alone is not enforcement: see AGENTS.md.
+/AGENTS.md @luisfpires18
+/CLAUDE.md @luisfpires18
+/ARCHITECTURE.md @luisfpires18
+/eslint.config.mjs @luisfpires18
+/.dependency-cruiser.cjs @luisfpires18
+/knip.json @luisfpires18
+/tsconfig.json @luisfpires18
+/vitest.config.ts @luisfpires18
+/.prettierrc.json @luisfpires18
+/.prettierignore @luisfpires18
+/package.json @luisfpires18
+/tooling/ @luisfpires18
+/.github/ @luisfpires18
+/.claude/ @luisfpires18
