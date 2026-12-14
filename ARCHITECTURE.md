@@ -65,10 +65,10 @@ Next.js App Router built with **vinext 1.4.9** (Vite 8) and deployed to Cloudfla
 `cf` CLI. `cloudflare.config.ts` is the only Worker configuration; it selects resources by mode.
 Bindings are read with `import { env } from 'cloudflare:workers'` in `src/platform` only.
 
-| Environment | Worker          | D1 (EU)                   | R2 (EU, private)                  | URL                                             |
-| ----------- | --------------- | ------------------------- | --------------------------------- | ----------------------------------------------- |
-| dev         | `lorevolve-dev` | `lorevolve-dev`           | `lorevolve-dev-private`           | https://lorevolve-dev.luisfrpires18.workers.dev |
-| production  | `lorevolve`     | `lorevolve-v2-production` | `lorevolve-v2-production-private` | none until it has a domain                      |
+| Environment | Worker          | D1 (EU)                | R2 (EU, private)               | URL                                             |
+| ----------- | --------------- | ---------------------- | ------------------------------ | ----------------------------------------------- |
+| dev         | `lorevolve-dev` | `lorevolve-dev`        | `lorevolve-dev-private`        | https://lorevolve-dev.luisfrpires18.workers.dev |
+| production  | `lorevolve`     | `lorevolve-production` | `lorevolve-production-private` | none until it has a domain                      |
 
 - Every database and bucket was created with `jurisdiction: eu` and read back as `eu`. Buckets have
   no public `r2.dev` access or custom domain; unauthenticated S3 reads and writes are rejected.

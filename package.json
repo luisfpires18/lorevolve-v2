@@ -25,7 +25,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "cf d1 migrations apply 734fc441-42dd-481c-93f9-60177d4ac694 --local --dir drizzle",
     "db:migrate:dev": "cf d1 migrations apply 734fc441-42dd-481c-93f9-60177d4ac694 --dir drizzle",
-    "db:migrate:production": "cf d1 migrations apply 3b5ce6b5-689d-4804-abe5-f8ee5521ace2 --dir drizzle"
+    "db:migrate:production": "cf d1 migrations apply 248a4a85-b2a4-4a32-a318-214c15d9f8f4 --dir drizzle"
   },
   "dependencies": {
     "@vinext/cloudflare": "1.5.1",
