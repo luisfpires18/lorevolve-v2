@@ -33,8 +33,8 @@ Resources, environments and logging are described in `ARCHITECTURE.md` ("Platfor
 | ----------------- | --------------------------------------------------------------------------------- |
 | New migration     | `pnpm db:generate` after editing a module `schema.ts`                             |
 | Apply migrations  | `pnpm db:migrate:local` / `:dev` / `:production`                                  |
-| Deploy dev        | merge to `master` (the `deploy` workflow runs it), or `pnpm deploy:dev`           |
-| Deploy production | the owner approves the `production` job in that same `deploy` run                 |
+| Deploy dev        | merge to `master` (the `Deploy` workflow runs it), or `pnpm deploy:dev`           |
+| Deploy production | the owner approves the `production` job in that same `Deploy` run                 |
 | Set a secret      | `pnpm exec cf workers secrets update <NAME> --worker <worker> --type secret_text` |
 | List deployments  | `pnpm exec cf workers deployments list --worker <worker>`                         |
 
@@ -119,8 +119,9 @@ collaborator.
 
 - **Ruleset "master protection"** (id 29477872, active, default branch): no deletion, no force
   push, changes only through PRs (squash merge, review threads resolved), and the required status
-  checks `check` (`ci`) and `integrity` (`gate-integrity`) must pass on the latest commit. Both
-  checks must come from GitHub Actions, so a commit status posted by hand does not count.
+  checks `check` (workflow `CI`) and `integrity` (workflow `Gate integrity`) must pass on the
+  latest commit. Both checks must come from GitHub Actions, so a commit status posted by hand does
+  not count.
   Bypass: repository admins, only when merging a PR.
 - **`gate-integrity`** runs from the base branch, so a PR cannot edit it, `tooling/**` or the gate
   configs in a way that lets its own run pass: those edits fail until the owner labels the PR.
