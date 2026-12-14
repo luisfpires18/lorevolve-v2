@@ -11,13 +11,42 @@ Requires Node 22+ and pnpm (`npm i -g pnpm`; the version is pinned in `package.j
 
 ```
 pnpm install
-pnpm dev          # local dev server
-pnpm check        # every gate: typecheck, lint, format, deps, knip, tests
-pnpm build        # production build
+pnpm dev          # vinext dev server in workerd, local D1/R2 simulations
+pnpm check        # every gate: typecheck, lint, format, deps, knip, migrations, tests
+pnpm build        # production build (vinext + Vite)
+pnpm start        # serve the build locally in workerd
 ```
 
 Individual gates: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm deps`, `pnpm knip`,
-`pnpm test`. `pnpm check` must pass before a PR is opened.
+`pnpm db:check`, `pnpm test` (`node` and `workers` Vitest projects). `pnpm check` must pass
+before a PR is opened. CI runs the same gates on Linux.
+
+Local secrets: copy `.dev.vars.example` to `.dev.vars` (Cloudflare's public Turnstile test
+secret). Never commit real secrets.
+
+## Cloudflare operations
+
+Authenticate the `cf` CLI once with `pnpm exec cf auth login` (CI uses `CLOUDFLARE_API_TOKEN`).
+Resources, environments and logging are described in `ARCHITECTURE.md` ("Platform").
+
+| Task              | Command                                                                           |
+| ----------------- | --------------------------------------------------------------------------------- |
+| New migration     | `pnpm db:generate` after editing a module `schema.ts`                             |
+| Apply migrations  | `pnpm db:migrate:local` / `:staging` / `:production`                              |
+| Deploy staging    | merge to `master` (CI), or `pnpm deploy:staging`                                  |
+| Deploy production | `pnpm deploy:production`, owner-authorized only                                   |
+| Set a secret      | `pnpm exec cf workers secrets update <NAME> --worker <worker> --type secret_text` |
+| List deployments  | `pnpm exec cf workers deployments list --worker <worker>`                         |
+
+**Rollback:** list deployments, then point 100% of traffic at the previous version:
+`pnpm exec cf workers deployments create --worker <worker> --strategy percentage --versions '[{"version_id":"<previous>","percentage":100}]'`.
+Code rollback does not revert D1: migrations are forward-only, so ship a new migration to undo
+one.
+
+**D1 recovery:** Time Travel restores a database to a bookmark or timestamp (30 days on Workers
+Paid, 7 on Free): `pnpm exec cf d1 time-travel get-bookmark <id> --timestamp <ISO>`, then
+`pnpm exec cf d1 time-travel restore <id> --bookmark <bookmark> --force`. Restore replaces the
+whole database; take a bookmark first so the restore itself can be undone.
 
 ## How work is accepted
 
@@ -28,6 +57,8 @@ Individual gates: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm deps
 - Add a dependency only for a current requirement. No speculative packages, generic services,
   repositories, DI or command frameworks.
 - Fill in `.github/pull_request_template.md` completely, including the UI questions for UI work.
+- Never deploy production, change production data or resources, or restore a database without
+  owner authorization in the conversation or issue.
 - Agents may merge an implementation PR when the owner or established repository policy
   authorizes it, all required checks pass and no blocking review remains. A PR that changes
   protected files (below) needs separate owner authorization to merge.
@@ -67,33 +98,42 @@ These define the gates. A PR that changes them needs explicit owner approval in 
 also contain feature work:
 
 `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `eslint.config.mjs`, `.dependency-cruiser.cjs`,
-`knip.json`, `tsconfig.json`, `vitest.config.ts`, `.prettierrc.json`, `.prettierignore`,
-`package.json` scripts, `tooling/**`, `.github/**`, `.claude/**`.
+`knip.json`, `tsconfig.json`, `vitest.config.ts`, `vite.config.ts`, `cloudflare.config.ts`,
+`drizzle.config.ts`, `pnpm-workspace.yaml`, `.prettierrc.json`, `.prettierignore`, `package.json`
+`scripts`/`packageManager`/`engines`/`pnpm`, `tooling/**`, `.github/**`, `.claude/**`. Adding a
+suppression (`eslint-disable`, `@ts-expect-error`, `@ts-ignore`, `@ts-nocheck`) anywhere counts too.
+
+The `gate-integrity` check (`tooling/gate-integrity.ts`) enforces this list. It runs from the base
+branch on `pull_request_target`, reads the PR's files as data, and fails until the owner adds the
+`governance-approved` label. Agents never add that label.
 
 ### Enforcement status (verified 2026-12-14)
 
-Checked on `luisfpires18/lorevolve-v2` (public, personal account, owner is the only
-collaborator):
+`luisfpires18/lorevolve-v2` is a public repository on a personal account; the owner is the only
+collaborator.
 
-- Rulesets and branch protection are available, but none exist yet.
-- Actions: default workflow token is read-only and cannot approve PRs. Any action may run; SHA
-  pinning is not required.
-- `CODEOWNERS` is added, but it is not enforcement on its own.
+- **Ruleset "master protection"** (id 29477872, active, default branch): no deletion, no force
+  push, changes only through PRs (squash merge, review threads resolved), and the required status
+  checks `check` (`ci`) and `integrity` (`gate-integrity`) must pass on the latest commit. Both
+  checks must come from GitHub Actions, so a commit status posted by hand does not count.
+  Bypass: repository admins, only when merging a PR.
+- **`gate-integrity`** runs from the base branch, so a PR cannot edit it, `tooling/**` or the gate
+  configs in a way that lets its own run pass: those edits fail until the owner labels the PR.
+- **`staging` environment** deploys only from `master` and holds `CLOUDFLARE_API_TOKEN`.
+- Actions: the workflow token is read-only and cannot approve PRs. Actions are pinned to commit
+  SHAs.
 
-Gaps that remain open until fixed:
+Accepted gaps:
 
-1. **Agents act as the owner (accepted limitation).** Claude and Codex use the owner's GitHub
-   credentials, which have admin rights, so they can technically edit rulesets, bypass protection
-   and merge exactly as the owner can. GitHub cannot tell agent actions from owner actions. By owner
-   decision there is no separate bot account. Agents must not change repository settings,
-   rulesets or protections without separate owner authorization. Merging follows "How work is
-   accepted". These are process rules, not technical ones.
-2. **No ruleset yet.** Planned for `master`: require a PR, require the `check` status, block force
-   push and deletion, empty bypass list.
-3. **No trusted CI yet (#2).** A `pull_request` workflow runs the PR's own configs, so a PR could
-   weaken its own checks. #2 adds a check that takes gate configs from the base branch and fails
-   when protected files change without owner approval, and proves a feature PR cannot weaken it.
-4. **Required workflows** (org rulesets) are unavailable on a personal account.
+1. **Agents act as the owner.** Claude and Codex use the owner's admin GitHub credentials, so
+   they could technically use the admin bypass, add the approval label or edit the ruleset.
+   GitHub cannot tell agent actions from owner actions. By owner decision there is no separate bot
+   account. Agents never use `--admin`, never add `governance-approved` and never change settings,
+   rulesets or protections without separate owner authorization. These are process rules.
+2. **Required workflows** (organization rulesets) are unavailable on a personal account.
+3. **Bootstrap:** the PR that adds `gate-integrity` cannot pass `integrity` itself, because
+   `pull_request_target` runs only workflows that already exist on the base branch. It needs one
+   owner bypass merge.
 
 ## Prerequisites before #3
 

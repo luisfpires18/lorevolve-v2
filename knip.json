@@ -1,5 +1,12 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": ["tooling/fixtures/**"],
-  "rules": { "types": "error", "exports": "error", "dependencies": "error", "files": "error" }
+  "rules": {
+    "types": "error",
+    "exports": "error",
+    "dependencies": "error",
+    "files": "error"
+  },
+  "entry": ["cloudflare.config.ts"],
+  "ignoreDependencies": ["drizzle-orm"]
 }

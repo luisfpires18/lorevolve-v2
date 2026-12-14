@@ -38,23 +38,45 @@ Create folders only when a slice needs them.
 
 ## Enforced dependency rules (`.dependency-cruiser.cjs`)
 
-| Rule                                                           | Forbids                                                                                         |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `no-circular`                                                  | Import cycles                                                                                   |
-| `unapproved-module`                                            | Code in, or imports of, modules not in `APPROVED_MODULES`                                       |
-| `nothing-imports-routes`                                       | `modules`, `ui`, `platform` importing `src/app`                                                 |
-| `ui-not-to-modules`                                            | Shared UI importing business modules                                                            |
-| `platform-is-lowest`                                           | `platform` importing `app`, `modules` or `ui`                                                   |
-| `routes-not-to-platform`                                       | Routes reaching the database or bindings directly                                               |
-| `module-internals-private`                                     | Importing a module other than through `index.ts`/`server.ts`                                    |
-| `schema-owner-private`, `schema-not-outside-modules`           | Reading a module's `schema.ts` / `schema/` from outside that module                             |
-| `schema-not-in-public-contract`                                | Re-exporting schema through `index.ts` or `server.ts`                                           |
-| `public-index-client-safe`                                     | `index.ts` reaching schema or server code, even transitively                                    |
-| `cross-module-public-contract`                                 | One module importing another's internals                                                        |
-| `client-not-to-server`                                         | `*.client.tsx` reaching server-only code or any schema, even transitively and in its own module |
-| `not-to-dev-dep`, `no-non-package-json`, `not-to-unresolvable` | Undeclared or dev-only runtime imports                                                          |
+| Rule                                                           | Forbids                                                                                                         |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `no-circular`                                                  | Import cycles                                                                                                   |
+| `unapproved-module`                                            | Code in, or imports of, modules not in `APPROVED_MODULES`                                                       |
+| `nothing-imports-routes`                                       | `modules`, `ui`, `platform` importing `src/app`                                                                 |
+| `ui-not-to-modules`                                            | Shared UI importing business modules                                                                            |
+| `platform-is-lowest`                                           | `platform` importing `app`, `modules` or `ui`                                                                   |
+| `routes-not-to-platform`                                       | Routes reaching the database or bindings directly                                                               |
+| `module-internals-private`                                     | Importing a module other than through `index.ts`/`server.ts`                                                    |
+| `schema-owner-private`, `schema-not-outside-modules`           | Reading a module's `schema.ts` / `schema/` from outside that module                                             |
+| `schema-not-in-public-contract`                                | Re-exporting schema through `index.ts` or `server.ts`                                                           |
+| `public-index-client-safe`                                     | `index.ts` reaching schema or server code, even transitively                                                    |
+| `cross-module-public-contract`                                 | One module importing another's internals                                                                        |
+| `client-not-to-server`                                         | `*.client.tsx` reaching server-only code, `cloudflare:*` or any schema, even transitively and in its own module |
+| `not-to-dev-dep`, `no-non-package-json`, `not-to-unresolvable` | Undeclared or dev-only runtime imports                                                                          |
 
 `tooling/gates.test.ts` proves every rule above except the three resolution rules rejects a violating
 fixture in `tooling/fixtures/bad`, and that `tooling/fixtures/good` (Server Action passed as a prop,
 operations using their own schema) has no violations. It also proves the lint limits and directive
 rules.
+
+## Platform
+
+Next.js App Router built with **vinext 1.4.9** (Vite 8) and deployed to Cloudflare Workers with the
+`cf` CLI. `cloudflare.config.ts` is the only Worker configuration; it selects resources by mode.
+Bindings are read with `import { env } from 'cloudflare:workers'` in `src/platform` only.
+
+| Environment | Worker                 | D1 (EU)                   | R2 (EU, private)                  | URL                                                    |
+| ----------- | ---------------------- | ------------------------- | --------------------------------- | ------------------------------------------------------ |
+| staging     | `lorevolve-v2-staging` | `lorevolve-v2-staging`    | `lorevolve-v2-staging-private`    | https://lorevolve-v2-staging.luisfrpires18.workers.dev |
+| production  | `lorevolve-v2`         | `lorevolve-v2-production` | `lorevolve-v2-production-private` | none until it has a domain                             |
+
+- Every database and bucket was created with `jurisdiction: eu` and read back as `eu`. Buckets have
+  no public `r2.dev` access or custom domain; unauthenticated S3 reads and writes are rejected.
+- Staging and production share no Worker, database, bucket or secret. Local dev and tests use
+  local simulations of the staging shape and never reach remote resources.
+- Workers Logs: enabled, query strings redacted, invocation logs off because they record request
+  headers and cookies. Never log secrets, tokens, cookies or request bodies.
+- Preview and version URLs are off.
+- `GET /api/health` is the only diagnostic endpoint: read-only, no bindings, `no-store`.
+- Turnstile: staging uses Cloudflare's published test keys; production has none until it has a
+  hostname. Server-side validation arrives with auth (#9).

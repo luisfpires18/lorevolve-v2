@@ -15,6 +15,7 @@ const SERVER_ONLY = [
   '\\.server\\.tsx?$',
   '/server/',
   '(^|/)node_modules/server-only/',
+  '^cloudflare:',
 ];
 
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -127,6 +128,8 @@ module.exports = {
     },
   ],
   options: {
+    // Workers runtime modules resolve inside workerd, not node_modules.
+    builtInModules: { add: ['cloudflare:workers', 'cloudflare:sockets', 'cloudflare:email'] },
     doNotFollow: { path: 'node_modules' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
