@@ -29,10 +29,13 @@
   },
   "dependencies": {
     "@vinext/cloudflare": "1.5.1",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-server-dom-webpack": "^19.3.1"
+    "react-server-dom-webpack": "^19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.3",
@@ -47,7 +50,6 @@
     "cf": "1.1.0",
     "dependency-cruiser": "^18.9.1",
     "drizzle-kit": "0.31.11",
-    "drizzle-orm": "0.45.4",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.1",
     "knip": "^6.55.0",

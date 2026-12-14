@@ -79,4 +79,29 @@ Bindings are read with `import { env } from 'cloudflare:workers'` in `src/platfo
 - Preview and version URLs are off.
 - `GET /api/health` is the only diagnostic endpoint: read-only, no bindings, `no-store`.
 - Turnstile: dev uses Cloudflare's published test keys; production has none until it has a
-  hostname. Server-side validation arrives with auth (#9).
+  hostname. Better Auth's captcha plugin validates the token server-side on sign-up, sign-in and
+  password-reset requests.
+
+## Authentication and email (#9)
+
+**Better Auth 1.7.30** with its Drizzle adapter on D1, configured once in
+`src/modules/account/auth.ts` and served at `/api/auth/*`. Email and password only.
+
+- Identity schema (`user`, `session`, `account`, `verification`, `rate_limit`) lives in the
+  `account` module and ships through the one migration pipeline.
+- Passwords use Better Auth's default scrypt through `node:crypto` (`nodejs_compat`). Never replace
+  or weaken it.
+- Sign-in requires a verified email. Password reset revokes every session; password change
+  revokes the others when the client asks (`revokeOtherSessions`).
+- Rate limits are stored in D1 (`rate_limit`), never in isolate memory. The client IP is
+  `CF-Connecting-IP` only. Deferred work runs under `waitUntil`.
+- Deployed environments set `APP_URL`; it is the only trusted origin and makes cookies `Secure`.
+  Local dev and tests follow the request URL.
+- Email goes through **Resend** from `src/platform/email.ts` (server-only), sent as
+  `LorEvolve <noreply@lorevolve.com>` on V1's verified `lorevolve.com` domain. No DNS records were
+  added and Cloudflare Email Routing is not used for sending. Resend's free plan; each environment
+  has its own sending-only key.
+- Public signup is open only when `RESEND_API_KEY` holds a Resend key (`re_...`). Deploys require
+  the secret to exist, so an environment without a key holds the value `unset`.
+- Secrets per Worker: `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`. Production
+  has no auth bindings until it has a hostname.
