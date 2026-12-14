@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Notice } from './notice';
 
 interface TurnstileApi {
   render: (element: HTMLElement, options: { sitekey: string; theme: 'auto' }) => string;
@@ -15,13 +16,16 @@ function load(): Promise<TurnstileApi> {
     const script = document.createElement('script');
     script.src = SCRIPT;
     script.async = true;
-    script.onload = () => {
-      resolve((window as unknown as { turnstile: TurnstileApi }).turnstile);
-    };
-    script.onerror = () => {
+    const fail = () => {
       loading = undefined;
       reject(new Error('Turnstile did not load'));
     };
+    script.onload = () => {
+      const api = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+      if (api) resolve(api);
+      else fail();
+    };
+    script.onerror = fail;
     document.head.appendChild(script);
   });
   return loading;
@@ -31,6 +35,7 @@ function load(): Promise<TurnstileApi> {
 // Change `key` to get a fresh token after a submit: each token is valid once.
 export function Turnstile({ siteKey }: { siteKey: string }) {
   const box = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let id: string | undefined;
     let gone = false;
@@ -38,7 +43,9 @@ export function Turnstile({ siteKey }: { siteKey: string }) {
       (api) => {
         if (!gone && box.current) id = api.render(box.current, { sitekey: siteKey, theme: 'auto' });
       },
-      () => undefined,
+      () => {
+        if (!gone) setFailed(true);
+      },
     );
     return () => {
       gone = true;
@@ -49,5 +56,13 @@ export function Turnstile({ siteKey }: { siteKey: string }) {
         });
     };
   }, [siteKey]);
-  return <div ref={box} className="min-h-16 max-[359px]:-mx-1.5" />;
+  if (failed) {
+    return (
+      <Notice tone="error">
+        The security check could not load. Allow challenges.cloudflare.com in any content blocker,
+        then reload the page.
+      </Notice>
+    );
+  }
+  return <div ref={box} className="min-h-[65px] max-[359px]:-mx-1.5" />;
 }

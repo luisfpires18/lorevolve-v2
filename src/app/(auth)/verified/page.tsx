@@ -24,12 +24,18 @@ export default async function VerifiedPage({ searchParams }: Props) {
         <>
           <Notice tone="error">This verification link is invalid or has expired.</Notice>
           <ResendForm />
+          <p className="text-sm text-muted">
+            Already verified? <Link href="/sign-in">Sign in</Link>
+          </p>
         </>
       ) : (
         <>
-          <Notice>Your email is verified.</Notice>
+          {/* Reached with no session: a used link, or a direct visit. Nothing here proves which. */}
+          <Notice>A verification link works once. If you already used yours, sign in.</Notice>
           <p>
-            <Link href="/sign-in">Sign in</Link>
+            <Link href="/sign-in" className="link-row">
+              Sign in
+            </Link>
           </p>
         </>
       )}

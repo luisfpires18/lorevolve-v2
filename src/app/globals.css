@@ -61,6 +61,13 @@
 }
 
 /* The one transition: colours only, so the focus ring never fades in. */
+/* A link on its own line is a 44px target. */
+@utility link-row {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+
 @utility transition-control {
   transition:
     background-color 150ms,

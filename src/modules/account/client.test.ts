@@ -11,6 +11,9 @@ describe('safeNext', () => {
       'account',
       'https://evil.example/',
       '//evil.example',
+      '/\t/evil.example',
+      '/\n/evil.example',
+      '/\r\\evil.example',
       '/\\evil.example',
     ]) {
       expect(safeNext(bad, '/x')).toBe('/x');

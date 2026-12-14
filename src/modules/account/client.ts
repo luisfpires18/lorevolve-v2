@@ -17,6 +17,7 @@ export async function postAuth(
     method: 'POST',
     headers,
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20_000),
   }).catch(() => null);
   if (!response) return { code: 'NETWORK', status: 0 };
   if (response.ok) return null;
@@ -40,10 +41,22 @@ const MESSAGES: Record<string, string> = {
 /** What to tell the user about a failed auth call. */
 export function authMessage(failure: AuthFailure): string {
   if (failure.status === 429) return 'Too many attempts. Wait a minute and try again.';
+  if (failure.status >= 500) return 'Something went wrong on our side. Try again in a few minutes.';
   return MESSAGES[failure.code] ?? 'Something went wrong. Try again.';
 }
 
-/** Only same-site paths are followed after sign-in. */
+const SITE = 'http://site.invalid';
+
+/**
+ * Only same-site paths are followed after sign-in. The value is parsed the way a browser parses
+ * it, because browsers drop tabs and newlines and read "\\" as "/": "/\t/host" is "//host".
+ */
 export function safeNext(next: string | undefined, fallback: string): string {
-  return next && /^\/(?![/\\])/.test(next) ? next : fallback;
+  if (!next?.startsWith('/')) return fallback;
+  try {
+    const url = new URL(next, SITE);
+    return url.origin === SITE ? url.pathname + url.search + url.hash : fallback;
+  } catch {
+    return fallback;
+  }
 }

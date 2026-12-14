@@ -19,3 +19,9 @@ export const text = (data: FormData, name: string): string => {
 };
 
 export const captcha = (data: FormData) => text(data, 'cf-turnstile-response');
+
+// A ref for the Notice that reports a result: focus moves to it, so it is read out and the
+// keyboard continues from there.
+export const focusOnMount = (element: HTMLElement | null) => {
+  element?.focus();
+};

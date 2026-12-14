@@ -6,7 +6,7 @@ import { Field } from '../../../ui/field';
 import { Notice } from '../../../ui/notice';
 import { SubmitButton } from '../../../ui/submit-button.client';
 import { Turnstile } from '../../../ui/turnstile.client';
-import { captcha, INITIAL, text, type FormState } from '../form-state';
+import { captcha, focusOnMount, INITIAL, text, type FormState } from '../form-state';
 import { ResendForm } from '../resend-form.client';
 
 interface SignUpState extends FormState {
@@ -40,10 +40,13 @@ export function SignUpForm({ siteKey }: { siteKey: string }) {
   if (state.done) {
     return (
       <>
-        <Notice>
+        <Notice ref={focusOnMount}>
           Check your email. We sent a verification link to {state.email}. Open it to finish creating
           your account.
         </Notice>
+        <p className="text-sm text-muted">
+          No email after a few minutes? Check your spam folder, or send a new link.
+        </p>
         <ResendForm email={state.email} />
       </>
     );
@@ -77,7 +80,6 @@ export function SignUpForm({ siteKey }: { siteKey: string }) {
         autoComplete="new-password"
         required
         minLength={8}
-        maxLength={128}
         hint="At least 8 characters."
         error={field === 'password' ? message : undefined}
       />

@@ -32,6 +32,8 @@ test('registration asks to check email, and the link opens the account', async (
     await expect(page.locator('main').getByRole('status')).toContainText(
       `verification link to ${email}`,
     );
+    // Focus follows the result, so it is read out and the keyboard continues from it.
+    await expect(page.locator('main').getByRole('status')).toBeFocused();
   });
   // No session before verification: the protected route sends the visitor to sign-in.
   await page.goto('/account');
@@ -53,7 +55,9 @@ test('registration asks to check email, and the link opens the account', async (
   // A used link does not sign anyone in again.
   await page.context().clearCookies();
   await page.goto(verifyLink(email));
-  await expect(page.locator('main').getByRole('status')).toHaveText('Your email is verified.');
+  await expect(page.locator('main').getByRole('status')).toContainText(
+    'A verification link works once',
+  );
 });
 
 test('sign out ends the session; sign in returns to the protected route', async ({ page }) => {
@@ -82,8 +86,10 @@ test('sign out ends the session; sign in returns to the protected route', async 
   // The session persists across a reload, and a signed-in visitor skips the sign-in screen.
   await page.reload();
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
-  await page.goto('/sign-in?next=https://evil.example/');
-  await expect(page).toHaveURL(/\/account$/);
+  for (const next of ['https://evil.example/', '/%09/evil.example', '/%5Cevil.example']) {
+    await page.goto(`/sign-in?next=${next}`);
+    await expect(page).toHaveURL(/localhost:\d+\/account$/);
+  }
 });
 
 test('an expired verification link offers a new one', async ({ page }) => {

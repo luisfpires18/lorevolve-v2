@@ -27,7 +27,9 @@ export default async function SignInPage({ searchParams }: Props) {
         <Notice>Sign-in is not available on this site yet.</Notice>
       )}
       <p className="text-sm">
-        <Link href="/forgot-password">Reset your password</Link>
+        <Link href="/forgot-password" className="link-row">
+          Reset your password
+        </Link>
       </p>
       {signUpOpen ? (
         <p className="text-sm text-muted">

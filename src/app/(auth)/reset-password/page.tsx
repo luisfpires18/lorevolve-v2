@@ -20,8 +20,13 @@ export default async function ResetPasswordPage({ searchParams }: Props) {
       ) : (
         <>
           <Notice tone="error">This link is invalid, has expired or was already used.</Notice>
-          <p>
-            <Link href="/forgot-password">Request a new link</Link>
+          <p className="flex flex-wrap gap-x-6">
+            <Link href="/forgot-password" className="link-row">
+              Request a new link
+            </Link>
+            <Link href="/sign-in" className="link-row">
+              Back to sign in
+            </Link>
           </p>
         </>
       )}

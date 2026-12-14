@@ -20,7 +20,8 @@ export function SignInForm({ siteKey, next }: { siteKey: string; next: string })
       if (failure) return { failure, email, attempt: previous.attempt + 1 };
       // A full navigation, so the server renders the next page with the new session.
       window.location.assign(next);
-      return { done: true, email, attempt: previous.attempt };
+      // Never settles: the form stays pending until the next page replaces this one.
+      return new Promise<FormState>(() => undefined);
     },
     INITIAL,
   );

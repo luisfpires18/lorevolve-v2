@@ -19,7 +19,9 @@ export default function ForgotPasswordPage() {
         <Notice>Password reset is not available on this site yet.</Notice>
       )}
       <p className="text-sm">
-        <Link href="/sign-in">Back to sign in</Link>
+        <Link href="/sign-in" className="link-row">
+          Back to sign in
+        </Link>
       </p>
     </>
   );

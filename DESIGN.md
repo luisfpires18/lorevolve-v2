@@ -64,7 +64,9 @@ never collide.
 
 Auth screens (`src/app/(auth)`) share one narrow column from their layout and one form pattern: a
 client form action that posts to `/api/auth`, a `Notice` above the fields for form-level results, and
-field errors under their field.
+field errors under their field. A result that replaces or follows the form
+takes focus (`Notice` with a `ref`). A link on its own line uses the `link-row` utility for a 44px
+target; links inside a sentence do not.
 
 Deferred until a screen needs them (from the #3 critique): a link styled as a button, a danger
 button, full-width buttons, `success` and `warning` tokens, textarea and password fields, a visible

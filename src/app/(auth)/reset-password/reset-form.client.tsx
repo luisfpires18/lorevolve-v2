@@ -6,7 +6,7 @@ import { authMessage, postAuth } from '../../../modules/account';
 import { Field } from '../../../ui/field';
 import { Notice } from '../../../ui/notice';
 import { SubmitButton } from '../../../ui/submit-button.client';
-import { INITIAL, text, type FormState } from '../form-state';
+import { focusOnMount, INITIAL, text, type FormState } from '../form-state';
 
 export function ResetForm({ token }: { token: string }) {
   const [state, action] = useActionState(
@@ -24,9 +24,11 @@ export function ResetForm({ token }: { token: string }) {
   if (state.done) {
     return (
       <>
-        <Notice>Password changed. Every other session was signed out.</Notice>
+        <Notice ref={focusOnMount}>Password changed. You are signed out on every device.</Notice>
         <p>
-          <Link href="/sign-in">Sign in with the new password</Link>
+          <Link href="/sign-in" className="link-row">
+            Sign in with the new password
+          </Link>
         </p>
       </>
     );
@@ -37,7 +39,10 @@ export function ResetForm({ token }: { token: string }) {
     <form action={action} className="flex flex-col gap-4">
       {message && !weak ? (
         <Notice tone="error">
-          {message} <Link href="/forgot-password">Request a new link</Link>
+          {message}{' '}
+          {state.failure?.code === 'INVALID_TOKEN' ? (
+            <Link href="/forgot-password">Request a new link</Link>
+          ) : null}
         </Notice>
       ) : null}
       <Field
@@ -47,11 +52,15 @@ export function ResetForm({ token }: { token: string }) {
         autoComplete="new-password"
         required
         minLength={8}
-        maxLength={128}
         hint="At least 8 characters."
         error={weak ? message : undefined}
       />
       <SubmitButton pending="Saving password">Save new password</SubmitButton>
+      <p className="text-sm">
+        <Link href="/sign-in" className="link-row">
+          Back to sign in
+        </Link>
+      </p>
     </form>
   );
 }

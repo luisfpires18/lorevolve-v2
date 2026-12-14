@@ -6,7 +6,7 @@ import { Field } from '../../../ui/field';
 import { Notice } from '../../../ui/notice';
 import { SubmitButton } from '../../../ui/submit-button.client';
 import { Turnstile } from '../../../ui/turnstile.client';
-import { captcha, INITIAL, text, type FormState } from '../form-state';
+import { captcha, focusOnMount, INITIAL, text, type FormState } from '../form-state';
 
 export function ForgotForm({ siteKey }: { siteKey: string }) {
   const [state, action] = useActionState(
@@ -27,7 +27,7 @@ export function ForgotForm({ siteKey }: { siteKey: string }) {
     <form action={action} className="flex flex-col gap-4">
       {state.failure ? <Notice tone="error">{authMessage(state.failure)}</Notice> : null}
       {state.done ? (
-        <Notice>
+        <Notice key={state.attempt} ref={focusOnMount}>
           If {state.email} has an account, a reset link is on its way. The link works once and
           expires after an hour.
         </Notice>

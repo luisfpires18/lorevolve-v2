@@ -5,7 +5,7 @@ import { authMessage, postAuth } from '../../modules/account';
 import { Field } from '../../ui/field';
 import { Notice } from '../../ui/notice';
 import { SubmitButton } from '../../ui/submit-button.client';
-import { INITIAL, text, type FormState } from './form-state';
+import { focusOnMount, INITIAL, text, type FormState } from './form-state';
 
 // Sends a new verification link. With a known address it is one button; otherwise it asks for one.
 export function ResendForm({ email }: { email?: string }) {
@@ -35,7 +35,7 @@ export function ResendForm({ email }: { email?: string }) {
         </Notice>
       ) : null}
       {state.done ? (
-        <Notice>
+        <Notice key={state.attempt} ref={focusOnMount}>
           If that address has an account waiting for verification, a new link is on its way.
         </Notice>
       ) : null}
@@ -46,6 +46,7 @@ export function ResendForm({ email }: { email?: string }) {
           type="email"
           autoComplete="email"
           required
+          hint="We will send a new verification link to this address."
           defaultValue={state.email}
         />
       )}
