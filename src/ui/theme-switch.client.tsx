@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import { THEME_KEY, THEMES, type Theme } from './theme';
 
 const LABELS: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
@@ -19,29 +19,32 @@ function read(): Theme {
 }
 
 function apply(theme: Theme) {
-  if (theme === 'system') {
-    delete document.documentElement.dataset.theme;
-    localStorage.removeItem(THEME_KEY);
-  } else {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem(THEME_KEY, theme);
+  if (theme === 'system') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  try {
+    if (theme === 'system') localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Storage is blocked or full: the choice still applies until the page is reloaded.
   }
   window.dispatchEvent(new Event(CHANGE));
 }
 
 export function ThemeSwitch() {
   const current = useSyncExternalStore(subscribe, read, () => 'system' as const);
+  // A generated group name: a second switch on the page stays its own radio group.
+  const group = useId();
   return (
     <fieldset className="flex rounded-control border border-control-border p-0.5">
       <legend className="sr-only">Theme</legend>
       {THEMES.map((theme) => (
         <label
           key={theme}
-          className="flex min-h-11 cursor-pointer items-center rounded-inner px-3 text-sm font-medium text-muted transition-colors duration-150 hover:text-foreground has-checked:bg-surface has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+          className="flex min-h-11 cursor-pointer items-center rounded-inner px-3 text-sm font-medium text-muted transition-control hover:text-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
         >
           <input
             type="radio"
-            name="theme"
+            name={group}
             value={theme}
             checked={current === theme}
             onChange={() => {

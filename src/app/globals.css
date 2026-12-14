@@ -60,6 +60,14 @@
   --text-2xl--line-height: 2.25rem;
 }
 
+/* The one transition: colours only, so the focus ring never fades in. */
+@utility transition-control {
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
@@ -78,7 +86,7 @@
   h1 {
     font-size: var(--text-2xl);
     line-height: var(--text-2xl--line-height);
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
     text-wrap: balance;
   }
@@ -86,7 +94,7 @@
   h2 {
     font-size: var(--text-xl);
     line-height: var(--text-xl--line-height);
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.01em;
     text-wrap: balance;
   }

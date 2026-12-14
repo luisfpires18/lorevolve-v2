@@ -6,7 +6,7 @@ import { ThemeSwitch } from '../ui/theme-switch.client';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'LorEvolve',
+  title: { default: 'LorEvolve', template: '%s · LorEvolve' },
 };
 
 const COLUMN = 'mx-auto w-full max-w-3xl px-4 sm:px-6';

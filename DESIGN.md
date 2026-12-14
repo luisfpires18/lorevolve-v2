@@ -3,7 +3,7 @@
 Semantic tokens, the shared component inventory and the verified skill plan that every UI change
 follows.
 
-## Tokens
+## Tokens: colors and typography
 
 Defined once in `src/app/globals.css` (Tailwind 4). Tailwind's default colours, radii, fonts and
 type sizes are removed there, so only the names below exist as utilities (`bg-surface`,
@@ -34,7 +34,14 @@ is the default and needs no script. An explicit choice sets `data-theme="light"`
 (`src/ui/theme.ts`) applies it before first paint. #7 persists the choice per account by
 rendering the same attribute.
 
-## Component inventory
+`light-dark()` sets the browser floor: Chrome 123, Safari 17.5, Firefox 120. Older browsers get no
+colours, so nothing below that floor is supported. Storage may be blocked: the switch then still
+applies the choice for the current page.
+
+Motion: `transition-control` (150 ms, colours only) is the one transition. The focus ring never
+animates, and the 1px press on buttons is removed under reduced motion.
+
+## Components
 
 Shared UI lives in `src/ui`. Each UI PR updates this table.
 
@@ -49,14 +56,22 @@ The root layout (`src/app/layout.tsx`) owns the skip link, the header and the pa
 Radix or shadcn/ui primitive is installed yet: these four need none. Add one when a screen needs a
 dialog, menu or similar.
 
+Shared components take no `className` or `style`: their look comes from variants only, and a
+passed class cannot override it. Field ids and the theme group name are generated, so two instances
+never collide.
+
+Deferred until a screen needs them (from the #3 critique): a link styled as a button, a danger
+button, full-width buttons, `success` and `warning` tokens, textarea and password fields, a visible
+required marker. The theme switch moves from the header into the account menu with #6.
+
 Browser checks: `pnpm exec playwright test` runs `ui.e2e.test.ts` against the local dev server
 (axe-core in both themes at 320, 390, 768 and 1440, keyboard order, focus ring, 44px controls,
-theme persistence without a flash).
+theme persistence without a flash, blocked storage, the saved and error states of a form).
 
 ## Skill plan (verified 2026-12-14)
 
 Impeccable and Taste are mandatory for all frontend work, app screens included. Both are installed
-and read for Claude: **Impeccable 4.8.2** (`impeccable@impeccable`) and **Taste 2.5.1**
+and read for Claude: **Impeccable 4.13.8** (`impeccable@impeccable`) and **Taste 2.5.1**
 (`taste-skill@taste-skill`, skill `design-taste-frontend`), enabled in `.claude/settings.json`.
 
 Precedence when they disagree: owner decisions and accessibility, then this file, approved

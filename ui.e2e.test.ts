@@ -132,10 +132,49 @@ test('theme follows the system, and a choice survives reload without a flash', a
   await choose(page, 'System', dark);
 });
 
-test('saving the name shows the fresh value', async ({ page }) => {
+test('theme switch works when localStorage is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get: () => {
+        throw new DOMException('denied', 'SecurityError');
+      },
+    });
+  });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/account');
+  const dark = await background(page);
+  await page.emulateMedia({ colorScheme: 'light' });
+  const light = await background(page);
+  await choose(page, 'Dark', dark);
+  await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  await choose(page, 'System', light);
+});
+
+test('saving the name confirms it and keeps the fresh value', async ({ page }) => {
   await signIn(page);
   await page.goto('/account');
-  await page.getByRole('textbox', { name: 'Name' }).fill('Grace');
-  await page.getByRole('button', { name: 'Save name' }).click();
-  await expect(page.getByTestId('name')).toHaveText('Grace');
+  await expect(page).toHaveTitle('Account · LorEvolve');
+  const name = page.getByRole('textbox', { name: 'Name' });
+  await expect(async () => {
+    await name.fill('Grace');
+    await page.getByRole('button', { name: 'Save name' }).click();
+    await expect(page.getByRole('status')).toHaveText('Name saved', { timeout: 2000 });
+  }).toPass();
+  await page.reload();
+  await expect(name).toHaveValue('Grace');
+});
+
+test('an empty name shows its error under the field and keeps the input', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/account');
+  const name = page.getByRole('textbox', { name: 'Name' });
+  await expect(async () => {
+    await name.fill('   ');
+    await page.getByRole('button', { name: 'Save name' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Enter a name.', { timeout: 2000 });
+  }).toPass();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAccessibleDescription('Enter a name.');
+  await expect(name).toHaveValue('   ');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
