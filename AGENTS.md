@@ -119,6 +119,10 @@ collaborator.
   Bypass: repository admins, only when merging a PR.
 - **`gate-integrity`** runs from the base branch, so a PR cannot edit it, `tooling/**` or the gate
   configs in a way that lets its own run pass: those edits fail until the owner labels the PR.
+  Verified 2026-12-14: a PR loosening the complexity rule failed `integrity` (and `check`) and
+  could not merge. GitHub blocks `pull_request_target` on public repositories by default, so the
+  repository Actions policy "Allow pull_request_target for gate-integrity only" (id 32042)
+  allows that event for `.github/workflows/gate-integrity.yml` and nothing else.
 - **`dev` and `production` environments** deploy only from `master` and each hold
   `CLOUDFLARE_API_TOKEN`. `production` requires the owner's approval in Actions; agents never
   approve it.
@@ -133,9 +137,11 @@ Accepted gaps:
    account. Agents never use `--admin`, never add `governance-approved` and never change settings,
    rulesets or protections without separate owner authorization. These are process rules.
 2. **Required workflows** (organization rulesets) are unavailable on a personal account.
-3. **Bootstrap:** the PR that adds `gate-integrity` cannot pass `integrity` itself, because
-   `pull_request_target` runs only workflows that already exist on the base branch. It needs one
-   owner bypass merge.
+3. **Bootstrap (done):** the PR that added `gate-integrity` (#11) could not pass `integrity`
+   itself, because `pull_request_target` runs only workflows already on the base branch. It was
+   merged once with the owner's bypass.
+4. **First deploy of a new Worker** needs Workers Admin, which the CI token does not have. Create
+   a new Worker once with the owner's own `cf` login; CI deploys it from then on.
 
 ## Prerequisites before #3
 
