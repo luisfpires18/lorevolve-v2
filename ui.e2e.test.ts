@@ -36,6 +36,23 @@ for (const theme of THEMES) {
   });
 }
 
+// Baselines are rendered on the CI image, so they only compare there. To refresh one, delete it,
+// let CI fail, and commit the file from the "browser-results" artifact.
+for (const theme of THEMES) {
+  for (const width of [390, 1440]) {
+    test(`account screen matches its baseline (${theme}, ${String(width)})`, async ({ page }) => {
+      test.skip(process.platform !== 'linux', 'visual baselines are Linux only');
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await signIn(page);
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/account');
+      await expect(page).toHaveScreenshot(`account-${theme}-${String(width)}.png`, {
+        mask: [page.getByText('Signed in as')],
+      });
+    });
+  }
+}
+
 test('controls are at least 44px tall', async ({ page }) => {
   await signIn(page);
   await page.setViewportSize({ width: 390, height: 844 });

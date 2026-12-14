@@ -111,6 +111,67 @@ describe('lint rules', () => {
     );
   });
 
+  it('keeps raw interactive controls inside src/ui', async () => {
+    const rule = 'no-restricted-syntax';
+    for (const control of [
+      '<button>Go</button>',
+      '<input name="q" />',
+      '<select />',
+      '<textarea />',
+    ]) {
+      const code = `export const A = () => ${control};\n`;
+      expect(await lintRules('src/app/x.tsx', code)).toContain(rule);
+      expect(await lintRules('src/app/x.client.tsx', `'use client';\n${code}`)).toContain(rule);
+      expect(await lintRules('src/modules/account/x.tsx', code)).toContain(rule);
+      expect(await lintRules('src/ui/x.tsx', code)).not.toContain(rule);
+      expect(await lintRules('src/ui/x.client.tsx', `'use client';\n${code}`)).not.toContain(rule);
+    }
+    // Narrow native exceptions: a hidden input carries data, a link is not a form control.
+    const allowed =
+      'export const A = () => <form><input type="hidden" name="id" /><a href="/">Home</a></form>;\n';
+    expect(await lintRules('src/app/x.tsx', allowed)).not.toContain(rule);
+  });
+
+  it('keeps Radix imports inside src/ui', async () => {
+    const rule = 'no-restricted-imports';
+    for (const source of ['@radix-ui/react-dialog', 'radix-ui']) {
+      const code = `import * as R from '${source}';\nexport const r = R;\n`;
+      expect(await lintRules('src/app/x.tsx', code)).toContain(rule);
+      expect(await lintRules('src/modules/account/x.tsx', code)).toContain(rule);
+      expect(await lintRules('src/platform/x.ts', code)).toContain(rule);
+      expect(await lintRules('src/ui/dialog.tsx', code)).not.toContain(rule);
+    }
+    // The Cloudflare rule still holds in src/ui.
+    const cf = "import { env } from 'cloudflare:workers';\nexport const e = env;\n";
+    expect(await lintRules('src/ui/x.tsx', cf)).toContain(rule);
+  });
+
+  it('rejects inline styles and arbitrary values where tokens exist', async () => {
+    const rule = 'no-restricted-syntax';
+    const cls = (value: string) => `export const A = () => <p className="${value}">x</p>;\n`;
+    const bad = [
+      'bg-[#fff]',
+      'text-[oklch(0.5_0.1_200)]',
+      'hover:border-[red]',
+      'rounded-[3px]',
+      'text-[13px]',
+      'font-[Georgia]',
+    ];
+    for (const value of bad) {
+      expect(await lintRules('src/app/x.tsx', cls(value))).toContain(rule);
+      expect(await lintRules('src/ui/x.tsx', cls(value))).toContain(rule);
+    }
+    const template =
+      'export const A = (p: { c: string }) => <p className={`${p.c} bg-[#fff]`}>x</p>;\n';
+    expect(await lintRules('src/ui/x.client.tsx', `'use client';\n${template}`)).toContain(rule);
+    const style = 'export const A = () => <p style={{ color: "red" }}>x</p>;\n';
+    expect(await lintRules('src/app/x.tsx', style)).toContain(rule);
+    expect(await lintRules('src/ui/x.tsx', style)).toContain(rule);
+    // Token utilities and arbitrary values for properties without tokens pass.
+    const good = cls('bg-surface text-muted rounded-control min-h-[2.75rem]');
+    expect(await lintRules('src/app/x.tsx', good)).not.toContain(rule);
+  });
+
   it('caps production files at 300 lines and tests at 400', async () => {
     const numbered = (n: number) =>
       Array.from({ length: n }, (_, i) => `export const v${String(i)} = ${String(i)};`).join('\n');
