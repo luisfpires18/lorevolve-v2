@@ -27,6 +27,9 @@ export default tseslint.config(
       'next-env.d.ts',
       'drizzle/**',
       'tooling/fixtures/**',
+      '.cloudflare/**',
+      'dist/**',
+      '.vinext/**',
     ],
   },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
@@ -51,17 +54,6 @@ export default tseslint.config(
       'gates/function-size': 'error',
       complexity: ['error', 10],
       'max-depth': ['error', 4],
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '^(cloudflare:|@cloudflare/|drizzle-orm/d1)',
-              message: 'Cloudflare bindings and raw D1 access live in src/platform only.',
-            },
-          ],
-        },
-      ],
       'no-restricted-syntax': ['error', USE_CLIENT, USE_SERVER],
     },
   },
@@ -74,8 +66,22 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', USE_CLIENT] },
   },
   {
-    files: ['src/platform/**'],
-    rules: { 'no-restricted-imports': 'off' },
+    // Application code only: root build configs legitimately load Cloudflare tooling.
+    files: ['src/**'],
+    ignores: ['src/platform/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(cloudflare:|@cloudflare/|drizzle-orm/d1)',
+              message: 'Cloudflare bindings and raw D1 access live in src/platform only.',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     files: ['**/*.test.ts', '**/*.test.tsx', 'tooling/**'],

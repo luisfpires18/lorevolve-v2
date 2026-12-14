@@ -1,0 +1,27 @@
+# Trusted check: pull_request_target runs this file and tooling/gate-integrity.ts from the base
+# branch, so a PR cannot weaken it. It reads the PR's changed files as data and never checks out
+# or runs PR code.
+name: gate-integrity
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node tooling/gate-integrity.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

@@ -4,7 +4,7 @@ LorEvolve is a worldbuilding workspace. V2 is a rebuild; V1 is a functional refe
 
 ## Current milestone: M1, Cloudflare foundation and authenticated workspace
 
-English-only web app on Cloudflare staging. Users register, verify email, sign in, recover access
+English-only web app on Cloudflare (dev environment). Users register, verify email, sign in, recover access
 and enter a private workspace. They manage their name, avatar, password and a persistent
 light/dark/system appearance. A simple public landing page provides entry.
 

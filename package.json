@@ -8,36 +8,54 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "vite preview",
+    "typecheck": "cf workers types && tsc --noEmit",
     "lint": "eslint --max-warnings=0 .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "deps": "depcruise src --config .dependency-cruiser.cjs",
     "knip": "knip",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm deps && pnpm knip && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm deps && pnpm knip && pnpm db:check && pnpm test",
+    "deploy:dev": "vinext-cloudflare deploy --env dev",
+    "deploy:production": "vinext-cloudflare deploy --env production",
+    "db:check": "drizzle-kit check",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "cf d1 migrations apply 734fc441-42dd-481c-93f9-60177d4ac694 --local --dir drizzle",
+    "db:migrate:dev": "cf d1 migrations apply 734fc441-42dd-481c-93f9-60177d4ac694 --dir drizzle",
+    "db:migrate:production": "cf d1 migrations apply 3b5ce6b5-689d-4804-abe5-f8ee5521ace2 --dir drizzle"
   },
   "dependencies": {
+    "@vinext/cloudflare": "1.5.1",
     "next": "^16.5.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@cloudflare/vitest-plugin": "1.11.3",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-rsc": "0.5.41",
+    "cf": "1.1.0",
     "dependency-cruiser": "^18.9.1",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.1",
     "knip": "^6.55.0",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
+    "vinext": "1.4.9",
+    "vite": "8.4.2",
     "vitest": "^5.1.2"
   }
 }
