@@ -1,6 +1,11 @@
 # Every merge to master deploys dev, then waits for the owner's approval in the "production"
 # environment before deploying production with the same commit and the same steps.
-name: deploy
+name: Deploy
+# Shown as "Deploy · after merge · <commit>" or "Deploy · manual · <branch> by <actor>".
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+    && format('Deploy · manual · {0} by {1}', github.ref_name, github.actor)
+    || format('Deploy · after merge · {0}', github.event.head_commit.message) }}
 
 on:
   push:

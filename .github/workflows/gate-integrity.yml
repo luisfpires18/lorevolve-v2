@@ -1,7 +1,11 @@
 # Trusted check: pull_request_target runs this file and tooling/gate-integrity.ts from the base
 # branch, so a PR cannot weaken it. It reads the PR's changed files as data and never checks out
 # or runs PR code.
-name: gate-integrity
+name: Gate integrity
+# Shown as "Gate · PR #n (<event>) · <title>", e.g. "(labeled)" after owner approval.
+run-name: >-
+  ${{ format('Gate · PR #{0} ({1}) · {2}', github.event.pull_request.number, github.event.action,
+    github.event.pull_request.title) }}
 
 on:
   pull_request_target:
