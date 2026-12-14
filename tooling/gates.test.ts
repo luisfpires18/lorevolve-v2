@@ -35,6 +35,8 @@ describe('dependency rules', () => {
     ['client-not-to-server', 'src/modules/account/list.client.tsx'],
     // A client component may not import a 'use server' file; actions arrive as props.
     ['client-not-to-server', 'src/app/rename.client.tsx'],
+    // actions.ts with no server imports of its own: the action file itself is server-only.
+    ['client-not-to-server', 'src/app/standalone/ping.client.tsx'],
     // index.ts -> labels.ts -> schema.ts: indirect schema exposure.
     ['public-index-client-safe', 'src/modules/account/index.ts'],
     ['cross-module-public-contract', 'src/modules/billing/leak.ts'],

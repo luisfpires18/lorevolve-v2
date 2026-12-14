@@ -8,6 +8,9 @@ const SCHEMA = '^src/modules/[^/]+/schema(\\.tsx?$|/)';
 const SERVER_ONLY = [
   '^src/platform/',
   SCHEMA,
+  // 'use server' files: clients receive actions as props, never by import.
+  '^src/app/actions\\.ts$',
+  '^src/app/.+/actions\\.ts$',
   '^src/modules/[^/]+/server\\.tsx?$',
   '\\.server\\.tsx?$',
   '/server/',
