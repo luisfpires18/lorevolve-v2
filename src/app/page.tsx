@@ -1,7 +1,10 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { currentActor } from './actor';
 
-// Placeholder until the public landing page (#5).
-export default function HomePage() {
+// Placeholder until the public landing page (#5). A signed-in visitor goes to their workspace.
+export default async function HomePage() {
+  if (await currentActor()) redirect('/workspace');
   return (
     <>
       <h1>LorEvolve</h1>

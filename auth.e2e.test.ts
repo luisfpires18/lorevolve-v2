@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Cookie, type Page } from '@playwright/test';
-import { verifyLink } from './e2e.helpers';
+import { openMenu, verifyLink } from './e2e.helpers';
 
 const email = `auth-${randomUUID()}@example.com`;
 const password = randomUUID();
@@ -48,8 +48,8 @@ test('registration asks to check email, and the link opens the account', async (
   });
 
   await page.goto(verifyLink(email));
-  await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+  await expect(page).toHaveURL(/\/workspace$/);
+  await expect(page.getByText('Welcome, Ada.')).toBeVisible();
   session = await page.context().cookies();
 
   // A used link does not sign anyone in again.
@@ -64,6 +64,7 @@ test('sign out ends the session; sign in returns to the protected route', async 
   await page.context().addCookies(session);
   await page.goto('/account');
   await expect(async () => {
+    await openMenu(page);
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/$/, { timeout: 3000 });
   }).toPass();
@@ -85,10 +86,10 @@ test('sign out ends the session; sign in returns to the protected route', async 
   });
   // The session persists across a reload, and a signed-in visitor skips the sign-in screen.
   await page.reload();
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+  await expect(page.locator('main').getByText(`Signed in as ${email}`)).toBeVisible();
   for (const next of ['https://evil.example/', '/%09/evil.example', '/%5Cevil.example']) {
     await page.goto(`/sign-in?next=${next}`);
-    await expect(page).toHaveURL(/localhost:\d+\/account$/);
+    await expect(page).toHaveURL(/localhost:\d+\/workspace$/);
   }
 });
 

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { authSettings, getActor } from '../../../modules/account/server';
+import { authSettings } from '../../../modules/account/server';
+import { currentActor } from '../../actor';
 import { Notice } from '../../../ui/notice';
 import { SignUpForm } from './sign-up-form.client';
 
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Create an account' };
 
 export default async function SignUpPage() {
-  if (await getActor(await headers())) redirect('/account');
+  if (await currentActor()) redirect('/workspace');
   const { turnstileSiteKey, signUpOpen } = authSettings();
   return (
     <>

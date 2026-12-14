@@ -13,6 +13,7 @@ export async function renameAction(_previous: RenameState, data: FormData): Prom
   if (!name.trim()) return { error: 'Enter a name.', name };
   if (name.trim().length > 80) return { error: 'Use 80 characters or fewer.', name };
   await renameAccount(actor, name);
-  revalidatePath('/account');
+  // The header shows the name too.
+  revalidatePath('/', 'layout');
   return { saved: true };
 }
