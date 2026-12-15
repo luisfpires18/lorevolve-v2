@@ -124,7 +124,7 @@ test('avatar: upload, replace, refuse bad files, remove', async ({ page }) => {
     await expect(page.getByText('Picture updated.')).toBeVisible({ timeout: 3000 });
   });
   await expect(picture(page)).toBeVisible();
-  expect(await picture(page).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(6);
+  await expect(picture(page)).toHaveJSProperty('naturalWidth', 6);
   const first = await picture(page).getAttribute('src');
 
   const served = await page.request.get(AVATAR);
