@@ -20,14 +20,11 @@ const file = (buffer: Buffer, name = 'me.png', mimeType = 'image/png') => ({
 const picture = (page: Page) => page.getByRole('img', { name: 'Your picture' });
 const origin = () => new URL(test.info().project.use.baseURL ?? '').origin;
 
-// Retries cover a submit before hydration, which would post the form natively.
+// The file may be chosen before hydration. A single selection must suffice.
 async function upload(page: Page, payload: ReturnType<typeof file>, outcome: () => Promise<void>) {
-  await expect(async () => {
-    await page.locator('input[type=file]').setInputFiles(payload);
-    if (payload.buffer.equals(PNG))
-      await page.getByRole('button', { name: 'Save picture' }).click({ timeout: 2000 });
-    await outcome();
-  }).toPass();
+  await page.locator('input[type=file]').setInputFiles(payload);
+  if (payload.buffer.equals(PNG)) await page.getByRole('button', { name: 'Save picture' }).click();
+  await outcome();
 }
 
 test('the theme is saved with the account and follows it to another browser', async ({

@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import {
   authMessage,
   AVATAR_MAX_BYTES,
@@ -57,7 +57,15 @@ function Picture({ version, initial }: { version: string | null; initial: string
   );
 }
 
+// Avatar actions require their browser handlers. Avoid accepting clicks before hydration.
+const subscribe = () => () => undefined;
+
 export function AvatarForm({ version, initial }: { version: string | null; initial: string }) {
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [current, setCurrent] = useState(version);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState('');
@@ -94,6 +102,14 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
     }
   }
 
+  // A native selection can finish while the page is still hydrating.
+  function readSelection(input: HTMLInputElement | null) {
+    const file = input?.files?.[0];
+    if (!input || !file) return;
+    input.value = '';
+    void edit(file);
+  }
+
   async function remove() {
     setBusy('Removing picture');
     setError('');
@@ -116,17 +132,16 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
         accept="image/png,image/jpeg,image/webp"
         disabled={!!busy}
         hint="PNG, JPEG or WebP, up to 2 MB. Only you can see it."
+        ref={readSelection}
         onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) void edit(file);
+          readSelection(event.currentTarget);
         }}
       />
       {current ? (
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
-            disabled={!!busy}
+            disabled={!hydrated || !!busy}
             onClick={() => {
               void edit(current);
             }}
@@ -135,7 +150,7 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
           </Button>
           <Button
             variant="secondary"
-            disabled={!!busy}
+            disabled={!hydrated || !!busy}
             onClick={() => {
               void remove();
             }}
