@@ -55,9 +55,10 @@ Shared UI lives in `src/ui`. Each UI PR updates this table.
 | `Turnstile`    | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                   | none                   | `src/ui/turnstile.client.tsx`     |
 | `Menu`         | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor | none                   | `src/ui/menu.client.tsx`          |
 
-The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No
-Radix or shadcn/ui primitive is installed yet: these four need none. Add one when a screen needs a
-dialog, menu or similar.
+The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No Radix or shadcn/ui primitive is installed yet: none of these needs one. `Menu` is a plain
+disclosure (a button and a panel), which needs no focus management beyond Escape. Add a primitive
+when a screen needs a dialog, a listbox or a menu with roving focus. `Menu` does nothing before
+hydration; the panel's links are also reachable from the workspace page.
 
 Shared components take no `className` or `style`: their look comes from variants only, and a
 passed class cannot override it. Field ids and the theme group name are generated, so two instances
@@ -65,7 +66,11 @@ never collide.
 
 The header is the whole shell: brand on the left, and on the right the account menu (workspace,
 account, theme, sign out) for a signed-in user. There is no side navigation until there is more
-than one place to go. Private pages call `requireActor` themselves; the layout never guards.
+than one place to go. Private pages call `requireActor` themselves; the layout never guards. The layout is not rendered
+again on client navigation, so each private page, the sign-in page and the home page render `SessionCheck` with the user
+the server saw, which
+reloads when the header was rendered for someone else, when the tab returns to view and the
+server reports another session, and when the page comes back from the back/forward cache.
 
 Auth screens (`src/app/(auth)`) share one narrow column from their layout and one form pattern: a
 client form action that posts to `/api/auth`, a `Notice` above the fields for form-level results, and

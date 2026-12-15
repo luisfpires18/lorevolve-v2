@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { safeNext } from '../../../modules/account';
 import { authSettings } from '../../../modules/account/server';
 import { currentActor } from '../../actor';
+import { SessionCheck } from '../../session-check.client';
 import { Notice } from '../../../ui/notice';
 import { SignInForm } from './sign-in-form.client';
 
@@ -20,6 +21,7 @@ export default async function SignInPage({ searchParams }: Props) {
   const { turnstileSiteKey, signUpOpen } = authSettings();
   return (
     <>
+      <SessionCheck actor="" />
       <h1>Sign in</h1>
       {turnstileSiteKey ? (
         <SignInForm siteKey={turnstileSiteKey} next={next} />

@@ -61,7 +61,7 @@ test('two accounts in one browser never see each other', async ({ page }) => {
   const emailA = await register(page, 'Ada');
 
   await page.goto('/workspace');
-  await expect(page.getByText('Welcome, Ada.')).toBeVisible();
+  await expect(menuButton(page)).toContainText('Ada');
   await page.goto('/account');
   await expect(page.locator('main').getByText(`Signed in as ${emailA}`)).toBeVisible();
   await page.reload();
@@ -75,7 +75,6 @@ test('two accounts in one browser never see each other', async ({ page }) => {
   // Sign-out replaced the account page in history, so Back reaches the page before it.
   await page.goBack();
   await expect(page).toHaveURL(/\/sign-in\?next=\/workspace$/);
-  await expect(page.getByText('Welcome, Ada.')).toHaveCount(0);
   await expect(page.getByText(emailA)).toHaveCount(0);
 
   // B signs in on the same browser and lands in B's workspace.
@@ -86,7 +85,6 @@ test('two accounts in one browser never see each other', async ({ page }) => {
   });
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/workspace$/);
-  await expect(page.getByText('Welcome, Bea.')).toBeVisible();
   await expect(menuButton(page)).toContainText('Bea');
   await page.goto('/account');
   await expect(page.locator('main').getByText(`Signed in as ${emailB}`)).toBeVisible();
@@ -97,15 +95,34 @@ test('two accounts in one browser never see each other', async ({ page }) => {
   const cookies = await page.context().cookies();
   await page.context().clearCookies();
   await page.getByRole('textbox', { name: 'Name' }).fill('Mallory');
-  await page.getByRole('button', { name: 'Save name' }).click();
+  // Wait for the answer before the cookies come back, or the request could carry them.
+  const [answer] = await Promise.all([
+    page.waitForResponse((response) => response.request().method() === 'POST'),
+    page.getByRole('button', { name: 'Save name' }).click(),
+  ]);
+  expect(answer.ok()).toBe(false);
   await expect(page.getByText('Name saved')).toHaveCount(0);
   await page.context().addCookies(cookies);
   await page.goto('/workspace');
-  await expect(page.getByText('Welcome, Bea.')).toBeVisible();
+  await expect(menuButton(page)).toContainText('Bea');
 
   await page.context().clearCookies();
   await page.getByRole('link', { name: 'Manage your account' }).click();
   await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
+  // The header was rendered for B and is not rendered again on a client navigation: it must go.
+  await expect(menuButton(page)).toHaveCount(0);
+  await expect(page.getByText(emailB)).toHaveCount(0);
+
+  // The same when the tab only comes back into view.
+  await page.context().addCookies(cookies);
+  await page.goto('/workspace');
+  await expect(menuButton(page)).toContainText('Bea');
+  await page.context().clearCookies();
+  await expect(async () => {
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page).toHaveURL(/\/sign-in\?next=\/workspace$/, { timeout: 2000 });
+  }).toPass();
+  await expect(menuButton(page)).toHaveCount(0);
 });
 
 for (const theme of ['light', 'dark'] as const) {

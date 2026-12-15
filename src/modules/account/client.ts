@@ -25,6 +25,18 @@ export async function postAuth(
   return { code: data.code ?? 'UNKNOWN', status: response.status };
 }
 
+/** The id of the user the server sees now: '' when signed out, null when it cannot be asked. */
+export async function sessionUserId(): Promise<string | null> {
+  try {
+    const response = await fetch('/api/auth/get-session', { signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) return null;
+    const session = await response.json<{ user?: { id?: string } } | null>();
+    return session?.user?.id ?? '';
+  } catch {
+    return null;
+  }
+}
+
 const MESSAGES: Record<string, string> = {
   NETWORK: 'Could not reach LorEvolve. Check your connection and try again.',
   INVALID_EMAIL_OR_PASSWORD: 'Email or password is incorrect.',

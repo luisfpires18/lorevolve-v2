@@ -58,9 +58,11 @@ export function Menu({ label, children }: { label: ReactNode; children: ReactNod
         id={panel}
         hidden={!open}
         onClick={(event) => {
-          if ((event.target as Element).closest('a')) setOpen(false);
+          if (!(event.target as Element).closest('a')) return;
+          setOpen(false);
+          trigger.current?.focus();
         }}
-        className="absolute top-full right-0 z-10 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-control border border-border bg-surface p-4"
+        className="absolute top-full right-0 z-10 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-control border border-control-border bg-surface p-4"
       >
         {children}
       </div>

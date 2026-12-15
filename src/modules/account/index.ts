@@ -1,4 +1,4 @@
-export { authMessage, postAuth, safeNext, type AuthFailure } from './client';
+export { authMessage, postAuth, safeNext, sessionUserId, type AuthFailure } from './client';
 
 export interface Actor {
   id: string;

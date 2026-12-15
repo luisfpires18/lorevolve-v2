@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           Skip to content
         </a>
-        <header className="border-b border-border">
+        <header className="border-b border-border" data-actor={actor?.id ?? ''}>
           <div className={COLUMN}>
             {/* Positioned, so the account menu's panel hangs from this row's right edge. */}
             <div className="relative flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
@@ -50,7 +50,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     </>
                   }
                 >
-                  <p className="text-sm wrap-anywhere text-muted">Signed in as {actor.email}</p>
+                  <p className="text-sm wrap-anywhere">
+                    {actor.name}
+                    <span className="block text-muted">{actor.email}</span>
+                  </p>
                   <nav aria-label="Account" className="flex flex-col">
                     <Link href="/workspace" className="link-row">
                       Workspace
