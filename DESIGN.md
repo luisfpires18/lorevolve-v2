@@ -31,8 +31,10 @@ base layer; screens do not restyle them.
 **Theme.** One mechanism: every colour is `light-dark(...)` and follows `color-scheme`. "System"
 is the default and needs no script. An explicit choice sets `data-theme="light"` or `"dark"` on
 `<html>` and is stored in `localStorage` under `theme`; an inline script in `<head>`
-(`src/ui/theme.ts`) applies it before first paint. #7 persists the choice per account by
-rendering the same attribute.
+(`src/ui/theme.ts`) applies it before first paint. For a signed-in user the
+choice is saved with the account: the server renders it as `data-account-theme`, and the script
+lets it win over the local value and copies it to `localStorage`, so it follows the account to
+every device.
 
 `light-dark()` sets the browser floor: Chrome 123, Safari 17.5, Firefox 120. Older browsers get no
 colours, so nothing below that floor is supported. Storage may be blocked: the switch then still
@@ -48,9 +50,9 @@ Shared UI lives in `src/ui`. Each UI PR updates this table.
 | Component      | Responsibility                                                                                                                   | Variants               | Location                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------- |
 | `Button`       | The one button: hover, press, focus and disabled states                                                                          | `primary`, `secondary` | `src/ui/button.tsx`               |
-| `SubmitButton` | Submit for a `<form action>`; disabled with a pending label                                                                      | none                   | `src/ui/submit-button.client.tsx` |
-| `Field`        | Labelled text input; hint and error under the field and announced                                                                | hint, error            | `src/ui/field.tsx`                |
-| `ThemeSwitch`  | System, light or dark; native radio group                                                                                        | none                   | `src/ui/theme-switch.client.tsx`  |
+| `SubmitButton` | Submit for a `<form action>`; disabled with a pending label                                                                      | `primary`, `secondary` | `src/ui/submit-button.client.tsx` |
+| `Field`        | Labelled input, including `type="file"`; hint and error under the field and announced                                            | hint, error            | `src/ui/field.tsx`                |
+| `ThemeSwitch`  | System, light or dark; native radio group; `save` stores the choice with the account                                             | none                   | `src/ui/theme-switch.client.tsx`  |
 | `Notice`       | A message about the whole form or page; errors are alerts, the rest status                                                       | `info`, `error`        | `src/ui/notice.tsx`               |
 | `Turnstile`    | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                   | none                   | `src/ui/turnstile.client.tsx`     |
 | `Menu`         | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor | none                   | `src/ui/menu.client.tsx`          |
@@ -71,6 +73,10 @@ again on client navigation, so each private page, the sign-in page and the home 
 the server saw, which
 reloads when the header was rendered for someone else, when the tab returns to view and the
 server reports another session, and when the page comes back from the back/forward cache.
+
+Account settings (`/account`) are one page of sections in a narrow column: profile (picture and
+name), password, appearance. The picture is private: it is served only to its owner by
+`/api/account/avatar`, and a round initial stands in when there is none or it cannot be loaded.
 
 Auth screens (`src/app/(auth)`) share one narrow column from their layout and one form pattern: a
 client form action that posts to `/api/auth`, a `Notice` above the fields for form-level results, and

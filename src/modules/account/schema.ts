@@ -13,6 +13,12 @@ export const user = sqliteTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull(),
   image: text('image'),
+  // The appearance preference, kept per account so it follows the user to other devices.
+  theme: text('theme', { enum: ['system', 'light', 'dark'] })
+    .notNull()
+    .default('system'),
+  // R2 key of the private avatar, or null. Changed only by a conditional write (see avatar.ts).
+  avatarKey: text('avatar_key'),
   ...timestamps,
 });
 

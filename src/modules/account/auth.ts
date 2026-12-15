@@ -35,6 +35,13 @@ export const auth = betterAuth({
         text: `Reset your password: ${url}\n\nIf you did not ask for this, ignore this email.`,
       }),
   },
+  // Set by this module's own operations, never through the auth API.
+  user: {
+    additionalFields: {
+      theme: { type: 'string', input: false, defaultValue: 'system' },
+      avatarKey: { type: 'string', input: false, required: false },
+    },
+  },
   emailVerification: {
     sendOnSignUp: true,
     // An interrupted registration recovers here: signing in sends a new link.

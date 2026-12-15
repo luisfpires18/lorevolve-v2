@@ -12,8 +12,10 @@ const VARIANTS = {
 };
 
 // className and style are not accepted: the look comes from the variant only.
+export type ButtonVariant = keyof typeof VARIANTS;
+
 interface ButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
-  variant?: keyof typeof VARIANTS;
+  variant?: ButtonVariant;
 }
 
 export function Button({ variant = 'primary', type = 'button', ...props }: ButtonProps) {

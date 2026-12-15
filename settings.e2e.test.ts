@@ -1,0 +1,243 @@
+// Browser checks for account settings (#7): the per-account theme, the private avatar through
+// its Route Handlers, and the password change with its session policy.
+// Named to run after auth.e2e: both sign in, and sign-in allows three attempts in ten seconds.
+import { randomUUID } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { register, signIn } from './e2e.helpers';
+
+const AVATAR = '/api/account/avatar';
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+const file = (buffer: Buffer, name = 'me.png', mimeType = 'image/png') => ({
+  name,
+  mimeType,
+  buffer,
+});
+
+const picture = (page: Page) => page.getByRole('img', { name: 'Your picture' });
+const origin = () => new URL(test.info().project.use.baseURL ?? '').origin;
+
+// Retries cover a submit before hydration, which would post the form natively.
+async function upload(page: Page, payload: ReturnType<typeof file>, outcome: () => Promise<void>) {
+  await expect(async () => {
+    await page.getByLabel('Picture').setInputFiles(payload);
+    await page.getByRole('button', { name: /(Upload|Replace) picture/ }).click();
+    await outcome();
+  }).toPass();
+}
+
+test('the theme is saved with the account and follows it to another browser', async ({
+  page,
+  browser,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await signIn(page);
+  await page.goto('/account');
+  const appearance = page.locator('section', { hasText: 'Appearance' });
+  await expect(async () => {
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST', { timeout: 3000 });
+    await appearance.getByText('Dark', { exact: true }).click();
+    await saved;
+  }).toPass();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  // A browser that has never seen this site: same account, nothing in localStorage.
+  const other = await browser.newContext({ colorScheme: 'light' });
+  await other.addCookies(await page.context().cookies());
+  const second = await other.newPage();
+  await second.goto('/workspace');
+  await expect(second.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await second.evaluate(() => localStorage.getItem('theme'))).toBe('dark');
+  await other.close();
+
+  // Back to System here; a stale local value elsewhere must not win over the account.
+  await expect(async () => {
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST', { timeout: 3000 });
+    await appearance.getByText('System', { exact: true }).click();
+    await saved;
+  }).toPass();
+  const stale = await browser.newContext({ colorScheme: 'light' });
+  await stale.addCookies(await page.context().cookies());
+  await stale.addInitScript(() => {
+    localStorage.setItem('theme', 'dark');
+  });
+  const third = await stale.newPage();
+  await third.goto('/workspace');
+  await expect(third.locator('html')).not.toHaveAttribute('data-theme');
+  await stale.close();
+});
+
+test('avatar: upload, replace, refuse bad files, remove', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/account');
+  await expect(picture(page)).toHaveCount(0);
+
+  await upload(page, file(PNG), async () => {
+    await expect(page.getByText('Picture updated.')).toBeVisible({ timeout: 3000 });
+  });
+  await expect(picture(page)).toBeVisible();
+  expect(await picture(page).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+  const first = await picture(page).getAttribute('src');
+
+  const served = await page.request.get(AVATAR);
+  expect(served.headers()).toMatchObject({
+    'content-type': 'image/png',
+    'cache-control': 'private, no-store',
+    'x-content-type-options': 'nosniff',
+  });
+  expect(Buffer.compare(await served.body(), PNG)).toBe(0);
+
+  // A text file with a picture's name and type is refused; the picture stays.
+  await upload(page, file(Buffer.from('<script>alert(1)</script>')), async () => {
+    await expect(page.getByText('That file is not a PNG, JPEG or WebP picture.')).toBeVisible({
+      timeout: 3000,
+    });
+  });
+  expect(await picture(page).getAttribute('src')).toBe(first);
+  const big = Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]);
+  await upload(page, file(big), async () => {
+    await expect(page.getByText('The picture is larger than 2 MB.')).toBeVisible({ timeout: 3000 });
+  });
+
+  await upload(page, file(PNG), async () => {
+    await expect(page.getByText('Picture updated.')).toBeVisible({ timeout: 3000 });
+  });
+  expect(await picture(page).getAttribute('src')).not.toBe(first);
+  await page.reload();
+  await expect(picture(page)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove picture' }).click();
+  await expect(page.getByText('Picture removed.')).toBeVisible();
+  await expect(picture(page)).toHaveCount(0);
+  expect((await page.request.get(AVATAR)).status()).toBe(404);
+});
+
+test('avatar handlers refuse missing sessions, other sites and oversized bodies', async ({
+  page,
+  playwright,
+}) => {
+  const multipart = { avatar: file(PNG) };
+  const anonymous = await playwright.request.newContext({ baseURL: origin() });
+  expect((await anonymous.get(AVATAR)).status()).toBe(401);
+  expect(
+    (await anonymous.post(AVATAR, { multipart, headers: { origin: origin() } })).status(),
+  ).toBe(401);
+  expect((await anonymous.delete(AVATAR, { headers: { origin: origin() } })).status()).toBe(401);
+  await anonymous.dispose();
+
+  await signIn(page);
+  const evil = { origin: 'https://evil.example' };
+  expect((await page.request.post(AVATAR, { multipart, headers: evil })).status()).toBe(403);
+  expect((await page.request.delete(AVATAR, { headers: evil })).status()).toBe(403);
+  expect((await page.request.post(AVATAR, { multipart })).status()).toBe(403);
+  const huge = { avatar: file(Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)])) };
+  const refused = await page.request.post(AVATAR, {
+    multipart: huge,
+    headers: { origin: origin() },
+  });
+  expect(refused.status()).toBe(413);
+  const disguised = { avatar: file(Buffer.from('GIF89a not really')) };
+  const invalid = await page.request.post(AVATAR, {
+    multipart: disguised,
+    headers: { origin: origin() },
+  });
+  expect(invalid.status()).toBe(400);
+});
+
+test('settings pass axe-core in both themes at 320 and 1440', async ({ page }) => {
+  await signIn(page);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/account');
+      await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `sideways scroll at ${String(width)}`).toBe(0);
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations, `axe ${colorScheme} at ${String(width)}`).toEqual([]);
+      await page.screenshot({
+        path: `test-results/account-${colorScheme}-${String(width)}.png`,
+        fullPage: true,
+      });
+    }
+  }
+});
+
+test('another account never gets the picture, and a password change ends other sessions', async ({
+  page,
+  browser,
+  playwright,
+}) => {
+  // A has a picture.
+  await signIn(page);
+  expect(
+    (
+      await page.request.post(AVATAR, {
+        multipart: { avatar: file(PNG) },
+        headers: { origin: origin() },
+      })
+    ).status(),
+  ).toBe(200);
+
+  // B, in a browser of their own, has none and cannot reach A's.
+  const password = randomUUID();
+  const context = await browser.newContext();
+  const b = await context.newPage();
+  const email = await register(b, 'Bea', password);
+  expect((await b.request.get(AVATAR)).status()).toBe(404);
+  expect((await b.request.delete(AVATAR, { headers: { origin: origin() } })).status()).toBe(200);
+  expect((await page.request.get(AVATAR)).status()).toBe(200);
+  await page.request.delete(AVATAR, { headers: { origin: origin() } });
+
+  // B signs in a second time elsewhere, then changes the password here.
+  const elsewhere = await playwright.request.newContext({ baseURL: origin() });
+  const headers = { origin: origin(), 'x-captcha-response': 'e2e' };
+  const login = await elsewhere.post('/api/auth/sign-in/email', {
+    headers,
+    data: { email, password },
+  });
+  expect(login.status()).toBe(200);
+  expect(await (await elsewhere.get('/api/auth/get-session')).json()).toMatchObject({
+    user: { email },
+  });
+
+  await b.goto('/account');
+  const next = randomUUID();
+  const current = b.getByRole('textbox', { name: 'Current password' });
+  await expect(async () => {
+    await current.fill('not-the-password');
+    await b.getByRole('textbox', { name: 'New password' }).fill(next);
+    await b.getByRole('button', { name: 'Change password' }).click();
+    await expect(b.getByText('Current password is incorrect.')).toBeVisible({ timeout: 3000 });
+  }).toPass();
+  await current.fill(password);
+  await b.getByRole('textbox', { name: 'New password' }).fill(next);
+  await b.getByRole('button', { name: 'Change password' }).click();
+  const done = b.getByText('Password changed. Your other devices are signed out.');
+  await expect(done).toBeVisible();
+  await expect(done).toBeFocused();
+
+  // This session continues; the other one is over; only the new password signs in.
+  await b.reload();
+  await expect(b.locator('main').getByText(`Signed in as ${email}`)).toBeVisible();
+  expect(await (await elsewhere.get('/api/auth/get-session')).json()).toBeNull();
+  await b.waitForTimeout(10_000); // sign-in allows three attempts in ten seconds
+  const old = await elsewhere.post('/api/auth/sign-in/email', {
+    headers,
+    data: { email, password },
+  });
+  expect(old.status()).toBe(401);
+  const fresh = await elsewhere.post('/api/auth/sign-in/email', {
+    headers,
+    data: { email, password: next },
+  });
+  expect(fresh.status()).toBe(200);
+  await elsewhere.dispose();
+  await context.close();
+});

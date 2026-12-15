@@ -30,10 +30,16 @@ function apply(theme: Theme) {
   window.dispatchEvent(new Event(CHANGE));
 }
 
-export function ThemeSwitch() {
+// `save` stores the choice with the account, for a signed-in user. Without it the choice is local.
+export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }) {
   const current = useSyncExternalStore(subscribe, read, () => 'system' as const);
   // A generated group name: a second switch on the page stays its own radio group.
   const group = useId();
+  const choose = (theme: Theme) => {
+    // Both handlers below fire on one click: save once.
+    if (read() !== theme) save?.(theme).catch(() => undefined);
+    apply(theme);
+  };
   return (
     <fieldset className="flex rounded-control border border-control-border p-0.5">
       <legend className="sr-only">Theme</legend>
@@ -48,11 +54,11 @@ export function ThemeSwitch() {
             value={theme}
             checked={current === theme}
             onChange={() => {
-              apply(theme);
+              choose(theme);
             }}
             // A click before hydration checks the radio natively, so no change event follows.
             onClick={() => {
-              apply(theme);
+              choose(theme);
             }}
             className="sr-only"
           />
