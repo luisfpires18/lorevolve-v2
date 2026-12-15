@@ -45,17 +45,49 @@ const failureOf = async (response: Response): Promise<AuthFailure> => {
   return { code: data.code ?? 'UNKNOWN', status: response.status };
 };
 
-/** Uploads a new avatar for the signed-in account. Resolves to its version, or to the failure. */
-export async function uploadAvatar(file: File): Promise<{ version: string } | AuthFailure> {
-  const response = await fetch(AVATAR, {
-    method: 'POST',
-    body: file,
-    signal: AbortSignal.timeout(60_000),
-  }).catch(() => null);
-  if (!response) return NETWORK;
-  if (!response.ok) return failureOf(response);
-  const data = (await response.json().catch(() => ({}))) as { version?: string };
-  return data.version ? { version: data.version } : { code: 'UNKNOWN', status: 200 };
+/** Upload progress comes from the transport. After the last byte, image processing
+ * and storage still have to complete before the UI can announce success. */
+export function uploadAvatar(
+  source: File | string,
+  crop: object,
+  progress: (stage: string) => void,
+): Promise<{ version: string } | AuthFailure> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    const uploading = typeof source !== 'string';
+    xhr.open(uploading ? 'POST' : 'PATCH', AVATAR);
+    xhr.setRequestHeader('x-avatar-crop', JSON.stringify(crop));
+    if (!uploading) xhr.setRequestHeader('if-match', source);
+    xhr.timeout = 60000;
+    xhr.responseType = 'json';
+    xhr.onload = () => {
+      const data = xhr.response as { version?: string; code?: string } | null;
+      if (xhr.status === 200 && data?.version) resolve({ version: data.version });
+      else resolve({ code: data?.code ?? 'UNKNOWN', status: xhr.status });
+    };
+    xhr.onerror =
+      xhr.ontimeout =
+      xhr.onabort =
+        () => {
+          resolve(NETWORK);
+        };
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable)
+        progress('Uploading ' + String(Math.round((100 * event.loaded) / event.total)) + '%');
+    };
+    xhr.upload.onload = () => {
+      progress('Processing picture');
+    };
+    progress(uploading ? 'Uploading picture' : 'Processing picture');
+    xhr.send(uploading ? source : null);
+  });
+}
+
+export async function loadOriginal() {
+  const response = await fetch(AVATAR + '?original', { signal: AbortSignal.timeout(20000) });
+  if (!response.ok) throw new Error('Picture unavailable');
+  const initial: unknown = JSON.parse(response.headers.get('x-avatar-crop') || 'null');
+  return { blob: await response.blob(), initial };
 }
 
 /** Removes the signed-in account's avatar. Resolves to null on success. */

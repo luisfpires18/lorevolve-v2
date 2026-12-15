@@ -4,7 +4,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import { files } from '../../platform/files';
-import { imageKind } from './image';
+import { preparePicture } from '../../media/prepare.server';
 import { AVATAR_MAX_BYTES, type Actor } from './index';
 import { user } from './schema';
 
@@ -12,6 +12,8 @@ type Owner = Pick<Actor, 'id'>;
 
 // An unreferenced object younger than this may belong to an upload that has not reached D1 yet.
 const GRACE_MS = 10 * 60 * 1000;
+
+const pair = (key: string) => [key, key + '.original'];
 
 const prefix = (owner: Owner) => `avatars/${owner.id}/`;
 
@@ -48,8 +50,9 @@ export async function sweepAvatars(owner: Owner, bucket: R2Bucket = files, now =
     const listed = await bucket.list({ prefix: prefix(owner) });
     // Read after listing, so the object referenced now is never in the list to delete.
     const current = await currentKey(owner);
+    const keep = current ? pair(current) : [];
     const stale = listed.objects
-      .filter((object) => object.key !== current && now - object.uploaded.getTime() > GRACE_MS)
+      .filter((object) => !keep.includes(object.key) && now - object.uploaded.getTime() > GRACE_MS)
       .map((object) => object.key);
     if (stale.length > 0) await bucket.delete(stale);
   } catch {
@@ -63,19 +66,46 @@ export type AvatarResult =
 /** Stores a new avatar for the actor's own account. There is no target parameter. */
 export async function setAvatar(
   owner: Owner,
-  bytes: Uint8Array,
+  bytes: Uint8Array | null,
   bucket: R2Bucket = files,
+  crop?: unknown,
+  version?: string,
 ): Promise<AvatarResult> {
-  if (bytes.byteLength > AVATAR_MAX_BYTES) return { saved: false, reason: 'too-large' };
-  const kind = imageKind(bytes);
-  if (!kind) return { saved: false, reason: 'invalid' };
   const previous = await currentKey(owner);
-  // A new key every time: no object is overwritten and no key is used twice.
-  const key = `${prefix(owner)}${crypto.randomUUID()}.${kind.ext}`;
-  // 1. Write the replacement. The old picture stays where it is, still referenced.
-  await bucket.put(key, bytes.subarray(0, kind.length), {
-    httpMetadata: { contentType: kind.type },
+  if (!bytes) {
+    if (!previous || avatarVersion(previous) !== version || !crop)
+      return { saved: false, reason: 'conflict' };
+    const source = await original(bucket, previous);
+    if (!source) return { saved: false, reason: 'invalid' };
+    bytes = new Uint8Array(await source.arrayBuffer());
+  }
+  if (bytes.byteLength > AVATAR_MAX_BYTES) return { saved: false, reason: 'too-large' };
+  const picture = await preparePicture(bytes, 1, crop);
+  if (!picture) return { saved: false, reason: 'invalid' };
+  const key = `${prefix(owner)}${crypto.randomUUID()}.png`;
+  // Every version owns a complete pair. Nothing currently referenced is ever overwritten.
+  await bucket.put(key + '.original', picture.original, {
+    httpMetadata: { contentType: picture.contentType },
+    customMetadata: { crop: JSON.stringify(picture.crop) },
   });
+  try {
+    await bucket.put(key, picture.thumbnail, {
+      httpMetadata: { contentType: 'image/png' },
+      customMetadata: { derived: '1' },
+    });
+  } catch (error) {
+    await discard(bucket, pair(key));
+    throw error;
+  }
+  return publish(owner, bucket, previous, key);
+}
+
+async function publish(
+  owner: Owner,
+  bucket: R2Bucket,
+  previous: string | null,
+  key: string,
+): Promise<AvatarResult> {
   // 2. Move the reference, unless another request moved it first.
   let moved: boolean;
   try {
@@ -88,11 +118,11 @@ export async function setAvatar(
   }
   if (!moved) {
     // Certain: zero rows changed, so nothing points at the new object.
-    await discard(bucket, [key]);
+    await discard(bucket, pair(key));
     return { saved: false, reason: 'conflict' };
   }
   // 3. Confirmed. The old key is unreferenced now and will never be used again.
-  if (previous) await discard(bucket, [previous]);
+  if (previous) await discard(bucket, pair(previous));
   await sweepAvatars(owner, bucket);
   return { saved: true, key };
 }
@@ -101,7 +131,7 @@ export async function setAvatar(
 export async function removeAvatar(owner: Owner, bucket: R2Bucket = files): Promise<boolean> {
   const previous = await currentKey(owner);
   const removed = previous === null || (await swap(owner, previous, null));
-  if (previous && removed) await discard(bucket, [previous]);
+  if (previous && removed) await discard(bucket, pair(previous));
   await sweepAvatars(owner, bucket);
   return removed;
 }
@@ -110,9 +140,18 @@ export async function removeAvatar(owner: Owner, bucket: R2Bucket = files): Prom
  * The actor's own avatar, or null when there is none or its object is gone (for example after
  * the database was restored to an earlier state).
  */
-export async function readAvatar(owner: Owner, bucket: R2Bucket = files) {
+export async function readAvatar(owner: Owner, bucket: R2Bucket = files, source = false) {
   const key = await currentKey(owner);
-  return key ? bucket.get(key) : null;
+  if (!key) return null;
+  return source ? original(bucket, key) : bucket.get(key);
+}
+
+// M1 stored only the uploaded original. Its first re-crop creates a new pair.
+async function original(bucket: R2Bucket, key: string) {
+  const source = await bucket.get(key + '.original');
+  if (source) return source;
+  const legacy = await bucket.get(key);
+  return legacy?.customMetadata?.derived ? null : legacy;
 }
 
 /** A short token that changes with the picture, for cache-safe URLs. Not the storage key. */

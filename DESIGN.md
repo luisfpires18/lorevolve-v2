@@ -82,23 +82,24 @@ surfaces stay independent. Violet is opt-in only.
 
 Shared UI lives in `src/ui`. Each UI PR updates this table.
 
-| Component      | Responsibility                                                                                                                   | Variants               | Location                          |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------- |
-| `Button`       | Shared button, including pressed colour swatches                                                                                 | `primary`, `secondary` | `src/ui/button.tsx`               |
-| `ButtonLink`   | A link that looks like the button: the main way forward on a page                                                                | `primary`, `secondary` | `src/ui/button.tsx`               |
-| `SubmitButton` | Submit for a `<form action>`; disabled with a pending label                                                                      | `primary`, `secondary` | `src/ui/submit-button.client.tsx` |
-| `AccentPicker` | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                       | controlled             | `src/ui/accent-picker.client.tsx` |
-| `Field`        | Labelled input, including `type="file"`; hint and error under the field and announced                                            | hint, error            | `src/ui/field.tsx`                |
-| `ThemeSwitch`  | System, light or dark; native radio group; `save` stores the choice with the account                                             | none                   | `src/ui/theme-switch.client.tsx`  |
-| `Notice`       | A message about the whole form or page; errors are alerts, the rest status                                                       | `info`, `error`        | `src/ui/notice.tsx`               |
-| `Turnstile`    | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                   | none                   | `src/ui/turnstile.client.tsx`     |
-| `LinkRequest`  | Verification and recovery link requests. Recovery requires Turnstile.                                                            | route-local            | `(auth)/request-link.client.tsx`  |
-| `AuthForm`     | Access and recovery form composition with pending, retry and error focus                                                         | route-local            | `src/app/(auth)/auth-form.tsx`    |
-| `Menu`         | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor | none                   | `src/ui/menu.client.tsx`          |
+| Component         | Responsibility                                                                                                                        | Variants               | Location                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------- |
+| `Button`          | Shared button, including pressed colour swatches                                                                                      | `primary`, `secondary` | `src/ui/button.tsx`               |
+| `ButtonLink`      | A link that looks like the button: the main way forward on a page                                                                     | `primary`, `secondary` | `src/ui/button.tsx`               |
+| `SubmitButton`    | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary` | `src/ui/submit-button.client.tsx` |
+| `AccentPicker`    | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled             | `src/ui/accent-picker.client.tsx` |
+| `Field`           | Labelled input, including `type="file"`; hint and error under the field and announced                                                 | hint, error            | `src/ui/field.tsx`                |
+| `ThemeSwitch`     | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                   | `src/ui/theme-switch.client.tsx`  |
+| `Notice`          | A message about the whole form or page; errors are alerts, the rest status                                                            | `info`, `error`        | `src/ui/notice.tsx`               |
+| `Turnstile`       | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                        | none                   | `src/ui/turnstile.client.tsx`     |
+| `LinkRequest`     | Verification and recovery link requests. Recovery requires Turnstile.                                                                 | route-local            | `(auth)/request-link.client.tsx`  |
+| `AuthForm`        | Access and recovery form composition with pending, retry and error focus                                                              | route-local            | `src/app/(auth)/auth-form.tsx`    |
+| `Menu`            | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor      | none                   | `src/ui/menu.client.tsx`          |
+| `ImageCropDialog` | Choose fractional image bounds with pointer, touch or keyboard and preview the result. Shared fields and buttons handle the controls. | aspect ratio           | `src/ui/image-crop.client.tsx`    |
 
 The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No Radix or shadcn/ui primitive is installed yet: none of these needs one. `Menu` is a plain
 disclosure (a button and a panel), which needs no focus management beyond Escape. Add a primitive
-when a screen needs a dialog, a listbox or a menu with roving focus. `Menu` does nothing before
+when a screen needs a dialog, a listbox or a menu with roving focus. The image cropper uses native modal dialog keyboard and focus handling. `Menu` does nothing before
 hydration; the panel's links are also reachable from the workspace page.
 
 Shared components take no `className` or `style`: their look comes from variants only, and a
@@ -122,6 +123,10 @@ page can take the whole height; a centred child needs `w-full`.
 Account settings (`/account`) are one page of sections in a narrow column: profile (picture and
 name), password, appearance. The picture is private: it is served only to its owner by
 `/api/account/avatar`, and a round initial stands in when there is none or it cannot be loaded.
+A selected file opens the shared image cropper immediately. Its SVG viewport and preview use
+the same pixels as the server. Reset centres the frame. Only Save picture commits the choice.
+Re-cropping starts from the saved fractions on the private original. Both original and derivative
+are private, versioned together and delivered with no-store.
 
 Auth screens (`src/app/(auth)`, Operate) use the V1 AuthLayout and LoginPage hierarchy. A
 branded panel sits beside one narrow form from tablet width up. On phones the header carries

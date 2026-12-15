@@ -90,12 +90,11 @@ test('keyboard reaches every control in order with a visible focus ring', async 
   const skip = page.getByRole('link', { name: 'Skip to content' });
   const system = page.locator('header').getByRole('radio', { name: 'System' });
   const picture = page.getByLabel('Picture');
-  const upload = page.getByRole('button', { name: 'Upload picture' });
   const menu = page.getByRole('button', { name: /Account menu/ });
   const save = page.getByRole('button', { name: 'Save name' });
   const home = page.getByRole('link', { name: 'LorEvolve' });
   const name = page.getByRole('textbox', { name: 'Name' });
-  for (const stop of [skip, home, menu, picture, upload, name, save]) {
+  for (const stop of [skip, home, menu, picture, name, save]) {
     await page.keyboard.press('Tab');
     await expect(stop).toBeFocused();
   }

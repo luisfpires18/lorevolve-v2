@@ -8,7 +8,7 @@ import { register, signIn } from './e2e.helpers';
 
 const AVATAR = '/api/account/avatar';
 const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAGCAYAAAD37n+BAAAAIklEQVR4AdyLsQkAAAyDJP//bB9oh64RXAQjuHlkw5OGYQAAAP//5bjOvQAAAAZJREFUAwApbxf14IeFwgAAAABJRU5ErkJggg==',
   'base64',
 );
 const file = (buffer: Buffer, name = 'me.png', mimeType = 'image/png') => ({
@@ -20,13 +20,11 @@ const file = (buffer: Buffer, name = 'me.png', mimeType = 'image/png') => ({
 const picture = (page: Page) => page.getByRole('img', { name: 'Your picture' });
 const origin = () => new URL(test.info().project.use.baseURL ?? '').origin;
 
-// Retries cover a submit before hydration, which would post the form natively.
+// The file may be chosen before hydration. A single selection must suffice.
 async function upload(page: Page, payload: ReturnType<typeof file>, outcome: () => Promise<void>) {
-  await expect(async () => {
-    await page.getByLabel('Picture').setInputFiles(payload);
-    await page.getByRole('button', { name: /(Upload|Replace) picture/ }).click();
-    await outcome();
-  }).toPass();
+  await page.locator('input[type=file]').setInputFiles(payload);
+  if (payload.buffer.equals(PNG)) await page.getByRole('button', { name: 'Save picture' }).click();
+  await outcome();
 }
 
 test('the theme is saved with the account and follows it to another browser', async ({
@@ -123,7 +121,7 @@ test('avatar: upload, replace, refuse bad files, remove', async ({ page }) => {
     await expect(page.getByText('Picture updated.')).toBeVisible({ timeout: 3000 });
   });
   await expect(picture(page)).toBeVisible();
-  expect(await picture(page).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+  await expect(picture(page)).toHaveJSProperty('naturalWidth', 6);
   const first = await picture(page).getAttribute('src');
 
   const served = await page.request.get(AVATAR);
@@ -132,7 +130,10 @@ test('avatar: upload, replace, refuse bad files, remove', async ({ page }) => {
     'cache-control': 'private, no-store',
     'x-content-type-options': 'nosniff',
   });
-  expect(Buffer.compare(await served.body(), PNG)).toBe(0);
+  expect(Buffer.compare(await served.body(), PNG)).not.toBe(0);
+  const source = await page.request.get(AVATAR + '?original');
+  expect(source.headers()['cache-control']).toBe('private, no-store');
+  expect(Buffer.compare(await source.body(), PNG)).toBe(0);
 
   // A text file with a picture's name and type is refused; the picture stays.
   await upload(page, file(Buffer.from('<script>alert(1)</script>')), async () => {
@@ -159,6 +160,55 @@ test('avatar: upload, replace, refuse bad files, remove', async ({ page }) => {
   await expect(page.getByText('Picture removed.')).toBeVisible();
   await expect(picture(page)).toHaveCount(0);
   expect((await page.request.get(AVATAR)).status()).toBe(404);
+});
+
+test.describe('framing', () => {
+  test.use({ hasTouch: true });
+  test('crop, reposition with touch and keys, reopen original and cancel', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/account');
+    const dialog = page.getByRole('dialog', { name: 'Crop picture' });
+    await expect(async () => {
+      await page.locator('input[type=file]').setInputFiles(file(PNG));
+      await expect(dialog).toBeVisible({ timeout: 1500 });
+    }).toPass();
+    const stage = dialog.getByRole('application');
+    const preview = dialog.getByRole('img', { name: 'Crop preview' });
+    await expect(stage).toHaveAttribute('viewBox', '3 0 6 6');
+    await stage.press('ArrowLeft');
+    await expect(preview).toHaveAttribute('viewBox', '4 0 6 6');
+    await dialog.getByRole('slider').press('End');
+    await expect(preview).toHaveAttribute('viewBox', '6 2 2 2');
+    await dialog.getByRole('button', { name: 'Reset' }).click();
+    await expect(stage).toHaveAttribute('viewBox', '3 0 6 6');
+    await stage.tap({ position: { x: 1, y: 50 } });
+    await expect(preview).toHaveAttribute('viewBox', '0 0 6 6');
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const width of [1440, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+        await page.screenshot({ path: `test-results/crop-${colorScheme}-${String(width)}.png` });
+      }
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    }
+    await dialog.getByRole('button', { name: 'Save picture' }).click();
+    await expect(page.getByText('Picture updated.')).toBeVisible();
+    await page.reload();
+    await page.getByRole('button', { name: 'Re-crop picture' }).click();
+    await expect(stage).toHaveAttribute('viewBox', '0 0 6 6');
+    await stage.press('ArrowLeft');
+    await dialog.getByRole('button', { name: 'Save picture' }).click();
+    await expect(page.getByText('Picture updated.')).toBeVisible();
+    const stored = await picture(page).getAttribute('src');
+    await page.getByRole('button', { name: 'Re-crop picture' }).click();
+    await expect(stage).toHaveAttribute('viewBox', '1 0 6 6');
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toBeVisible();
+    await expect(picture(page)).toHaveAttribute('src', stored ?? '');
+    await page.getByRole('button', { name: 'Remove picture' }).click();
+    await expect(page.getByText('Picture removed.')).toBeVisible();
+  });
 });
 
 test('avatar handlers refuse missing sessions, other sites and oversized bodies', async ({
@@ -243,6 +293,7 @@ test('another account never gets the picture, and a password change ends other s
   const b = await context.newPage();
   const email = await register(b, 'Bea', password);
   expect((await b.request.get(AVATAR)).status()).toBe(404);
+  expect((await b.request.get(AVATAR + '?original')).status()).toBe(404);
   expect((await b.request.delete(AVATAR, { headers: { origin: origin() } })).status()).toBe(200);
   expect((await page.request.get(AVATAR)).status()).toBe(200);
   await page.request.delete(AVATAR, { headers: { origin: origin() } });

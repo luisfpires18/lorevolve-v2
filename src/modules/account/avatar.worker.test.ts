@@ -10,7 +10,7 @@ import { user } from './schema';
 
 const PNG = Uint8Array.from(
   atob(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAGCAYAAAD37n+BAAAAIklEQVR4AdyLsQkAAAyDJP//bB9oh64RXAQjuHlkw5OGYQAAAP//5bjOvQAAAAZJREFUAwApbxf14IeFwgAAAABJRU5ErkJggg==',
   ),
   (c) => c.charCodeAt(0),
 );
@@ -47,6 +47,7 @@ async function newUser() {
 
 const keyOf = async (owner: { id: string }) =>
   (await db.select({ key: user.avatarKey }).from(user).where(eq(user.id, owner.id)))[0]?.key;
+const pair = (key?: string | null) => (key ? [key, key + '.original'] : []);
 const stored = async (owner: { id: string }) =>
   (await files.list({ prefix: `avatars/${owner.id}/` })).objects.map((object) => object.key);
 
@@ -77,7 +78,7 @@ describe('migration', () => {
 });
 
 describe('avatar storage', () => {
-  it('stores, replaces and removes, leaving exactly the referenced object', async () => {
+  it('stores, replaces and removes, leaving exactly the referenced pair', async () => {
     const owner = await newUser();
     const first = await setAvatar(owner, PNG);
     expect(first.saved).toBe(true);
@@ -88,7 +89,7 @@ describe('avatar storage', () => {
     await setAvatar(owner, PNG);
     const secondKey = await keyOf(owner);
     expect(secondKey).not.toBe(firstKey);
-    expect(await stored(owner)).toEqual([secondKey]);
+    expect(await stored(owner)).toEqual(pair(secondKey));
 
     expect(await removeAvatar(owner)).toBe(true);
     expect(await keyOf(owner)).toBeNull();
@@ -96,13 +97,47 @@ describe('avatar storage', () => {
     expect(await readAvatar(owner)).toBeNull();
   });
 
-  it('stores a JPEG without what a camera appended, and versions any extension', async () => {
+  it('derives both crops from identical original bytes and refuses stale versions', async () => {
     const owner = await newUser();
-    const jpeg = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0, 8, 0, 8, 1, 1, 0x11, 0, 0xff, 0xd9];
-    await setAvatar(owner, Uint8Array.from([...jpeg, 0x53, 0x45, 0x46, 0x54]));
-    expect((await readAvatar(owner))?.size).toBe(jpeg.length);
+    const crop = { x: 0, y: 0, width: 0.5, height: 1 };
+    const first = await setAvatar(owner, PNG, files, crop);
+    if (!first.saved) throw new Error('upload failed');
+    const before = (await readAvatar(owner))?.etag;
+    const version = avatarVersion(first.key);
+    const other = { ...crop, x: 0.5 };
+    expect((await setAvatar(owner, null, files, other, version)).saved).toBe(true);
+    expect((await readAvatar(owner))?.etag).not.toBe(before);
+    const original = await readAvatar(owner, files, true);
+    expect(new Uint8Array((await original?.arrayBuffer()) ?? [])).toEqual(PNG);
+    expect(original?.customMetadata?.crop).toBe(JSON.stringify(other));
+    expect(await setAvatar(owner, null, files, crop, version)).toMatchObject({
+      reason: 'conflict',
+    });
     expect(avatarVersion('avatars/u/0123-456789abcdef.webp')).toBe('456789abcdef');
     expect(avatarVersion((await keyOf(owner)) ?? '')).toMatch(/^[0-9a-f]{12}$/);
+  });
+
+  it('upgrades a one-object M1 picture without exposing or replacing it on a rejected crop', async () => {
+    const owner = await newUser();
+    const key = `avatars/${owner.id}/${crypto.randomUUID()}.png`;
+    await files.put(key, PNG);
+    await db.update(user).set({ avatarKey: key }).where(eq(user.id, owner.id));
+    const version = avatarVersion(key);
+    const crop = { x: 0, y: 0, width: 0.5, height: 1 };
+    expect((await readAvatar(owner, files, true))?.size).toBe(PNG.length);
+    for (const invalid of [
+      { ...crop, x: 0.6 },
+      { ...crop, height: 0.5 },
+      { ...crop, y: -1 },
+    ]) {
+      expect(await setAvatar(owner, null, files, invalid, version)).toMatchObject({
+        reason: 'invalid',
+      });
+      expect(await stored(owner)).toEqual([key]);
+    }
+    expect((await setAvatar(owner, null, files, crop, version)).saved).toBe(true);
+    expect(await stored(owner)).toEqual(pair(await keyOf(owner)));
+    expect(await files.head(key)).toBeNull();
   });
 
   it('rejects disguised and oversized files without touching storage', async () => {
@@ -124,7 +159,7 @@ describe('avatar storage', () => {
     await removeAvatar(b);
     await sweepAvatars(b, files, LATER);
     expect(await readAvatar(a)).not.toBeNull();
-    expect(await stored(a)).toEqual([await keyOf(a)]);
+    expect(await stored(a)).toEqual(pair(await keyOf(a)));
   });
 
   it('lets one of two concurrent replacements win and leaves no orphan', async () => {
@@ -135,7 +170,7 @@ describe('avatar storage', () => {
     expect(results.find((result) => !result.saved)).toEqual({ saved: false, reason: 'conflict' });
     const key = await keyOf(owner);
     expect(results.find((result) => result.saved)).toMatchObject({ key });
-    expect(await stored(owner)).toEqual([key]);
+    expect(await stored(owner)).toEqual(pair(key));
   });
 
   it('keeps row and storage in step when a removal races a replacement', async () => {
@@ -144,7 +179,7 @@ describe('avatar storage', () => {
     const [removed, replaced] = await Promise.all([removeAvatar(owner), setAvatar(owner, PNG)]);
     expect(removed || replaced.saved).toBe(true);
     const key = await keyOf(owner);
-    expect(await stored(owner)).toEqual(key ? [key] : []);
+    expect(await stored(owner)).toEqual(pair(key));
   });
 
   it('settles a database write of unknown outcome by reading the row', async () => {
@@ -158,16 +193,16 @@ describe('avatar storage', () => {
     });
     await expect(setAvatar(owner, PNG)).rejects.toThrow('D1 is down');
     expect(await keyOf(owner)).toBe(old);
-    expect(await stored(owner)).toHaveLength(2);
+    expect(await stored(owner)).toHaveLength(4);
     await sweepAvatars(owner);
-    expect(await stored(owner)).toHaveLength(2);
+    expect(await stored(owner)).toHaveLength(4);
     await sweepAvatars(owner, files, LATER);
-    expect(await stored(owner)).toEqual([old]);
+    expect(await stored(owner)).toEqual(pair(old));
 
     // The write landed and its reply was lost: the row is the authority, so the upload is saved
     // and only then is the old object deleted.
     const lostReply = async () => {
-      const landed = (await stored(owner)).find((key) => key !== old);
+      const landed = (await stored(owner)).find((key) => key !== old && key.endsWith('.png'));
       await db.run(sql`update user set avatar_key = ${landed} where id = ${owner.id}`);
       throw new Error('reply lost');
     };
@@ -179,7 +214,7 @@ describe('avatar storage', () => {
     const key = await keyOf(owner);
     expect(result).toEqual({ saved: true, key });
     expect(key).not.toBe(old);
-    expect(await stored(owner)).toEqual([key]);
+    expect(await stored(owner)).toEqual(pair(key));
   });
 
   it('keeps the old picture when the new one cannot be written', async () => {
@@ -200,9 +235,9 @@ describe('avatar storage', () => {
     const orphan = `avatars/${owner.id}/${crypto.randomUUID()}.png`;
     await files.put(orphan, PNG);
     await sweepAvatars(owner);
-    expect(await stored(owner)).toHaveLength(2);
+    expect(await stored(owner)).toHaveLength(3);
     await sweepAvatars(owner, files, LATER);
-    expect(await stored(owner)).toEqual([current]);
+    expect(await stored(owner)).toEqual(pair(current));
   });
 
   it('survives a failed cleanup and finishes it on a later sweep', async () => {
@@ -213,7 +248,7 @@ describe('avatar storage', () => {
     expect((await setAvatar(owner, PNG, failing)).saved).toBe(true);
     const current = await keyOf(owner);
     expect(current).not.toBe(old);
-    expect((await stored(owner)).sort()).toEqual([old, current].sort());
+    expect((await stored(owner)).sort()).toEqual([...pair(old), ...pair(current)].sort());
     await removeAvatar(owner, failing);
     expect(await keyOf(owner)).toBeNull();
     await sweepAvatars(owner, files, LATER);
@@ -227,7 +262,7 @@ describe('avatar storage', () => {
     await db.update(user).set({ avatarKey: missing }).where(eq(user.id, owner.id));
     expect(await readAvatar(owner)).toBeNull();
     expect((await setAvatar(owner, PNG)).saved).toBe(true);
-    expect(await stored(owner)).toEqual([await keyOf(owner)]);
+    expect(await stored(owner)).toEqual(pair(await keyOf(owner)));
     await db.update(user).set({ avatarKey: missing }).where(eq(user.id, owner.id));
     await removeAvatar(owner);
     expect(await keyOf(owner)).toBeNull();
