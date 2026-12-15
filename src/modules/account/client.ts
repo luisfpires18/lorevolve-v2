@@ -104,6 +104,8 @@ const MESSAGES: Record<string, string> = {
   NETWORK: 'Could not reach LorEvolve. Check your connection and try again.',
   INVALID_EMAIL_OR_PASSWORD: 'Email or password is incorrect.',
   EMAIL_NOT_VERIFIED: 'Verify your email before signing in. We sent you a new link.',
+  INVALID_NAME: 'Enter a name of 1 to 80 characters.',
+  MISMATCH: 'Both passwords must match.',
   INVALID_EMAIL: 'Enter a valid email address.',
   PASSWORD_TOO_SHORT: 'Use at least 8 characters.',
   PASSWORD_TOO_LONG: 'Use 128 characters or fewer.',
@@ -132,11 +134,13 @@ const SITE = 'http://site.invalid';
  * Only same-site paths are followed after sign-in. The value is parsed the way a browser parses
  * it, because browsers drop tabs and newlines and read "\\" as "/": "/\t/host" is "//host".
  */
-export function safeNext(next: string | undefined, fallback: string): string {
-  if (!next?.startsWith('/')) return fallback;
+export function safeNext(next: unknown, fallback: string): string {
+  if (typeof next !== 'string' || !next.startsWith('/')) return fallback;
   try {
     const url = new URL(next, SITE);
-    return url.origin === SITE ? url.pathname + url.search + url.hash : fallback;
+    return url.origin === SITE && !url.pathname.startsWith('//') && url.pathname !== '/sign-in'
+      ? url.pathname + url.search + url.hash
+      : fallback;
   } catch {
     return fallback;
   }
