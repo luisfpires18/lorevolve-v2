@@ -89,23 +89,23 @@ browser save queue so the last choice wins. Text and fills change together to re
 
 ## Components
 
-Shared UI lives in `src/ui`. Each UI PR updates this table.
+Shared controls live in `src/ui`. Route compositions stay with the screens that use them. Each UI PR updates this table.
 
-| Component         | Responsibility                                                                                                                        | Variants               | Location                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------- |
-| `Button`          | Shared button, including pressed colour swatches                                                                                      | `primary`, `secondary` | `src/ui/button.tsx`               |
-| `ButtonLink`      | A link that looks like the button: the main way forward on a page                                                                     | `primary`, `secondary` | `src/ui/button.tsx`               |
-| `SubmitButton`    | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary` | `src/ui/submit-button.client.tsx` |
-| `Checkbox`        | Labelled boolean setting with a 44px target                                                                                           | controlled             | `src/ui/checkbox.tsx`             |
-| `AccentPicker`    | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled             | `src/ui/accent-picker.client.tsx` |
-| `Field`           | Labelled input, including a file action; hint and error under the field and announced                                                 | hint, error            | `src/ui/field.tsx`                |
-| `ThemeSwitch`     | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                   | `src/ui/theme-switch.client.tsx`  |
-| `Notice`          | A message about the whole form or page; errors are alerts, the rest status                                                            | `info`, `error`        | `src/ui/notice.tsx`               |
-| `Turnstile`       | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                        | none                   | `src/ui/turnstile.client.tsx`     |
-| `LinkRequest`     | Verification and recovery link requests. Recovery requires Turnstile.                                                                 | route-local            | `(auth)/request-link.client.tsx`  |
-| `AuthForm`        | Access and recovery form composition with pending, retry and error focus                                                              | route-local            | `src/app/(auth)/auth-form.tsx`    |
-| `Menu`            | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor      | none                   | `src/ui/menu.client.tsx`          |
-| `ImageCropDialog` | Choose fractional image bounds with pointer, touch or keyboard and preview the result. Shared fields and buttons handle the controls. | aspect ratio           | `src/ui/image-crop.client.tsx`    |
+| Component         | Responsibility                                                                                                                        | Variants                         | Location                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------- |
+| `Button`          | Shared button, including pressed colour swatches                                                                                      | `primary`, `secondary`, `swatch` | `src/ui/button.tsx`               |
+| `ButtonLink`      | A link that looks like the button: the main way forward on a page                                                                     | `primary`, `secondary`           | `src/ui/button.tsx`               |
+| `SubmitButton`    | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary`           | `src/ui/submit-button.client.tsx` |
+| `Checkbox`        | Labelled boolean setting with a 44px target                                                                                           | controlled                       | `src/ui/checkbox.tsx`             |
+| `AccentPicker`    | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled                       | `src/ui/accent-picker.client.tsx` |
+| `Field`           | Labelled input, including a file action; hint and error under the field and announced                                                 | hint, error                      | `src/ui/field.tsx`                |
+| `ThemeSwitch`     | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                             | `src/ui/theme-switch.client.tsx`  |
+| `Notice`          | A message about the whole form or page; errors are alerts, the rest status                                                            | `info`, `error`                  | `src/ui/notice.tsx`               |
+| `Turnstile`       | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                        | none                             | `src/ui/turnstile.client.tsx`     |
+| `LinkRequest`     | Verification and recovery link requests. Recovery requires Turnstile.                                                                 | route-local                      | `(auth)/request-link.client.tsx`  |
+| `AuthForm`        | Access and recovery form composition with pending, retry and error focus                                                              | route-local                      | `src/app/(auth)/auth-form.tsx`    |
+| `Menu`            | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor      | none                             | `src/ui/menu.client.tsx`          |
+| `ImageCropDialog` | Choose fractional image bounds with pointer, touch or keyboard and preview the result. Shared fields and buttons handle the controls. | aspect ratio                     | `src/ui/image-crop.client.tsx`    |
 
 The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No Radix or shadcn/ui primitive is installed yet: none of these needs one. `Menu` is a plain
 disclosure (a button and a panel), which needs no focus management beyond Escape. Add a primitive
@@ -198,8 +198,7 @@ Apply:
   a skip link first, a focus ring that shows at once and never under the header; `lang` and title.
 - **Small screens:** controls at least 44px tall outside running text; one column at 390; nothing
   overlapping or off-screen at 320.
-- **Never:** fade-in on scroll, parallax on text, scroll-jacking, blinking; violet or lavender in
-  our own design; invented figures, reviews or customers.
+- **Never:** fade-in on scroll, parallax on text, scroll-jacking, blinking; violet or lavender unless explicitly selected as a user accent; invented figures, reviews or customers.
 
 Landing page only (#5): hero and one-section-per-screen layout, dealt moments and hero entrance,
 photography and captions, shader scenes, contact and address rules.
@@ -214,3 +213,11 @@ Environment checks:
   DESIGN.md from the repository. Repeat these checks in each new environment.
 - No dedicated shadcn/ui or axe-core skill is installed. Library docs and axe-core in Playwright
   cover them; research again only if #3 hits a real gap.
+
+## Online installation
+
+The root layout links the standalone manifest and the owner's original V1 book icons. The app ID
+stays `/app` across updates. Launching `/` uses the normal session check and opens the workspace
+only for a signed-in user. Installation uses the browser's own controls. There is no service
+worker or offline cache. Sign-out in one window tells the other signed-in windows to leave the
+private screen. The notification carries no account data.

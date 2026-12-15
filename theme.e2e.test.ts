@@ -38,6 +38,7 @@ test('accent and opt-in belong to the account, even without storage', async ({ p
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.reload();
+    await expect(input).toBeEnabled();
     await expect(input).toHaveValue('#00bbff');
     await expect(follow).not.toBeChecked();
     expect(await page.evaluate(() => (window as { initialAccent?: string }).initialAccent)).toBe(
