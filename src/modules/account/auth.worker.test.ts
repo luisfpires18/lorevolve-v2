@@ -211,6 +211,8 @@ describe('password recovery', () => {
 
   it('resets once, rejects replay and revokes existing sessions', async () => {
     const { email, cookie } = await signedIn();
+    const other = await call('/sign-in/email', { email, password: PASSWORD });
+    expect(other.status).toBe(200);
     const token = await requestReset(email);
     const newPassword = 'a brand new long password';
 
@@ -222,6 +224,8 @@ describe('password recovery', () => {
 
     const old = await call('/get-session', undefined, { cookie });
     expect(await old.response.json()).toBeNull();
+    const elsewhere = await call('/get-session', undefined, { cookie: other.cookie });
+    expect(await elsewhere.response.json()).toBeNull();
     expect((await call('/sign-in/email', { email, password: PASSWORD })).status).toBe(401);
     expect((await call('/sign-in/email', { email, password: newPassword })).status).toBe(200);
   });

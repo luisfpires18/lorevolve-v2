@@ -92,6 +92,7 @@ Shared UI lives in `src/ui`. Each UI PR updates this table.
 | `ThemeSwitch`  | System, light or dark; native radio group; `save` stores the choice with the account                                             | none                   | `src/ui/theme-switch.client.tsx`  |
 | `Notice`       | A message about the whole form or page; errors are alerts, the rest status                                                       | `info`, `error`        | `src/ui/notice.tsx`               |
 | `Turnstile`    | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                   | none                   | `src/ui/turnstile.client.tsx`     |
+| `LinkRequest`  | Verification and recovery link requests. Recovery requires Turnstile.                                                            | route-local            | `(auth)/request-link.client.tsx`  |
 | `AuthForm`     | Access and recovery form composition with pending, retry and error focus                                                         | route-local            | `src/app/(auth)/auth-form.tsx`    |
 | `Menu`         | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor | none                   | `src/ui/menu.client.tsx`          |
 
@@ -127,6 +128,8 @@ branded panel sits beside one narrow form from tablet width up. On phones the he
 the mark and the form stays top aligned as the keyboard opens. `AccessForm` replaces separate
 registration and sign-in forms. Local `AuthForm`, `EmailField` and `NewPasswordFields`
 compose the shared controls for a single submission, Turnstile retry and validation pattern.
+Recovery follows the V1 ForgotPasswordPage and ResetPasswordPage states. One confirmation
+replaces the submitted request. Missing, expired and reused links all lead to a new request.
 Errors focus the associated field or `Notice`. Only non-secret values survive a failed action.
 A link on its own line uses the `link-row` utility for a 44px target. Links inside a sentence
 do not.

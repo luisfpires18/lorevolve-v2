@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { authSettings } from '../../../modules/account/server';
 import { currentActor } from '../../actor';
 import { Notice } from '../../../ui/notice';
-import { ResendForm } from '../resend-form.client';
+import { LinkRequest } from '../request-link.client';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Email verification' };
@@ -24,7 +24,11 @@ export default async function VerifiedPage({ searchParams }: Props) {
       {error ? (
         <>
           <Notice tone="error">This verification link is invalid or has expired.</Notice>
-          {signUpOpen ? <ResendForm /> : <Notice>Verification emails are unavailable.</Notice>}
+          {signUpOpen ? (
+            <LinkRequest purpose="verify" />
+          ) : (
+            <Notice>Verification emails are unavailable.</Notice>
+          )}
           <p className="border-t border-border pt-4 text-sm text-muted">
             Already verified? <Link href="/sign-in">Sign in</Link>
           </p>
