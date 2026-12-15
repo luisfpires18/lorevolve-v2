@@ -129,6 +129,19 @@ describe('registration and sessions', () => {
     expect(await after.response.json()).toBeNull();
   });
 
+  it('uses the profile name rules before registration checks the email', async () => {
+    const email = newEmail();
+    const register = (name: string) => call('/sign-up/email', { name, email, password: PASSWORD });
+    for (const name of [' ', 'x'.repeat(81)]) {
+      const bad = await register(name);
+      expect(bad.status).toBe(400);
+      expect(await bad.response.json()).toMatchObject({ code: 'INVALID_NAME' });
+    }
+    expect((await register('  Ada  ')).status).toBe(200);
+    expect(await first(sql`SELECT name FROM user WHERE email = ${email}`)).toEqual({ name: 'Ada' });
+    expect((await register(' ')).status).toBe(400);
+  });
+
   it('stores scrypt hashes, never the password', async () => {
     const { email } = await signedIn();
     const row = await first<{ p: string }>(
@@ -165,6 +178,17 @@ describe('registration and sessions', () => {
     expect(await known.response.text()).toBe(await unknown.response.text());
   });
 
+  it('does not disclose an unverified address on a resend outage', async () => {
+    const email = newEmail();
+    await call('/sign-up/email', { name: 'Ada', email, password: PASSWORD });
+    mail.failing = true;
+    const known = await call('/send-verification-email', { email });
+    const unknown = await call('/send-verification-email', { email: newEmail() });
+    expect(known.status).toBe(200);
+    expect(unknown.status).toBe(known.status);
+    expect(await known.response.text()).toBe(await unknown.response.text());
+  });
+
   it('recovers an interrupted registration when the first email fails', async () => {
     const email = newEmail();
     mail.failing = true;
@@ -187,6 +211,8 @@ describe('password recovery', () => {
 
   it('resets once, rejects replay and revokes existing sessions', async () => {
     const { email, cookie } = await signedIn();
+    const other = await call('/sign-in/email', { email, password: PASSWORD });
+    expect(other.status).toBe(200);
     const token = await requestReset(email);
     const newPassword = 'a brand new long password';
 
@@ -198,6 +224,8 @@ describe('password recovery', () => {
 
     const old = await call('/get-session', undefined, { cookie });
     expect(await old.response.json()).toBeNull();
+    const elsewhere = await call('/get-session', undefined, { cookie: other.cookie });
+    expect(await elsewhere.response.json()).toBeNull();
     expect((await call('/sign-in/email', { email, password: PASSWORD })).status).toBe(401);
     expect((await call('/sign-in/email', { email, password: newPassword })).status).toBe(200);
   });
