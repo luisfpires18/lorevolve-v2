@@ -188,3 +188,21 @@ test('an empty name shows its error under the field and keeps the input', async 
   await expect(name).toHaveValue('   ');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+// Temporary PR diagnostic for inspecting only the masked Linux comparison images.
+test.afterEach(async ({ page }, info) => {
+  if (page.isClosed()) return;
+  if (!/^(workspace|landing) screen matches/.test(info.title)) return;
+  for (const attachment of info.attachments) {
+    if (!attachment.path || !attachment.path.endsWith('-actual.png')) continue;
+    const { readFile } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const file = path.basename(attachment.path);
+    const bytes = (await readFile(attachment.path)).toString('base64');
+    for (let offset = 0; offset < bytes.length; offset += 4000) {
+      process.stdout.write(
+        'BASELINE ' + file + ' ' + String(offset) + ' ' + bytes.slice(offset, offset + 4000) + '\n',
+      );
+    }
+  }
+});
