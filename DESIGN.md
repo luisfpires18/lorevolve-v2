@@ -23,7 +23,9 @@ type sizes are removed there, so only the names below exist as utilities (`bg-su
 | `ring`                               | Focus ring: 2px, 2px offset, on every control          |
 | `rounded-control`, `rounded-inner`   | 8px controls; 4px inside a control                     |
 | `text-sm`, `base`, `lg`, `xl`, `2xl` | Fixed rem scale, ratio about 1.2                       |
-| `font-sans`                          | System sans for app screens; #5 picks the brand face   |
+| `text-3xl`                           | Display size: the landing page heading only            |
+| `animate-enter`                      | The landing hero's entrance, once, `motion-safe` only  |
+| `font-sans`                          | System sans everywhere; a brand face is an open choice |
 
 Headings (`h1`, `h2`), links, the focus ring, text selection and the caret are styled once in the
 base layer; screens do not restyle them.
@@ -50,6 +52,7 @@ Shared UI lives in `src/ui`. Each UI PR updates this table.
 | Component      | Responsibility                                                                                                                   | Variants               | Location                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------- |
 | `Button`       | The one button: hover, press, focus and disabled states                                                                          | `primary`, `secondary` | `src/ui/button.tsx`               |
+| `ButtonLink`   | A link that looks like the button: the main way forward on a page                                                                | `primary`, `secondary` | `src/ui/button.tsx`               |
 | `SubmitButton` | Submit for a `<form action>`; disabled with a pending label                                                                      | `primary`, `secondary` | `src/ui/submit-button.client.tsx` |
 | `Field`        | Labelled input, including `type="file"`; hint and error under the field and announced                                            | hint, error            | `src/ui/field.tsx`                |
 | `ThemeSwitch`  | System, light or dark; native radio group; `save` stores the choice with the account                                             | none                   | `src/ui/theme-switch.client.tsx`  |
@@ -74,6 +77,12 @@ the server saw, which
 reloads when the header was rendered for someone else, when the tab returns to view and the
 server reports another session, and when the page comes back from the back/forward cache.
 
+The landing page (`/`, Persuade mode) is one section that fills the first screen: what works
+today, the entry points (registration only while it is open) and a still of the real workspace as
+a new account sees it. It uses the shared layout and tokens. A signed-in visitor is sent to the
+workspace. The page column (`main`) is a flex column that fills the screen under the header, so a
+page can take the whole height; a centred child needs `w-full`.
+
 Account settings (`/account`) are one page of sections in a narrow column: profile (picture and
 name), password, appearance. The picture is private: it is served only to its owner by
 `/api/account/avatar`, and a round initial stands in when there is none or it cannot be loaded.
@@ -84,12 +93,12 @@ field errors under their field. A result that replaces or follows the form
 takes focus (`Notice` with a `ref`). A link on its own line uses the `link-row` utility for a 44px
 target; links inside a sentence do not.
 
-Deferred until a screen needs them (from the #3 critique): a link styled as a button, a danger
+Deferred until a screen needs them (from the #3 critique): a danger
 button, full-width buttons, `success` and `warning` tokens, a textarea, a
 show-password control, a visible required marker. A signed-in user finds the theme switch in the
 account menu and under Appearance in account settings; a signed-out visitor finds it in the header.
 
-Browser checks: `pnpm exec playwright test` runs `ui.e2e.test.ts` against the local dev server
+Browser checks: `pnpm exec playwright test` runs every `*.e2e.test.ts` against the local dev server
 (axe-core in both themes at 320, 390, 768 and 1440, keyboard order, focus ring, 44px controls,
 theme persistence without a flash, blocked storage, the saved and error states of a form).
 

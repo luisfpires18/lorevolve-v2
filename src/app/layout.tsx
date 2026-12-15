@@ -25,7 +25,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-dvh bg-background text-foreground antialiased">
+      <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <a
           href="#main"
           className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-10 focus-visible:rounded-control focus-visible:bg-background focus-visible:px-4 focus-visible:py-2.5"
@@ -72,7 +72,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </div>
           </div>
         </header>
-        <main id="main" className={`${COLUMN} py-10`}>
+        {/* A column that fills the screen under the header, so a page can take the whole height. */}
+        <main id="main" className={`${COLUMN} flex flex-1 flex-col py-10`}>
           {children}
         </main>
       </body>

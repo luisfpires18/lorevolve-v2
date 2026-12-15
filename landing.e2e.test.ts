@@ -1,0 +1,120 @@
+// Browser checks for the public landing page (#5). Registration closed is covered by
+// src/app/landing.test.tsx: the dev server always has registration open.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { signIn } from './e2e.helpers';
+
+const HEADING = 'A workspace for building fictional worlds';
+
+test('signed out: says what works today and leads to both entry points', async ({ page }) => {
+  const response = await page.goto('/');
+  // Rendered per request and never stored: the header depends on the session.
+  expect(response?.headers()['cache-control']).toContain('no-store');
+  await expect(page.locator('header')).toHaveAttribute('data-actor', '');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEADING);
+  await expect(page.getByRole('main')).toContainText(
+    'Today you can create an account, open your private workspace and manage your account.',
+  );
+  await expect(page.getByRole('main')).toContainText('Creating one is not available yet.');
+  await expect(page.getByRole('img', { name: /workspace of a new account/ })).toBeVisible();
+  await expect(page.getByRole('heading')).toHaveCount(1);
+
+  await page.getByRole('main').getByRole('link', { name: 'Create an account' }).click();
+  await expect(page).toHaveURL(/\/sign-up$/);
+  await page.goto('/');
+  await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test('keyboard reaches both entry points in order, with a visible ring', async ({ page }) => {
+  await page.goto('/');
+  const main = page.getByRole('main');
+  const stops = [
+    page.getByRole('link', { name: 'Skip to content' }),
+    page.getByRole('link', { name: 'LorEvolve' }),
+    page.getByRole('radio', { name: 'System' }),
+    main.getByRole('link', { name: 'Create an account' }),
+    main.getByRole('link', { name: 'Sign in' }),
+  ];
+  for (const stop of stops) {
+    await page.keyboard.press('Tab');
+    await expect(stop).toBeFocused();
+  }
+  const ring = await stops[4]?.evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(ring).toBe('solid');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/sign-up$/);
+});
+
+test('the hero is the first screen, with its actions in view', async ({ page }) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [768, 1024],
+    [390, 844],
+    [320, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const size = await page.evaluate(() => ({
+      sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollHeight - window.innerHeight,
+    }));
+    expect(size.sideways, `sideways scroll at ${String(width)}`).toBe(0);
+    // One screen where it fits; a phone may scroll to the end of the preview.
+    if (width >= 768) expect(size.scroll, `page height at ${String(width)}`).toBe(0);
+    for (const name of ['Create an account', 'Sign in']) {
+      const link = page.getByRole('main').getByRole('link', { name });
+      await expect(link).toBeInViewport({ ratio: 1 });
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test('the hero enters once on load and rests under reduced motion', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.getByRole('heading', { level: 1 }).locator('..');
+  expect(await hero.evaluate((el) => getComputedStyle(el).animationName)).toBe('enter');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  expect(await hero.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  await expect(hero).toHaveCSS('opacity', '1');
+});
+
+test('landing passes axe-core in both themes from 320 to 1440', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations, `axe ${colorScheme} at ${String(width)}`).toEqual([]);
+      await page.screenshot({ path: `test-results/landing-${colorScheme}-${String(width)}.png` });
+    }
+  }
+});
+
+test('signed in: the root leads to the workspace and shows nothing public', async ({ page }) => {
+  await signIn(page);
+  const direct = await page.request.get('/', { maxRedirects: 0 });
+  expect(direct.status()).toBe(307);
+  expect(direct.headers()['cache-control']).toContain('no-store');
+  expect(await direct.text()).not.toContain('Ada');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/workspace$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Workspace');
+  // The logo is the same entry from anywhere.
+  await page.goto('/account');
+  await page.getByRole('link', { name: 'LorEvolve' }).click();
+  await expect(page).toHaveURL(/\/workspace$/);
+});
+
+test('the auth column keeps its width inside the page column', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  for (const path of ['/sign-in', '/sign-up', '/forgot-password']) {
+    await page.goto(path);
+    const column = page.getByRole('heading', { level: 1 }).locator('..');
+    expect((await column.boundingBox())?.width, path).toBe(384);
+  }
+});
