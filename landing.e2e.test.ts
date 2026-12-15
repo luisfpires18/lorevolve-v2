@@ -66,7 +66,8 @@ test('the hero is the first screen, with its actions in view', async ({ page }) 
     for (const name of ['Create an account', 'Sign in']) {
       const link = page.getByRole('main').getByRole('link', { name });
       await expect(link).toBeInViewport({ ratio: 1 });
-      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      // Rounded: Linux Chromium reports 43.99997 for a 44px box.
+      expect(Math.round((await link.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
     }
   }
 });
