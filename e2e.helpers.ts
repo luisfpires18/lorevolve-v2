@@ -23,7 +23,9 @@ export function verifyLink(email: string, lifetimeSeconds = 600): string {
  * page's browser context signed in as them. Sign-up is rate limited: a few per run at most.
  */
 export async function register(page: Page, name = 'Ada', password = randomUUID()): Promise<string> {
-  const email = `e2e-${randomUUID()}@example.com`;
+  // Keep the masked fixture at two lines on both Linux account snapshots. A full UUID
+  // sometimes wraps onto a third line depending on the widths of its last twelve digits.
+  const email = `e2e-${randomUUID().slice(0, 28)}@example.com`;
   const origin = new URL(test.info().project.use.baseURL ?? '').origin;
   const signUp = await page.request.post('/api/auth/sign-up/email', {
     headers: { 'x-captcha-response': 'e2e', origin },
