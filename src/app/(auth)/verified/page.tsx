@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { authSettings } from '../../../modules/account/server';
 import { currentActor } from '../../actor';
 import { Notice } from '../../../ui/notice';
 import { ResendForm } from '../resend-form.client';
@@ -14,6 +15,7 @@ interface Props {
 
 // Where a verification link lands: into the workspace when it worked, here when it did not.
 export default async function VerifiedPage({ searchParams }: Props) {
+  const { signUpOpen } = authSettings();
   const { error } = await searchParams;
   if (!error && (await currentActor())) redirect('/workspace');
   return (
@@ -22,8 +24,8 @@ export default async function VerifiedPage({ searchParams }: Props) {
       {error ? (
         <>
           <Notice tone="error">This verification link is invalid or has expired.</Notice>
-          <ResendForm />
-          <p className="text-sm text-muted">
+          {signUpOpen ? <ResendForm /> : <Notice>Verification emails are unavailable.</Notice>}
+          <p className="border-t border-border pt-4 text-sm text-muted">
             Already verified? <Link href="/sign-in">Sign in</Link>
           </p>
         </>
