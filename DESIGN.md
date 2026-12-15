@@ -226,3 +226,11 @@ private screen. The notification carries no account data.
 
 - `CreateUniverse` uses a labelled Field and SubmitButton. The authenticated list and landing illustration share EmptyWorkspace.
 - `WorkspaceNavigation` composes links and buttons in the selected layout. A native modal dialog contains focus on small screens. Desktop collapse does not change universe selection.
+
+### AI connections
+
+The universe sidebar opens a private consent screen. CopyField combines Field and Button for
+the server URL and one-time bearer token. Only the owner can grant or revoke access.
+V1 dev ConnectAuthorizePage and mcp-connect.spec.ts informed the consent and disconnect flow.
+Clients must support a bearer header. The URL alone grants no access. This slice exposes only
+current_universe. The token digest and immutable universe ID are checked on each call.
