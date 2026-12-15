@@ -74,6 +74,9 @@ Bindings are read with `import { env } from 'cloudflare:workers'` in `src/platfo
   no public `r2.dev` access or custom domain; unauthenticated S3 reads and writes are rejected.
 - Dev and production share no Worker, database, bucket or secret. Local dev and tests use
   local simulations of the dev shape and never reach remote resources.
+- `IMAGES` transforms private R2 bytes in the Worker. No public image URL or Images storage.
+  [Images Free](https://developers.cloudflare.com/images/pricing/) has a monthly limit of 5,000
+  transformations. Treat quota exhaustion as a processing failure and retain the current image.
 - Workers Logs: enabled, query strings redacted, invocation logs off because they record request
   headers and cookies. Never log secrets, tokens, cookies or request bodies.
 - Preview and version URLs are off.
