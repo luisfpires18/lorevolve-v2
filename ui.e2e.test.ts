@@ -179,7 +179,10 @@ test('an empty name shows its error under the field and keeps the input', async 
   await expect(async () => {
     await name.fill('   ');
     await page.getByRole('button', { name: 'Save name' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Enter a name.', { timeout: 2000 });
+    // Scoped to main: the route announcer outside it is an alert too.
+    await expect(page.locator('main').getByRole('alert')).toHaveText('Enter a name.', {
+      timeout: 2000,
+    });
   }).toPass();
   await expect(name).toHaveAttribute('aria-invalid', 'true');
   await expect(name).toHaveAccessibleDescription('Enter a name.');

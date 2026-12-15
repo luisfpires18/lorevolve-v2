@@ -70,6 +70,50 @@ test('the theme is saved with the account and follows it to another browser', as
   await stale.close();
 });
 
+test('two quick theme changes store the last one (#28)', async ({ page, browser }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await signIn(page);
+  await page.goto('/account');
+  const appearance = page.locator('section', { hasText: 'Appearance' });
+  // The first save is held back, as on a slow connection. It must still reach the server first.
+  let saves = 0;
+  await page.route('**/account', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    saves += 1;
+    if (saves === 1) await new Promise((resolve) => setTimeout(resolve, 1500));
+    return route.continue();
+  });
+  const answered: number[] = [];
+  page.on('response', (response) => {
+    if (response.request().method() === 'POST') answered.push(response.status());
+  });
+  // Retries cover key presses before hydration.
+  await expect(async () => {
+    await appearance.getByRole('radio', { name: 'System' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark', { timeout: 1000 });
+  }).toPass();
+  await expect.poll(() => answered).toEqual([200, 200]);
+
+  const other = await browser.newContext({ colorScheme: 'light' });
+  await other.addCookies(await page.context().cookies());
+  const second = await other.newPage();
+  await second.goto('/workspace');
+  const stored = await second.locator('html').getAttribute('data-theme');
+  await other.close();
+
+  // Back to System for the tests that follow, before the verdict.
+  await page.unroute('**/account');
+  await expect(async () => {
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST', { timeout: 3000 });
+    await appearance.getByText('System', { exact: true }).click();
+    await saved;
+  }).toPass();
+  expect(saves, 'both saves went through the held route').toBe(2);
+  expect(stored).toBe('dark');
+});
+
 test('avatar: upload, replace, refuse bad files, remove', async ({ page }) => {
   await signIn(page);
   await page.goto('/account');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, useSyncExternalStore } from 'react';
+import { useId, useRef, useState, useSyncExternalStore } from 'react';
 import { THEME_KEY, THEMES, type Theme } from './theme';
 
 const LABELS: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
@@ -36,17 +36,21 @@ export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }
   // A generated group name: a second switch on the page stays its own radio group.
   const group = useId();
   const [unsaved, setUnsaved] = useState(false);
+  // Saves run one after another, in the order chosen: the last choice is the one stored.
+  const saving = useRef(Promise.resolve());
   const choose = (theme: Theme) => {
     // Both handlers below fire on one click: save once.
-    if (read() !== theme) {
-      save?.(theme).then(
-        () => {
-          setUnsaved(false);
-        },
-        () => {
-          setUnsaved(true);
-        },
-      );
+    if (save && read() !== theme) {
+      saving.current = saving.current
+        .then(() => save(theme))
+        .then(
+          () => {
+            setUnsaved(false);
+          },
+          () => {
+            setUnsaved(true);
+          },
+        );
     }
     apply(theme);
   };
