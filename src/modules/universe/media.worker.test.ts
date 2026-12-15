@@ -99,4 +99,5 @@ it('rejects invalid images and crops and recovers after an interrupted second wr
   ).toBe(true);
   expect(await setUniverseImage(actor, id, 3, 'icon', null)).toBe(true);
   expect((await readUniverse(actor, id))?.iconKey).toBeNull();
+  expect(await objects()).toHaveLength(0);
 });

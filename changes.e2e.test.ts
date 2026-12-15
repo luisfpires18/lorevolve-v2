@@ -117,6 +117,7 @@ test('review proposals individually and in a batch before changing the policy', 
   await expect(page.getByLabel('URL', { exact: true })).toHaveValue(/winter-isles-/);
   await page.getByRole('button', { name: 'Revoke access' }).click();
   await expect(page.getByText('No clients have access.')).toBeVisible();
+  await call.expectDenied();
   await page.goto('/workspace');
   await expect(page.locator('#universe-accent')).toHaveCount(0);
 });

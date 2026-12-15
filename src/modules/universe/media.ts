@@ -63,7 +63,8 @@ export async function setUniverseImage(
       and(eq(universes.id, id), eq(universes.ownerId, actor.id), eq(universes.version, version)),
     )
     .returning({ id: universes.id });
-  await sweepUniverseMedia(actor, id, key ?? undefined);
+  const retired = rows.length === 1 ? row[`${kind}Key`] : key;
+  await sweepUniverseMedia(actor, id, retired ?? undefined);
   return rows.length === 1;
 }
 
