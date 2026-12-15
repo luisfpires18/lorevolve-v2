@@ -10,11 +10,13 @@
   --muted: light-dark(oklch(0.45 0.012 250), oklch(0.72 0.01 240));
   --border: light-dark(oklch(0.88 0.006 85), oklch(0.3 0.01 240));
   --control-border: light-dark(oklch(0.56 0.01 250), oklch(0.56 0.012 240));
-  --primary: light-dark(oklch(0.42 0.085 200), oklch(0.8 0.1 195));
-  --primary-hover: light-dark(oklch(0.36 0.085 200), oklch(0.86 0.1 195));
-  --primary-foreground: light-dark(oklch(0.985 0.003 85), oklch(0.17 0.02 220));
-  --danger: light-dark(oklch(0.5 0.19 27), oklch(0.76 0.14 25));
-  --ring: light-dark(oklch(0.5 0.12 200), oklch(0.8 0.1 195));
+  /* Crimson accent (hue 20). danger is a rust orange 25 degrees warmer and lighter, so an error
+     never reads as a link or a button. */
+  --primary: light-dark(oklch(0.43 0.165 20), oklch(0.64 0.21 20));
+  --primary-hover: light-dark(oklch(0.36 0.14 20), oklch(0.7 0.185 20));
+  --primary-foreground: light-dark(oklch(0.985 0.003 85), oklch(0.16 0.03 20));
+  --danger: light-dark(oklch(0.53 0.145 45), oklch(0.78 0.13 45));
+  --ring: light-dark(oklch(0.52 0.2 20), oklch(0.64 0.21 20));
 }
 
 :root[data-theme='light'] {

@@ -17,10 +17,10 @@ type sizes are removed there, so only the names below exist as utilities (`bg-su
 | `muted`                              | Secondary text, hints, placeholders (4.5:1 on grounds) |
 | `border`                             | Dividers                                               |
 | `control-border`                     | Edges of inputs and controls (3:1 on grounds)          |
-| `primary`, `primary-hover`           | Primary action, links, selection, caret                |
+| `primary`, `primary-hover`           | Crimson: primary action, links, selection, caret       |
 | `primary-foreground`                 | Text on `primary`                                      |
-| `danger`                             | Error text and invalid field edge                      |
-| `ring`                               | Focus ring: 2px, 2px offset, on every control          |
+| `danger`                             | Rust orange: error text and invalid field edge         |
+| `ring`                               | Crimson focus ring: 2px, 2px offset, on every control  |
 | `rounded-control`, `rounded-inner`   | 8px controls; 4px inside a control                     |
 | `text-sm`, `base`, `lg`, `xl`, `2xl` | Fixed rem scale, ratio about 1.2                       |
 | `text-3xl`                           | Display size: the landing page heading only            |
@@ -29,6 +29,24 @@ type sizes are removed there, so only the names below exist as utilities (`bg-su
 
 Headings (`h1`, `h2`), links, the focus ring, text selection and the caret are styled once in the
 base layer; screens do not restyle them.
+
+**Accent.** Both themes are crimson (owner decision, 2026-12-15): a white crimson theme and a dark
+crimson theme. Measured contrast, worst ground of `background` and `surface`:
+
+| Pair                              | Light | Dark  | Floor |
+| --------------------------------- | ----- | ----- | ----- |
+| `primary` as link text            | 7.8:1 | 4.7:1 | 4.5:1 |
+| `primary-foreground` on `primary` | 8.5:1 | 5.2:1 | 4.5:1 |
+| `danger` as text and as an edge   | 4.9:1 | 8.4:1 | 4.5:1 |
+| `ring`                            | 5.4:1 | 4.7:1 | 3:1   |
+
+The crimson tokens share hue 20 (CSS `crimson` is 20.1). In the dark theme `primary` is a lighter
+crimson with dark text on it, because one token serves both link text and button fill: a deep
+crimson fill would fail as link text on the dark grounds. `danger` is not a second red: it is a
+rust orange 25 degrees warmer than `primary` and lighter in both themes, so the pair differs in hue
+and in lightness, also under simulated protanopia and deuteranopia. Colour is never the only cue:
+links are underlined, buttons are filled, and an error is plain text under its field or inside a
+`Notice`. A future `warning` token must stay clear of `danger`.
 
 **Theme.** One mechanism: every colour is `light-dark(...)` and follows `color-scheme`. "System"
 is the default and needs no script. An explicit choice sets `data-theme="light"` or `"dark"` on
