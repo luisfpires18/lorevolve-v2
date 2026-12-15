@@ -1,6 +1,6 @@
 // Gate config. Changes here need governance approval (see AGENTS.md "Protected files").
 // Module admissions: add a module here only through an approved issue.
-const APPROVED_MODULES = ['account'];
+const APPROVED_MODULES = ['account', 'universe'];
 
 const approved = APPROVED_MODULES.join('|');
 const PUBLIC_ENTRY = '^src/modules/[^/]+/(index|server)\\.tsx?$';
@@ -21,6 +21,18 @@ const SERVER_ONLY = [
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    {
+      name: 'account-independent',
+      severity: 'error',
+      from: { path: '^src/modules/account/' },
+      to: { path: '^src/modules/universe/' },
+    },
+    {
+      name: 'routes-not-to-database',
+      severity: 'error',
+      from: { path: '^src/app/' },
+      to: { path: '(^|/)drizzle-orm(/|$)|^cloudflare:workers$' },
+    },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
     {
       name: 'not-to-unresolvable',

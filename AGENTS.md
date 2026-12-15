@@ -56,7 +56,7 @@ whole database; take a bookmark first so the restore itself can be undone.
 - Work starts from an approved GitHub issue. One vertical slice per PR, linked to its issue.
 - Before writing code: check existing functionality to reuse, pick the smallest outcome that meets
   the acceptance criteria, list non-goals, and find obsolete code the change lets you delete.
-- Expand one major module at a time. Admitted modules: `account` only (see `ARCHITECTURE.md`).
+- Expand one major module at a time. Admitted modules: `account` and `universe` (see `ARCHITECTURE.md`).
 - Add a dependency only for a current requirement. No speculative packages, generic services,
   repositories, DI or command frameworks.
 - Fill in `.github/pull_request_template.md` completely, including the UI questions for UI work.
