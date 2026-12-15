@@ -16,7 +16,7 @@ export function CreateUniverse({
         <Field name="name" label="Universe name" required maxLength={100} error={error} />
       </div>
       <div className="sm:mt-6.5">
-        <SubmitButton pending="Creating.">Create universe</SubmitButton>
+        <SubmitButton pending="Creating…">Create universe</SubmitButton>
       </div>
     </form>
   );
