@@ -12,7 +12,10 @@ test('signed out: says what works today and leads to both entry points', async (
   expect(response?.headers()['cache-control']).toContain('no-store');
   await expect(page.locator('header')).toHaveAttribute('data-actor', '');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEADING);
-  await expect(page.getByRole('main')).toContainText('Creating a universe is not available yet.');
+  await expect(page.getByRole('main')).toContainText(
+    'Today you can create an account, open your private workspace and manage your account.',
+  );
+  await expect(page.getByRole('main')).toContainText('Creating one is not available yet.');
   await expect(page.getByRole('img', { name: /workspace of a new account/ })).toBeVisible();
   await expect(page.getByRole('heading')).toHaveCount(1);
 
@@ -94,6 +97,10 @@ test('landing passes axe-core in both themes from 320 to 1440', async ({ page })
 
 test('signed in: the root leads to the workspace and shows nothing public', async ({ page }) => {
   await signIn(page);
+  const direct = await page.request.get('/', { maxRedirects: 0 });
+  expect(direct.status()).toBe(307);
+  expect(direct.headers()['cache-control']).toContain('no-store');
+  expect(await direct.text()).not.toContain('Ada');
   await page.goto('/');
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Workspace');
@@ -101,4 +108,13 @@ test('signed in: the root leads to the workspace and shows nothing public', asyn
   await page.goto('/account');
   await page.getByRole('link', { name: 'LorEvolve' }).click();
   await expect(page).toHaveURL(/\/workspace$/);
+});
+
+test('the auth column keeps its width inside the page column', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  for (const path of ['/sign-in', '/sign-up', '/forgot-password']) {
+    await page.goto(path);
+    const column = page.getByRole('heading', { level: 1 }).locator('..');
+    expect((await column.boundingBox())?.width, path).toBe(384);
+  }
 });

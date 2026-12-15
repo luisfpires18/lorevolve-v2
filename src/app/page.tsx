@@ -21,7 +21,7 @@ export default async function HomePage() {
   return (
     <>
       <SessionCheck actor="" />
-      <Landing signUpOpen={Boolean(signUpOpen && turnstileSiteKey)} />
+      <Landing signUpOpen={signUpOpen} signInOpen={Boolean(turnstileSiteKey)} />
     </>
   );
 }

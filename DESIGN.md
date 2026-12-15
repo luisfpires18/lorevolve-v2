@@ -80,7 +80,8 @@ server reports another session, and when the page comes back from the back/forwa
 The landing page (`/`, Persuade mode) is one section that fills the first screen: what works
 today, the entry points (registration only while it is open) and a still of the real workspace as
 a new account sees it. It uses the shared layout and tokens. A signed-in visitor is sent to the
-workspace.
+workspace. The page column (`main`) is a flex column that fills the screen under the header, so a
+page can take the whole height; a centred child needs `w-full`.
 
 Account settings (`/account`) are one page of sections in a narrow column: profile (picture and
 name), password, appearance. The picture is private: it is served only to its owner by
@@ -97,7 +98,7 @@ button, full-width buttons, `success` and `warning` tokens, a textarea, a
 show-password control, a visible required marker. A signed-in user finds the theme switch in the
 account menu and under Appearance in account settings; a signed-out visitor finds it in the header.
 
-Browser checks: `pnpm exec playwright test` runs `ui.e2e.test.ts` against the local dev server
+Browser checks: `pnpm exec playwright test` runs every `*.e2e.test.ts` against the local dev server
 (axe-core in both themes at 320, 390, 768 and 1440, keyboard order, focus ring, 44px controls,
 theme persistence without a flash, blocked storage, the saved and error states of a form).
 
