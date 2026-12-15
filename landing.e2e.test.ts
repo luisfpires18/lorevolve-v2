@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { signIn } from './e2e.helpers';
 
-const HEADING = 'A workspace for building fictional worlds';
+const HEADING = 'A workspace for your fictional worlds';
 
 test('signed out: says what works today and leads to both entry points', async ({ page }) => {
   const response = await page.goto('/');
@@ -13,11 +13,15 @@ test('signed out: says what works today and leads to both entry points', async (
   await expect(page.locator('header')).toHaveAttribute('data-actor', '');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEADING);
   await expect(page.getByRole('main')).toContainText(
-    'Today you can create an account, open your private workspace and manage your account.',
+    'Create your account, choose a profile picture and make your private workspace feel like yours.',
   );
-  await expect(page.getByRole('main')).toContainText('Creating one is not available yet.');
+  await expect(page.getByRole('main')).toContainText('Universe creation isn’t available yet.');
   await expect(page.getByRole('img', { name: /workspace of a new account/ })).toBeVisible();
   await expect(page.getByRole('heading')).toHaveCount(1);
+  for (const image of await page.locator('img').all())
+    await expect
+      .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
+      .toBeGreaterThan(0);
 
   await page.getByRole('main').getByRole('link', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/\/sign-up$/);

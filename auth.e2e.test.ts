@@ -16,7 +16,7 @@ let session: Cookie[] = [];
 async function submit(page: Page, button: string, outcome: () => Promise<void>, captcha = true) {
   if (captcha) {
     const token = page.locator('[name="cf-turnstile-response"]');
-    await expect(token).not.toHaveValue('', { timeout: 20_000 });
+    await expect(token).toHaveValue(/.+/, { timeout: 20_000 });
   }
   await page.getByRole('button', { name: button }).click();
   await outcome();

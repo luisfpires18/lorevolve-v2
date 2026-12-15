@@ -1,3 +1,4 @@
+import { EmptyWorkspace } from './workspace/empty';
 import { ButtonLink } from '../ui/button';
 
 // A still of the real workspace as a new account sees it. Assistive technology gets one image.
@@ -5,19 +6,12 @@ function WorkspacePreview() {
   return (
     <div
       role="img"
-      aria-label="The workspace of a new account: no universes yet."
-      className="rounded-control border border-border select-none [animation-delay:120ms] motion-safe:animate-enter"
+      aria-label="The workspace of a new account: no universes yet. Universe creation is unavailable."
+      className="rounded-control border border-border bg-surface px-5 pt-4 pb-6 select-none [animation-delay:120ms] motion-safe:animate-enter sm:px-8 sm:pt-6 sm:pb-8"
     >
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <span className="font-semibold">LorEvolve</span>
-        <span className="text-sm text-muted">Your name</span>
-      </div>
-      <div className="p-4 sm:p-6">
-        <p className="text-xl font-semibold">Workspace</p>
-        <div className="mt-4 rounded-control border border-border bg-surface p-4">
-          <p className="text-lg font-semibold">No universes yet</p>
-          <p className="mt-1 text-sm text-muted">Yours will be listed here.</p>
-        </div>
+      <p className="mb-4 font-serif text-lg font-semibold">Workspace</p>
+      <div aria-hidden="true">
+        <EmptyWorkspace />
       </div>
     </div>
   );
@@ -28,7 +22,7 @@ function WorkspacePreview() {
 function offer(signUpOpen: boolean, signInOpen: boolean) {
   if (!signInOpen) return 'Sign-in is not available on this site yet.';
   if (!signUpOpen) return 'Registration is closed. Existing accounts can still sign in.';
-  return 'Today you can create an account, open your private workspace and manage your account.';
+  return 'Create your account, choose a profile picture and make your private workspace feel like yours.';
 }
 
 interface LandingProps {
@@ -41,13 +35,10 @@ interface LandingProps {
 export function Landing({ signUpOpen, signInOpen }: LandingProps) {
   const register = signUpOpen && signInOpen;
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-10">
-      <div className="motion-safe:animate-enter">
-        <h1 className="text-2xl sm:text-3xl">A workspace for building fictional worlds</h1>
-        <p className="mt-4 max-w-prose text-lg text-muted">
-          LorEvolve is at an early stage. {offer(signUpOpen, signInOpen)} A universe holds one
-          world: its lore, stories and timeline. Creating one is not available yet.
-        </p>
+    <section className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-10 lg:max-w-none lg:flex-row lg:items-center lg:gap-16">
+      <div className="lg:w-1/2 motion-safe:animate-enter">
+        <h1 className="text-3xl lg:text-display">A workspace for your fictional worlds</h1>
+        <p className="mt-4 max-w-prose text-lg text-muted">{offer(signUpOpen, signInOpen)}</p>
         {signInOpen ? (
           <p className="mt-6 flex flex-col gap-3 sm:flex-row">
             {register ? <ButtonLink href="/sign-up">Create an account</ButtonLink> : null}
