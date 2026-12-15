@@ -63,3 +63,18 @@ export function accentTokens(value: string) {
     `light-dark(${shade(value, false, hover)},${shade(value, true, hover)})`;
   return `--primary:${pair(false)};--primary-hover:${pair(true)};--primary-foreground:light-dark(#ffffff,#111111);--ring:var(--primary);`;
 }
+
+interface Preference {
+  accent: string;
+  useUniverseAccent: boolean;
+}
+
+export function effectiveAccent(account: Preference | null, universe?: string) {
+  if (account?.useUniverseAccent && universe && validHex(universe)) return universe;
+  return account && validHex(account.accent) ? account.accent : PRESETS.Crimson;
+}
+
+// The SSR rule outranks base tokens regardless of stylesheet load order.
+export function accentRule(value: string) {
+  return `:root:root{${accentTokens(value)}}`;
+}

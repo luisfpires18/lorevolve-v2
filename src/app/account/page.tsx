@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { ThemeSwitch } from '../../ui/theme-switch.client';
-import { saveThemeAction } from '../actions';
+import { AccentSettings } from './accent-settings.client';
+import { saveAccentAction, saveThemeAction } from '../actions';
 import { requireActor } from '../actor';
 import { SessionCheck } from '../session-check.client';
 import { renameAction } from './actions';
@@ -54,8 +55,13 @@ export default async function AccountPage() {
           description="Saved with your account and used on every device."
         >
           <div className="flex flex-col items-start gap-2">
-            <ThemeSwitch save={saveThemeAction} />
+            <ThemeSwitch save={saveThemeAction.bind(null, actor.id)} />
           </div>
+          <AccentSettings
+            initial={actor.accent}
+            follow={actor.useUniverseAccent}
+            save={saveAccentAction.bind(null, actor.id)}
+          />
         </AccountSection>
       </div>
     </>

@@ -73,7 +73,7 @@ test('controls are at least 44px tall', async ({ page }) => {
   await page.goto('/account');
   await openMenu(page);
   const targets = page.locator(
-    'main button, main input:not([type=hidden]):not([type=radio]), fieldset label, header a, header button',
+    'main button, main input:not([type=hidden]):not([type=radio]):not([type=checkbox]), label:has(input:is([type=radio],[type=checkbox])), header a, header button',
   );
   for (const target of await targets.all()) {
     const box = await target.boundingBox();

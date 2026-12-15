@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { accentRule, effectiveAccent } from '../ui/accent';
 import { Menu } from '../ui/menu.client';
 import { THEME_SCRIPT } from '../ui/theme';
 import { ThemeSwitch } from '../ui/theme-switch.client';
@@ -24,6 +25,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     // The theme script sets data-theme before hydration, so the attribute differs from the server's.
     <html lang="en" data-account-theme={actor?.theme} suppressHydrationWarning>
       <head>
+        <style id="account-accent">{accentRule(effectiveAccent(actor))}</style>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
@@ -65,7 +67,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                       Account
                     </Link>
                   </nav>
-                  <ThemeSwitch save={saveThemeAction} />
+                  <ThemeSwitch save={saveThemeAction.bind(null, actor.id)} />
                   <SignOutButton />
                 </Menu>
               ) : (

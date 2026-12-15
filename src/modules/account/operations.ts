@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { PRESETS, validHex } from '../../ui/accent';
 import { db } from '../../platform/db';
 import { emailConfigured } from '../../platform/email';
 import { turnstileSiteKey } from '../../platform/runtime';
@@ -22,6 +23,8 @@ export async function getActor(headers: Headers): Promise<Actor | null> {
     name,
     email,
     theme: Theme.catch('system').parse(theme),
+    accent: Accent.catch(PRESETS.Crimson).parse(session.user.accent),
+    useUniverseAccent: session.user.useUniverseAccent,
     avatar: avatarKey ? avatarVersion(avatarKey) : null,
   };
 }
@@ -50,4 +53,18 @@ export async function renameAccount(
 export async function setTheme(actor: Actor, input: unknown): Promise<void> {
   const theme = Theme.parse(input);
   await db.update(user).set({ theme, updatedAt: new Date() }).where(eq(user.id, actor.id));
+}
+
+const Accent = z.string().refine(validHex).toLowerCase();
+const Preferences = z.strictObject({ accent: Accent, useUniverseAccent: z.boolean() });
+
+export async function setAccent(actor: Actor, input: unknown) {
+  const values = Preferences.parse(input);
+  const updated = await db
+    .update(user)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(user.id, actor.id))
+    .returning({ id: user.id });
+  if (!updated.length) throw new Error('Account not found');
+  return values;
 }
