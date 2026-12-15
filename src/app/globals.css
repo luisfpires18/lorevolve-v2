@@ -19,9 +19,11 @@
   --control-border: light-dark(#887e73, #737477);
   /* Crimson accent (hue 20). danger is a rust orange 25 degrees warmer and lighter, so an error
      never reads as a link or a button. */
-  --primary: light-dark(oklch(0.43 0.165 20), oklch(0.64 0.21 20));
+  --primary: var(--default-primary);
+  --default-primary: light-dark(oklch(0.43 0.165 20), oklch(0.64 0.21 20));
   --primary-hover: light-dark(oklch(0.36 0.14 20), oklch(0.7 0.185 20));
-  --primary-foreground: light-dark(oklch(0.985 0.003 85), oklch(0.16 0.03 20));
+  --primary-foreground: var(--default-primary-foreground);
+  --default-primary-foreground: light-dark(oklch(0.985 0.003 85), oklch(0.16 0.03 20));
   --highlight: color-mix(in srgb, var(--primary) 10%, var(--background));
   --success: light-dark(#23603d, #80d5a5);
   --warning: light-dark(#774c04, #f4c572);
@@ -164,4 +166,27 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+}
+
+/* A cover can be any private image. Keep contrast independent of its pixels and theme. */
+.universe-cover {
+  --cover-ink: #fffaf0;
+  color: var(--cover-ink);
+  background: linear-gradient(
+    to top,
+    rgb(10 13 16 / 94%) 0%,
+    rgb(10 13 16 / 78%) calc(100% - 6rem),
+    transparent
+  );
+}
+.universe-cover h1 {
+  color: inherit;
+}
+.universe-cover h1::after {
+  content: '';
+  display: block;
+  width: 3rem;
+  height: 0.1875rem;
+  margin-top: 0.75rem;
+  background: var(--primary);
 }

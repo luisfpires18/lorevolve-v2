@@ -126,6 +126,6 @@ export async function mcpHandler(request: Request, link: string) {
     );
   const { id, method, params } = parsed.data;
   if (id === undefined) return new Response(null, { status: 202, headers });
-  const payload = dispatch(context, method, params);
+  const payload = await dispatch(context, method, params);
   return Response.json({ jsonrpc: '2.0', id, ...payload }, { headers });
 }

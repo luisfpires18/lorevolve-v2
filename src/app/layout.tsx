@@ -27,7 +27,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     // The theme script sets data-theme before hydration, so the attribute differs from the server's.
     <html lang="en" data-account-theme={actor?.theme} suppressHydrationWarning>
       <head>
-        <style id="account-accent">{accentRule(effectiveAccent(actor))}</style>
+        <style id="account-accent">{accentRule(effectiveAccent(actor), true)}</style>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">

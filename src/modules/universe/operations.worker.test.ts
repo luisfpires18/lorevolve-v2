@@ -2,7 +2,7 @@
 import { sql } from 'drizzle-orm';
 import { beforeAll, expect, it } from 'vitest';
 import { db } from '../../platform/db';
-import { createUniverse, listUniverses, readUniverse } from './operations';
+import { createUniverse, listUniverses, readUniverse, updateUniverse } from './operations';
 
 const migrations = import.meta.glob<string>('../../../drizzle/*.sql', {
   query: '?raw',
@@ -27,9 +27,13 @@ beforeAll(async () => {
   }
 });
 
-it('reads an existing universe by ID', async () => {
+it('upgrades an existing universe with review enabled and no colour override', async () => {
   expect(await readUniverse(owner, legacy)).toMatchObject({
     name: 'Legacy',
+    autoApprove: false,
+    accent: null,
+    coverKey: null,
+    iconKey: null,
     version: 1,
   });
 });
@@ -44,6 +48,7 @@ it('keeps duplicate names distinct and lists only owned universes', async () => 
   expect(await listUniverses(other)).toEqual([foreign]);
   expect(await readUniverse(owner, foreign.id)).toBeNull();
   expect(await readUniverse(owner, first.name)).toBeNull();
+  expect(await updateUniverse(other, first.id, first.version, { name: 'Changed' })).toBeNull();
   expect(await readUniverse(owner, first.id)).toEqual(first);
 });
 
@@ -53,3 +58,29 @@ it.each([{ name: ' ' }, { name: 'a'.repeat(101) }, { name: 'abc', ownerId: 'anot
     await expect(createUniverse(owner, input)).rejects.toThrow();
   },
 );
+
+it('preserves the immutable ID across edits and rejects stale versions', async () => {
+  const original = await createUniverse(owner, { name: 'Atlas' });
+  const patch = { name: 'Terra', description: 'New', accent: '#AABBCC' };
+  const saved = await updateUniverse(owner, original.id, 1, patch);
+  expect(saved).toEqual({ ...original, ...patch, version: 2, accent: '#aabbcc' });
+  expect(await updateUniverse(owner, original.id, 1, { name: 'Race' })).toBeNull();
+  expect(await readUniverse(owner, original.id)).toEqual(saved);
+  expect(await updateUniverse(owner, original.id, 2, { accent: null })).toMatchObject({
+    accent: null,
+    version: 3,
+  });
+});
+
+it.each([
+  {},
+  { name: ' ' },
+  { accent: '#bad' },
+  { description: 'x'.repeat(2001) },
+  { autoApprove: true },
+  { coverKey: 'foreign' },
+  { iconKey: null },
+  { ownerId: 'other' },
+])('rejects invalid metadata %o', async (patch) => {
+  await expect(updateUniverse(owner, legacy, 1, patch)).rejects.toThrow();
+});

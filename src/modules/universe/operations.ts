@@ -1,8 +1,8 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../platform/db';
 import type { Actor } from '../account';
-import { NewUniverse, type Universe } from './metadata';
+import { MetadataPatch, NewUniverse, type Universe } from './metadata';
 import { universes } from './schema';
 
 type Owner = Pick<Actor, 'id'>;
@@ -34,4 +34,21 @@ export async function readUniverse(actor: Owner, id: string): Promise<Universe |
   if (!z.uuid().safeParse(id).success) return null;
   const [row] = await db.select().from(universes).where(ownedBy(actor, id));
   return row ?? null;
+}
+
+// Direct owner edit only. AI changes use the same validator and a separate review decision.
+export async function updateUniverse(
+  actor: Owner,
+  id: string,
+  version: number,
+  patch: unknown,
+): Promise<Universe | null> {
+  const changes = MetadataPatch.parse(patch);
+  const expected = z.int().positive().parse(version);
+  const [updated] = await db
+    .update(universes)
+    .set({ ...changes, version: sql`${universes.version} + 1` })
+    .where(and(ownedBy(actor, id), eq(universes.version, expected)))
+    .returning();
+  return updated ?? null;
 }

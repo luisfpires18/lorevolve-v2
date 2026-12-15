@@ -1,0 +1,155 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { Button } from '@/ui/button';
+import { Checkbox } from '@/ui/checkbox';
+import { Notice } from '@/ui/notice';
+import { Difference, type Proposal } from './difference';
+
+type Decision = 'approve' | 'reject';
+interface Props {
+  universe: string;
+  changes: Proposal[];
+  automatic: boolean;
+  decide: (ids: string[], decision: Decision) => Promise<{ id: string; status: string }[]>;
+  save: (enabled: boolean) => Promise<void>;
+}
+
+function Actions({
+  ids,
+  submit,
+}: {
+  ids: string[];
+  submit: (ids: string[], decision: Decision) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        onClick={() => {
+          submit(ids, 'approve');
+        }}
+      >
+        Approve
+      </Button>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          submit(ids, 'reject');
+        }}
+      >
+        Reject
+      </Button>
+    </div>
+  );
+}
+
+export function Changes({ universe, changes, automatic, decide, save }: Props) {
+  const [selected, select] = useState<string[]>([]);
+  const [failed, setFailed] = useState<string[]>([]);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [busy, start] = useTransition();
+  const pending = changes.filter((c) => c.status === 'pending');
+  const history = changes.filter((c) => c.status !== 'pending');
+  const ids = pending.map((c) => c.id);
+  const chosen = ids.filter((id) => selected.includes(id));
+
+  function run(task: () => Promise<void>) {
+    setError('');
+    setMessage('');
+    start(async () => {
+      try {
+        await task();
+      } catch {
+        setError(
+          'Could not confirm the save. Refresh to check the latest changes before trying again.',
+        );
+      }
+    });
+  }
+  function policy(enabled: boolean) {
+    run(async () => {
+      await save(enabled);
+      setMessage(enabled ? 'Automatic approval enabled.' : 'Automatic approval disabled.');
+    });
+  }
+  function submit(items: string[], decision: Decision) {
+    run(async () => {
+      const results = await decide(items, decision);
+      const retry = results.filter((item) => item.status === 'failed').map((item) => item.id);
+      setFailed((previous) => previous.filter((id) => !items.includes(id)).concat(retry));
+      select((previous) => previous.filter((id) => !items.includes(id) || retry.includes(id)));
+      setMessage(results.map((item) => `${item.id.slice(0, 8)} · ${item.status}`).join(', '));
+    });
+  }
+  return (
+    <div className="mt-4 max-w-4xl space-y-6 wrap-anywhere">
+      <fieldset disabled={busy} className="min-w-0 border-y border-border py-3">
+        <legend className="sr-only">Approval settings</legend>
+        <Checkbox checked={automatic} onChange={policy}>
+          Automatically approve new changes in this universe
+        </Checkbox>
+        <p className="max-w-prose text-sm text-muted">
+          Applies to new creations, edits and moves to Trash. Pending requests and permanent
+          deletions still need your approval.
+        </p>
+      </fieldset>
+      {busy && <Notice>Saving…</Notice>}
+      {message && <Notice>{message}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
+      <fieldset disabled={busy} className="min-w-0">
+        <legend className="sr-only">Pending decisions</legend>
+        <h2>Pending ({pending.length})</h2>
+        {!pending.length && <p className="mt-2 text-muted">No changes waiting for review.</p>}
+        {pending.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface px-3 py-2">
+            <Checkbox
+              checked={chosen.length === pending.length}
+              onChange={(value) => {
+                select(value ? ids : []);
+              }}
+            >
+              Select all ({chosen.length} selected)
+            </Checkbox>
+            {chosen.length > 0 && (
+              <div role="group" aria-label="Selected changes">
+                <Actions ids={chosen} submit={submit} />
+              </div>
+            )}
+          </div>
+        )}
+        {pending.map((item) => (
+          <article
+            key={item.id}
+            aria-label={item.id.slice(0, 8)}
+            className="space-y-3 border-b border-border py-4"
+          >
+            <Checkbox
+              checked={chosen.includes(item.id)}
+              onChange={(value) => {
+                select(value ? [...chosen, item.id] : chosen.filter((id) => id !== item.id));
+              }}
+            >
+              Select {item.id.slice(0, 8)}
+            </Checkbox>
+            <Difference item={item} universe={universe} />
+            {failed.includes(item.id) && (
+              <Notice tone="error">This change failed. Try approving or rejecting it again.</Notice>
+            )}
+            <Actions ids={[item.id]} submit={submit} />
+          </article>
+        ))}
+      </fieldset>
+      {history.length > 0 && (
+        <section>
+          <h2>History</h2>
+          {history.map((item) => (
+            <article key={item.id} className="border-b border-border py-5">
+              <Difference item={item} universe={universe} />
+            </article>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}

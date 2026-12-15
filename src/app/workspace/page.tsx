@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { listUniverses } from '../../modules/universe/server';
 import { requireActor } from '../actor';
@@ -29,12 +30,22 @@ export default async function WorkspacePage() {
         <EmptyWorkspace />
       ) : (
         <ul className="divide-y divide-border border-y border-border">
-          {universes.map(({ id, name, description }) => (
+          {universes.map(({ id, name, description, iconKey }) => (
             <li key={id}>
               <Link
                 href={'/workspace/' + id}
                 className="flex items-center justify-between gap-4 py-5 px-3 hover:bg-highlight no-underline"
               >
+                {iconKey ? (
+                  <Image
+                    unoptimized
+                    alt=""
+                    width={48}
+                    height={48}
+                    src={'/api/universe/' + id + '/' + iconKey}
+                    className="rounded-control"
+                  />
+                ) : null}
                 <span className="min-w-0 flex-1">
                   <span className="block font-serif text-xl font-semibold underline wrap-anywhere">
                     {name}

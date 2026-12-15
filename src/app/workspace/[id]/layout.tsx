@@ -1,3 +1,4 @@
+import { accentRule, effectiveAccent } from '../../../ui/accent';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { readUniverse } from '../../../modules/universe/server';
@@ -16,8 +17,13 @@ export default async function SelectedLayout({
   const universe = await readUniverse(actor, id);
   if (!universe) notFound();
   return (
-    <WorkspaceNavigation id={universe.id} name={universe.name}>
-      {children}
-    </WorkspaceNavigation>
+    <>
+      <style id="universe-accent">
+        {accentRule(effectiveAccent(actor, universe.accent ?? undefined))}
+      </style>
+      <WorkspaceNavigation id={universe.id} name={universe.name}>
+        {children}
+      </WorkspaceNavigation>
+    </>
   );
 }

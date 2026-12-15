@@ -2,7 +2,7 @@
 import { sql } from 'drizzle-orm';
 import { beforeAll, expect, it } from 'vitest';
 import { db } from '../../platform/db';
-import { createUniverse } from './operations';
+import { createUniverse, updateUniverse } from './operations';
 import { grantConnection, revokeConnection, mcpHandler, listConnections } from './mcp';
 import { mcpUrl } from './mcp-url';
 
@@ -33,7 +33,7 @@ function post(link: string, token: string, name = 'current_universe', args: obje
   return mcpHandler(req, link.slice(5));
 }
 
-it('checks owner, connection and immutable ID with different slugs, and revokes immediately', async () => {
+it('checks owner, connection and immutable ID even after renames, and revokes immediately', async () => {
   const actor = { id: 'a' };
   const other = { id: 'b' };
   const a = await createUniverse(actor, { name: 'Lost City' });
@@ -49,12 +49,12 @@ it('checks owner, connection and immutable ID with different slugs, and revokes 
   expect((await post('/mcp/lost-city', token)).status).toBe(401);
   expect(await revokeConnection(other, a.id, connection.id)).toBe(false);
   expect(await revokeConnection(actor, c.id, connection.id)).toBe(false);
-
+  await updateUniverse(actor, a.id, a.version, { name: 'Found City' });
   for (const url of [link, mcpUrl('Found City', a.id)]) {
     const response = await post(url, token);
     expect(response.status).toBe(200);
     const body = await response.text();
-    expect(body).toContain('Lost City');
+    expect(body).toContain('Found City');
     expect(body).not.toContain('ownerId');
   }
   expect(await (await post(link, token, 'current_universe', { id: b.id })).json()).toMatchObject({

@@ -24,21 +24,26 @@ async function localCut(stream: ReadableStream<Uint8Array>, size: Size, rect: Re
   return images.input(stream);
 }
 
-async function transform(blob: Blob, size: Size, rect: Rectangle) {
+async function transform(blob: Blob, size: Size, rect: Rectangle, maxWidth: number) {
   const { left, top, width, height } = rect;
   const trim = { left, top, right: size.width - width - left, bottom: size.height - height - top };
   const cropped = appUrl
     ? images.input(blob.stream()).transform({ trim })
     : await localCut(blob.stream(), size, rect);
   const result = await cropped
-    .transform({ width: 256, height: 256, fit: 'scale-down' })
+    .transform({ width: maxWidth, height: maxWidth, fit: 'scale-down' })
     .output({ format: 'image/png', anim: false });
   return result.response().arrayBuffer();
 }
 
 /** Derive from the decoded original. Neither source dimensions nor thumbnail bytes
  * are accepted from the client. A malformed image never reaches private storage. */
-export async function preparePicture(bytes: Uint8Array, aspect: number, requested: unknown) {
+export async function preparePicture(
+  bytes: Uint8Array,
+  aspect: number,
+  requested: unknown,
+  maxWidth = 256,
+) {
   const kind = imageKind(bytes);
   if (!kind) return null;
   const original = bytes.slice(0, kind.length);
@@ -48,7 +53,7 @@ export async function preparePicture(bytes: Uint8Array, aspect: number, requeste
     if (!('width' in size)) return null;
     const crop = validCrop(size, aspect, requested === undefined ? frame(size, aspect) : requested);
     if (!crop) return null;
-    const thumbnail = await transform(blob, size, pixels(size, crop));
+    const thumbnail = await transform(blob, size, pixels(size, crop), maxWidth);
     return { original, contentType: kind.type, crop, thumbnail };
   } catch (error) {
     if (error instanceof Error && 'code' in error && [9412, 9520].includes(Number(error.code)))
