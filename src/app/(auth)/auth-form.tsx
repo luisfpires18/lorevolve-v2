@@ -19,7 +19,7 @@ export function AuthForm({ action, state, children, siteKey, submit, pending }: 
   return (
     <form action={action} className="flex flex-col gap-4">
       {state.failure && !state.field ? (
-        <Notice key={state.attempt} tone="error" ref={focusOnMount}>
+        <Notice key={`error-${String(state.attempt)}`} tone="error" ref={focusOnMount}>
           {authMessage(state.failure)}
         </Notice>
       ) : null}
