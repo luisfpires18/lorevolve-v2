@@ -1,4 +1,5 @@
 import { useId, type ComponentProps } from 'react';
+import { buttonClasses } from './button';
 
 interface FieldProps extends Omit<ComponentProps<'input'>, 'id' | 'className' | 'style'> {
   name: string;
@@ -13,19 +14,37 @@ export function Field({ name, label, hint, error, ...input }: FieldProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
+  const props = {
+    ...input,
+    id,
+    name,
+    'aria-describedby':
+      [input['aria-describedby'], hintId, errorId].filter(Boolean).join(' ') || undefined,
+    'aria-invalid': error ? true : undefined,
+  };
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <input
-        {...input}
-        id={id}
-        name={name}
-        aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
-        aria-invalid={error ? true : undefined}
-        className="min-h-11 rounded-control border border-control-border bg-background px-3 text-base transition-control placeholder:text-muted hover:border-foreground file:mr-3 file:h-11 file:border-y-0 file:border-r file:border-l-0 file:border-solid file:border-control-border file:bg-transparent file:pr-3 file:text-sm file:font-medium file:text-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger"
-      />
+      {input.type === 'file' ? (
+        <label
+          className={`${buttonClasses('secondary')} relative self-start has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring`}
+        >
+          {label}
+          <input
+            {...props}
+            className="absolute inset-0 size-full min-h-11 cursor-pointer opacity-0 disabled:cursor-not-allowed"
+          />
+        </label>
+      ) : (
+        <>
+          <label htmlFor={id} className="text-sm font-medium">
+            {label}
+          </label>
+          <input
+            {...props}
+            className="min-h-11 rounded-control border border-control-border bg-background px-3 text-base transition-control placeholder:text-muted hover:border-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger"
+          />
+        </>
+      )}
       {hint ? (
         <p id={hintId} className="text-sm text-muted">
           {hint}

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { ThemeSwitch } from '../../ui/theme-switch.client';
 import { saveThemeAction } from '../actions';
 import { requireActor } from '../actor';
@@ -11,29 +12,52 @@ import { RenameForm } from './rename-form.client';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Account' };
 
+function AccountSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="grid gap-5 border-t border-border py-8 md:grid-cols-3 md:gap-8">
+      <div>
+        <h2>{title}</h2>
+        <p className="mt-2 max-w-sm text-sm wrap-anywhere text-muted">{description}</p>
+      </div>
+      <div className="min-w-0 md:col-span-2">{children}</div>
+    </section>
+  );
+}
+
 export default async function AccountPage() {
   const actor = await requireActor('/account');
   return (
     <>
       <SessionCheck actor={actor.id} />
-      <h1>Account</h1>
-      <p className="mt-3 wrap-anywhere text-muted">Signed in as {actor.email}</p>
-      <section className="mt-10 max-w-sm">
-        <h2>Profile</h2>
-        <AvatarForm version={actor.avatar} initial={actor.name} />
-        <RenameForm action={renameAction} name={actor.name} />
-      </section>
-      <section className="mt-12 max-w-sm">
-        <h2>Password</h2>
-        <PasswordForm />
-      </section>
-      <section className="mt-12">
-        <h2>Appearance</h2>
-        <p className="mt-2 text-muted">Saved with your account and used on every device.</p>
-        <div className="mt-4 flex flex-col items-start gap-2">
-          <ThemeSwitch save={saveThemeAction} />
-        </div>
-      </section>
+      <div className="mx-auto w-full max-w-4xl">
+        <h1 className="mb-6">Account</h1>
+        <AccountSection title="Profile" description={`Signed in as ${actor.email}`}>
+          <AvatarForm version={actor.avatar} initial={actor.name} />
+          <RenameForm action={renameAction} name={actor.name} />
+        </AccountSection>
+        <AccountSection
+          title="Password"
+          description="Changing your password signs you out on other devices."
+        >
+          <PasswordForm />
+        </AccountSection>
+        <AccountSection
+          title="Appearance"
+          description="Saved with your account and used on every device."
+        >
+          <div className="flex flex-col items-start gap-2">
+            <ThemeSwitch save={saveThemeAction} />
+          </div>
+        </AccountSection>
+      </div>
     </>
   );
 }

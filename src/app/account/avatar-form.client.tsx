@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useId, useRef, useState, useEffect, useSyncExternalStore } from 'react';
 import {
   authMessage,
   AVATAR_MAX_BYTES,
@@ -33,7 +33,7 @@ function Picture({ version, initial }: { version: string | null; initial: string
         alt="Your picture"
         width={96}
         height={96}
-        className="size-24 rounded-full border border-border object-cover"
+        className="size-24 shrink-0 rounded-full border border-border object-cover"
         onError={() => {
           setBroken(version);
         }}
@@ -44,7 +44,7 @@ function Picture({ version, initial }: { version: string | null; initial: string
     <>
       <span
         aria-hidden="true"
-        className="flex size-24 items-center justify-center rounded-full border border-border bg-surface text-2xl font-semibold"
+        className="flex size-24 shrink-0 items-center justify-center rounded-full border border-border bg-highlight font-serif text-2xl font-semibold text-primary"
       >
         {Array.from(initial.trim())[0]?.toUpperCase()}
       </span>
@@ -66,6 +66,8 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
     () => true,
     () => false,
   );
+  const hint = useId();
+  const trigger = useRef<HTMLElement | null>(null);
   const [current, setCurrent] = useState(version);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState('');
@@ -106,6 +108,7 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
   function readSelection(input: HTMLInputElement | null) {
     const file = input?.files?.[0];
     if (!input || !file) return;
+    trigger.current = input;
     input.value = '';
     void edit(file);
   }
@@ -123,42 +126,54 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
     }
   }
   return (
-    <div className="mt-6 flex flex-col gap-4">
-      <Picture version={current} initial={initial} />
-      <Field
-        name="avatar"
-        label={current ? 'Replace picture' : 'Add picture'}
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        disabled={!!busy}
-        hint="PNG, JPEG or WebP, up to 2 MB. Only you can see it."
-        ref={readSelection}
-        onChange={(event) => {
-          readSelection(event.currentTarget);
-        }}
-      />
-      {current ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            disabled={!hydrated || !!busy}
-            onClick={() => {
-              void edit(current);
-            }}
-          >
-            Re-crop picture
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={!hydrated || !!busy}
-            onClick={() => {
-              void remove();
-            }}
-          >
-            Remove picture
-          </Button>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Picture version={current} initial={initial} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap gap-2">
+            <Field
+              name="avatar"
+              label={current ? 'Replace picture' : 'Add picture'}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={!!busy}
+              aria-describedby={hint}
+              ref={readSelection}
+              onChange={(event) => {
+                readSelection(event.currentTarget);
+              }}
+            />
+            {current ? (
+              <>
+                <Button
+                  variant="secondary"
+                  aria-label="Re-crop picture"
+                  disabled={!hydrated || !!busy}
+                  onClick={(event) => {
+                    trigger.current = event.currentTarget;
+                    void edit(current);
+                  }}
+                >
+                  Re-crop
+                </Button>
+                <Button
+                  variant="secondary"
+                  aria-label="Remove picture"
+                  disabled={!hydrated || !!busy}
+                  onClick={() => {
+                    void remove();
+                  }}
+                >
+                  Remove
+                </Button>
+              </>
+            ) : null}
+          </div>
+          <p className="mt-2 text-sm text-muted" id={hint}>
+            PNG, JPEG or WebP up to 2 MB. Only you can see it.
+          </p>
         </div>
-      ) : null}
+      </div>
       {busy ? <p role="status">{busy}</p> : null}
       {message ? <Notice ref={focusOnMount}>{message}</Notice> : null}
       {error ? (
@@ -173,6 +188,7 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
           aspect={1}
           onCancel={() => {
             setDraft(null);
+            requestAnimationFrame(() => trigger.current?.focus());
           }}
           onSave={async (crop, report) => {
             const result = await uploadAvatar(draft.source, crop, report);
