@@ -8,7 +8,7 @@ Create folders only when a slice needs them.
 | Path                           | Holds                                                                    |
 | ------------------------------ | ------------------------------------------------------------------------ |
 | `src/app`                      | Routes, layouts, Server Actions, Route Handlers. Thin: call operations.  |
-| `src/modules/<name>`           | Business modules. Admitted: `account`.                                   |
+| `src/modules/<name>`           | Business modules. Admitted: `account`, `universe`.                       |
 | `src/modules/<name>/index.ts`  | Client-safe public contract.                                             |
 | `src/modules/<name>/server.ts` | Server-only public contract (operations).                                |
 | `src/ui`                       | Shared UI. Never imports business modules.                               |
@@ -58,6 +58,18 @@ Create folders only when a slice needs them.
 fixture in `tooling/fixtures/bad`, and that `tooling/fixtures/good` (Server Action passed as a prop,
 operations using their own schema) has no violations. It also proves the lint limits and directive
 rules.
+
+## Universe ownership (#39)
+
+Account owns identity and preferences and has no dependency on universe. Universe owns its
+records, grants, private images and proposed changes. Resolve the actor through the authenticated
+session for UI requests or a live grant bound to one account and one immutable universe ID for
+MCP. Names are display hints. Neither a URL nor an owner ID in input proves access.
+
+Both transports call the same public universe operations. Scope every read and write by owner
+and universe ID, including private media. Recheck authorization and expected version when
+applying changes. Only the signed-in workspace lists or creates universes, manages grants,
+changes approval policy or decides proposals. MCP cannot approve its own changes.
 
 ## Platform
 
