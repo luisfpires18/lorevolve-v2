@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useId, useRef, useState, useEffect } from 'react';
+import { useId, useRef, useState, useEffect, useSyncExternalStore } from 'react';
 import {
   authMessage,
   AVATAR_MAX_BYTES,
@@ -57,7 +57,15 @@ function Picture({ version, initial }: { version: string | null; initial: string
   );
 }
 
+// Avatar actions require their browser handlers. Avoid accepting clicks before hydration.
+const subscribe = () => () => undefined;
+
 export function AvatarForm({ version, initial }: { version: string | null; initial: string }) {
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const hint = useId();
   const trigger = useRef<HTMLElement | null>(null);
   const [current, setCurrent] = useState(version);
@@ -96,6 +104,15 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
     }
   }
 
+  // A native selection can finish while the page is still hydrating.
+  function readSelection(input: HTMLInputElement | null) {
+    const file = input?.files?.[0];
+    if (!input || !file) return;
+    trigger.current = input;
+    input.value = '';
+    void edit(file);
+  }
+
   async function remove() {
     setBusy('Removing picture');
     setError('');
@@ -121,11 +138,9 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
               accept="image/png,image/jpeg,image/webp"
               disabled={!!busy}
               aria-describedby={hint}
+              ref={readSelection}
               onChange={(event) => {
-                trigger.current = event.currentTarget;
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file) void edit(file);
+                readSelection(event.currentTarget);
               }}
             />
             {current ? (
@@ -133,7 +148,7 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
                 <Button
                   variant="secondary"
                   aria-label="Re-crop picture"
-                  disabled={!!busy}
+                  disabled={!hydrated || !!busy}
                   onClick={(event) => {
                     trigger.current = event.currentTarget;
                     void edit(current);
@@ -144,7 +159,7 @@ export function AvatarForm({ version, initial }: { version: string | null; initi
                 <Button
                   variant="secondary"
                   aria-label="Remove picture"
-                  disabled={!!busy}
+                  disabled={!hydrated || !!busy}
                   onClick={() => {
                     void remove();
                   }}
