@@ -17,7 +17,7 @@ import {
   text,
   type FormState,
 } from './form-state';
-import { ResendForm } from './resend-form.client';
+import { LinkRequest } from './request-link.client';
 
 type Props = { siteKey: string } & ({ mode: 'register' } | { mode: 'login'; next: string });
 
@@ -57,7 +57,7 @@ export function AccessForm(props: Props) {
         <p className="text-sm text-muted">
           No email after a few minutes? Check your spam folder or request a new link.
         </p>
-        <ResendForm email={state.email} />
+        <LinkRequest purpose="verify" email={state.email} />
         {register ? null : (
           <Button
             variant="secondary"
