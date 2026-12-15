@@ -68,8 +68,7 @@ whole database; take a bookmark first so the restore itself can be undone.
   subscription, upgrade or recurring commitment needs explicit owner approval; a recommendation is
   never approval.
 - Agents may merge an implementation PR when the owner or established repository policy
-  authorizes it, all required checks pass and no blocking review remains. A PR that changes
-  protected files (below) needs separate owner authorization to merge.
+  authorizes it, all required checks pass and no blocking review remains. For protected files follow the governance review below.
 
 ## Code limits (enforced by ESLint)
 
@@ -110,8 +109,7 @@ ESLint enforces the shared UI (`tooling/gates.test.ts` proves each rejection):
 
 ## Protected files
 
-These define the gates. A PR that changes them needs explicit owner approval in the PR and must not
-also contain feature work:
+Keep these changes in a standalone governance PR without feature work:
 
 `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `eslint.config.mjs`, `.dependency-cruiser.cjs`,
 `knip.json`, `tsconfig.json`, `vitest.config.ts`, `vite.config.ts`, `cloudflare.config.ts`,
@@ -120,8 +118,10 @@ also contain feature work:
 suppression (`eslint-disable`, `@ts-expect-error`, `@ts-ignore`, `@ts-nocheck`) anywhere counts too.
 
 The `gate-integrity` check (`tooling/gate-integrity.ts`) enforces this list. It runs from the base
-branch on `pull_request_target`, reads the PR's files as data, and fails until the owner adds the
-`governance-approved` label. Agents never add that label.
+branch on `pull_request_target`, reads the PR's files as data, and requires the
+`governance-approved` label. The owner delegates this decision to implementation agents.
+Review the protected diff, record the decision and rationale on the PR, then apply the label
+if appropriate. Reassess after any change. All required checks and merge rules still apply.
 
 ### Enforcement status (verified 2026-12-14)
 
@@ -135,7 +135,7 @@ collaborator.
   not count.
   Bypass: repository admins, only when merging a PR.
 - **`gate-integrity`** runs from the base branch, so a PR cannot edit it, `tooling/**` or the gate
-  configs in a way that lets its own run pass: those edits fail until the owner labels the PR.
+  configs in a way that lets its own run pass: those edits fail until the PR is labelled.
   Verified 2026-12-14: a PR loosening the complexity rule failed `integrity` (and `check`) and
   could not merge. GitHub blocks `pull_request_target` on public repositories by default, so the
   repository Actions policy "Allow pull_request_target for gate-integrity only" (id 32042)
@@ -151,7 +151,7 @@ Accepted gaps:
 1. **Agents act as the owner.** Claude and Codex use the owner's admin GitHub credentials, so
    they could technically use the admin bypass, add the approval label or edit the ruleset.
    GitHub cannot tell agent actions from owner actions. By owner decision there is no separate bot
-   account. Agents never use `--admin`, never add `governance-approved` and never change settings,
+   account. Agents never use `--admin`, and never change settings,
    rulesets or protections without separate owner authorization. These are process rules.
 2. **Required workflows** (organization rulesets) are unavailable on a personal account.
 3. **Bootstrap (done):** the PR that added `gate-integrity` (#11) could not pass `integrity`
@@ -160,8 +160,11 @@ Accepted gaps:
 4. **First deploy of a new Worker** needs Workers Admin, which the CI token does not have. Create
    a new Worker once with the owner's own `cf` login; CI deploys it from then on.
 
-## Prerequisites before #3
+## Migration requirements
 
-- **Codex design skills.** Codex has neither Impeccable nor Taste installed (only `playwright-cli`
-  and `find-skills` in `~/.agents/skills`). Install and verify both for Codex before #3 starts,
-  or Codex does no UI work.
+Every task and PR records the V1 dev reference (or why the work is new), V2 components and
+operations reused or extended, removed leftovers, acceptance tests and MCP applicability
+(including a reason for N/A). Inspect `luisfpires18/lorevolve` on `dev` for UX and behaviour.
+Rebuild with V2 contracts. Do not copy V1 implementation, CSS or structure.
+Verify both design skills before UI work. See DESIGN.md for commands. Check desktop first,
+then responsive and installed views. Separate local fixtures from deployed evidence.
