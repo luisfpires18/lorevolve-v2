@@ -92,6 +92,7 @@ Shared UI lives in `src/ui`. Each UI PR updates this table.
 | `ThemeSwitch`  | System, light or dark; native radio group; `save` stores the choice with the account                                             | none                   | `src/ui/theme-switch.client.tsx`  |
 | `Notice`       | A message about the whole form or page; errors are alerts, the rest status                                                       | `info`, `error`        | `src/ui/notice.tsx`               |
 | `Turnstile`    | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                   | none                   | `src/ui/turnstile.client.tsx`     |
+| `AuthForm`     | Access and recovery form composition with pending, retry and error focus                                                         | route-local            | `src/app/(auth)/auth-form.tsx`    |
 | `Menu`         | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor | none                   | `src/ui/menu.client.tsx`          |
 
 The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No Radix or shadcn/ui primitive is installed yet: none of these needs one. `Menu` is a plain
@@ -121,11 +122,14 @@ Account settings (`/account`) are one page of sections in a narrow column: profi
 name), password, appearance. The picture is private: it is served only to its owner by
 `/api/account/avatar`, and a round initial stands in when there is none or it cannot be loaded.
 
-Auth screens (`src/app/(auth)`) share one narrow column from their layout and one form pattern: a
-client form action that posts to `/api/auth`, a `Notice` above the fields for form-level results, and
-field errors under their field. A result that replaces or follows the form
-takes focus (`Notice` with a `ref`). A link on its own line uses the `link-row` utility for a 44px
-target; links inside a sentence do not.
+Auth screens (`src/app/(auth)`, Operate) use the V1 AuthLayout and LoginPage hierarchy. A
+branded panel sits beside one narrow form from tablet width up. On phones the header carries
+the mark and the form stays top aligned as the keyboard opens. `AccessForm` replaces separate
+registration and sign-in forms. Local `AuthForm`, `EmailField` and `NewPasswordFields`
+compose the shared controls for a single submission, Turnstile retry and validation pattern.
+Errors focus the associated field or `Notice`. Only non-secret values survive a failed action.
+A link on its own line uses the `link-row` utility for a 44px target. Links inside a sentence
+do not.
 
 Deferred until a screen needs them (from the #3 critique): a danger
 button, full-width buttons, `success` and `warning` tokens, a textarea, a

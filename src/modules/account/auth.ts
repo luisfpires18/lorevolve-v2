@@ -1,9 +1,11 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { captcha } from 'better-auth/plugins/captcha';
 import { db } from '../../platform/db';
 import { emailConfigured, sendEmail } from '../../platform/email';
 import { appUrl, authSecret, turnstileSecret, waitUntil } from '../../platform/runtime';
+import { Name } from './name';
 import * as schema from './schema';
 
 interface Message {
@@ -15,6 +17,20 @@ export const auth = betterAuth({
   baseURL: appUrl,
   secret: authSecret,
   database: drizzleAdapter(db, { provider: 'sqlite', schema }),
+  hooks: {
+    // Apply the same name rules to every signup before looking up the email.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/sign-up/email') return;
+      const body = ctx.body as Record<string, unknown> | undefined;
+      const parsed = await Name.safeParseAsync(body?.name);
+      if (!parsed.success)
+        throw new APIError('BAD_REQUEST', {
+          code: 'INVALID_NAME',
+          message: 'Enter a name of 1 to 80 characters.',
+        });
+      return { context: { body: { ...body, name: parsed.data } } };
+    }),
+  },
   emailAndPassword: {
     enabled: true,
     // Public signup opens only when email can be delivered.
@@ -47,12 +63,19 @@ export const auth = betterAuth({
     // An interrupted registration recovers here: signing in sends a new link.
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: ({ user, url }: Message) =>
-      sendEmail({
-        to: user.email,
-        subject: 'Verify your LorEvolve email',
-        text: `Verify your email: ${url}`,
-      }),
+    // Better Auth awaits manual resends. A provider failure must not identify an unverified account.
+    sendVerificationEmail: ({ user, url }: Message) => {
+      waitUntil(
+        sendEmail({
+          to: user.email,
+          subject: 'Verify your LorEvolve email',
+          text: `Verify your email: ${url}`,
+        }).catch(() => {
+          console.error('Verification email delivery failed');
+        }),
+      );
+      return Promise.resolve();
+    },
   },
   // Stored in D1 so limits hold across isolates.
   // The name changes through renameAccount, which applies this module's rules.

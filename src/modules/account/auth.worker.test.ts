@@ -129,6 +129,19 @@ describe('registration and sessions', () => {
     expect(await after.response.json()).toBeNull();
   });
 
+  it('uses the profile name rules before registration checks the email', async () => {
+    const email = newEmail();
+    const register = (name: string) => call('/sign-up/email', { name, email, password: PASSWORD });
+    for (const name of [' ', 'x'.repeat(81)]) {
+      const bad = await register(name);
+      expect(bad.status).toBe(400);
+      expect(await bad.response.json()).toMatchObject({ code: 'INVALID_NAME' });
+    }
+    expect((await register('  Ada  ')).status).toBe(200);
+    expect(await first(sql`SELECT name FROM user WHERE email = ${email}`)).toEqual({ name: 'Ada' });
+    expect((await register(' ')).status).toBe(400);
+  });
+
   it('stores scrypt hashes, never the password', async () => {
     const { email } = await signedIn();
     const row = await first<{ p: string }>(
@@ -162,6 +175,17 @@ describe('registration and sessions', () => {
     const known = await call('/request-password-reset', { email });
     const unknown = await call('/request-password-reset', { email: newEmail() });
     expect(known.status).toBe(unknown.status);
+    expect(await known.response.text()).toBe(await unknown.response.text());
+  });
+
+  it('does not disclose an unverified address on a resend outage', async () => {
+    const email = newEmail();
+    await call('/sign-up/email', { name: 'Ada', email, password: PASSWORD });
+    mail.failing = true;
+    const known = await call('/send-verification-email', { email });
+    const unknown = await call('/send-verification-email', { email: newEmail() });
+    expect(known.status).toBe(200);
+    expect(unknown.status).toBe(known.status);
     expect(await known.response.text()).toBe(await unknown.response.text());
   });
 

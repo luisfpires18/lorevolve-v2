@@ -27,7 +27,8 @@ test('registration asks to check email, and the link opens the account', async (
   await expect(page).toHaveTitle('Create an account · LorEvolve');
   await page.getByRole('textbox', { name: 'Name' }).fill('Ada');
   await page.getByRole('textbox', { name: 'Email' }).fill(email);
-  await page.getByRole('textbox', { name: 'Password' }).fill(password);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByLabel('Confirm password').fill(password);
   await submit(page, 'Create account', async () => {
     await expect(page.locator('main').getByRole('status')).toContainText(
       `verification link to ${email}`,
@@ -47,6 +48,15 @@ test('registration asks to check email, and the link opens the account', async (
     );
   });
 
+  await submit(
+    page,
+    'Send a new link',
+    async () => {
+      await expect(page.locator('main').getByRole('status')).toBeFocused();
+    },
+    false,
+  );
+
   await page.goto(verifyLink(email));
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();
@@ -54,6 +64,7 @@ test('registration asks to check email, and the link opens the account', async (
 
   // A used link does not sign anyone in again.
   await page.context().clearCookies();
+
   await page.goto(verifyLink(email));
   await expect(page.locator('main').getByRole('status')).toContainText(
     'A verification link works once',
@@ -93,6 +104,52 @@ test('sign out ends the session; sign in returns to the protected route', async 
   }
 });
 
+test('sign-in keeps the action pending, then focuses the error on a throttle', async ({ page }) => {
+  await page.goto('/sign-in');
+  let release = () => {};
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/auth/sign-in/email', async (route) => {
+    await ready;
+    await route.fulfill({ status: 429, json: {} });
+  });
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await submit(page, 'Sign in', async () => {
+    await expect(page.getByRole('button', { name: 'Signing in' })).toBeDisabled();
+    release();
+    const alert = page.locator('main').getByRole('alert');
+    await expect(alert).toHaveText(/Too many attempts/);
+    await expect(alert).toBeFocused();
+    await expect(page.getByLabel('Email')).toHaveValue(email);
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
+  });
+});
+
+test('registration associates mistakes with the field and retains no password', async ({
+  page,
+}) => {
+  await page.goto('/sign-up');
+  await page.getByLabel('Name', { exact: true }).fill('Ada');
+  await page.getByLabel('Email').fill(email);
+  const input = page.getByLabel('Password', { exact: true });
+  await input.fill(password);
+  await page.getByLabel('Confirm password').fill('different');
+  await submit(
+    page,
+    'Create account',
+    async () => {
+      await expect(page.getByLabel('Confirm password')).toHaveAccessibleDescription(
+        'Both passwords must match.',
+      );
+      await expect(input).toHaveValue('');
+      await expect(page.getByLabel('Email')).toHaveValue(email);
+    },
+    false,
+  );
+});
+
 test('an expired verification link offers a new one', async ({ page }) => {
   await page.goto(verifyLink(email, -60));
   await expect(page).toHaveURL(/\/verified\?error=/);
@@ -104,9 +161,7 @@ test('an expired verification link offers a new one', async ({ page }) => {
     page,
     'Send a new link',
     async () => {
-      await expect(page.locator('main').getByRole('status')).toContainText(
-        'a new link is on its way',
-      );
+      await expect(page.locator('main').getByRole('status')).toContainText('for a new link');
     },
     false,
   );
@@ -153,9 +208,9 @@ const SCREENS = [
 ];
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`auth screens pass axe-core and fit 320 and 1440 (${theme})`, async ({ page }) => {
+  test(`auth screens pass axe-core and fit 320, 390, 768 and 1440 (${theme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
-    for (const width of [320, 1440]) {
+    for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       for (const screen of SCREENS) {
         await page.goto(screen);
