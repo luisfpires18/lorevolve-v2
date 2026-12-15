@@ -1,6 +1,6 @@
 // Trusted gate: runs from the base branch (pull_request_target) and never executes PR code.
 // A PR that changes gate files, package scripts or build permissions, or adds a suppression,
-// fails until the owner applies the APPROVAL_LABEL. See AGENTS.md "Protected files".
+// fails until a reviewer applies the APPROVAL_LABEL. See AGENTS.md "Protected files".
 import { pathToFileURL } from 'node:url';
 
 const APPROVAL_LABEL = 'governance-approved';
@@ -39,7 +39,7 @@ type PackageJson = Record<string, unknown> | undefined;
 const addedLines = (patch = '') =>
   patch.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++'));
 
-/** Reasons the PR needs owner approval; empty when it does not. */
+/** Reasons the PR needs governance approval; empty when it does not. */
 export function findGovernanceChanges(input: {
   files: ChangedFile[];
   basePackage: PackageJson;
@@ -108,7 +108,7 @@ async function main() {
   const approved = pr.labels.some((label) => label.name === APPROVAL_LABEL);
   for (const reason of reasons) console.log(`- ${reason}`);
   if (reasons.length && !approved) {
-    console.error(`Governance changes need the "${APPROVAL_LABEL}" label from the owner.`);
+    console.error(`Governance changes need the "${APPROVAL_LABEL}" label after review.`);
     process.exit(1);
   }
   console.log(reasons.length ? 'Governance changes approved.' : 'No governance changes.');

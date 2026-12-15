@@ -1,4 +1,4 @@
-// Gate config. Changes here need owner approval (see AGENTS.md "Protected files").
+// Gate config. Changes here need governance approval (see AGENTS.md "Protected files").
 import js from '@eslint/js';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import nextVitals from 'eslint-config-next/core-web-vitals';

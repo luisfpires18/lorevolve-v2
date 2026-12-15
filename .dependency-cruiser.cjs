@@ -1,4 +1,4 @@
-// Gate config. Changes here need owner approval (see AGENTS.md "Protected files").
+// Gate config. Changes here need governance approval (see AGENTS.md "Protected files").
 // Module admissions: add a module here only through an approved issue.
 const APPROVED_MODULES = ['account'];
 
