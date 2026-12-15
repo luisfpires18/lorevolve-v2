@@ -7,6 +7,9 @@ describe('safeNext', () => {
     expect(safeNext('/a?b=1#c', '/x')).toBe('/a?b=1#c');
     for (const bad of [
       undefined,
+      ['/account', '/workspace'],
+      '/sign-in',
+      '/a/..//other.example',
       '',
       'account',
       'https://evil.example/',

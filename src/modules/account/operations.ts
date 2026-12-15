@@ -6,6 +6,7 @@ import { turnstileSiteKey } from '../../platform/runtime';
 import { auth } from './auth';
 import { avatarVersion } from './avatar';
 import { THEMES, type Actor } from './index';
+import { Name } from './name';
 import { user } from './schema';
 
 export const authHandler = (request: Request) => auth.handler(request);
@@ -28,7 +29,6 @@ export async function getActor(headers: Headers): Promise<Actor | null> {
 /** What the auth screens need to render: whether registration is open, and the Turnstile site key. */
 export const authSettings = () => ({ signUpOpen: emailConfigured, turnstileSiteKey });
 
-const Name = z.string().trim().min(1).max(80);
 const Theme = z.enum(THEMES);
 
 /** Renames the actor's own account and returns the stored state. There is no target parameter. */
