@@ -207,3 +207,11 @@ Environment checks:
   DESIGN.md from the repository. Repeat these checks in each new environment.
 - No dedicated shadcn/ui or axe-core skill is installed. Library docs and axe-core in Playwright
   cover them; research again only if #3 hits a real gap.
+
+## Online installation
+
+The root layout links the standalone manifest and the owner's original V1 book icons. The app ID
+stays `/app` across updates. Launching `/` uses the normal session check and opens the workspace
+only for a signed-in user. Installation uses the browser's own controls. There is no service
+worker or offline cache. Sign-out in one window tells the other signed-in windows to leave the
+private screen. The notification carries no account data.

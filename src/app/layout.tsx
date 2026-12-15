@@ -12,6 +12,8 @@ import './globals.css';
 import { SignOutButton } from './sign-out-button.client';
 
 export const metadata: Metadata = {
+  manifest: '/manifest.webmanifest',
+  icons: { icon: '/favicon-32.png', apple: '/apple-touch-icon.png' },
   title: { default: 'LorEvolve', template: '%s · LorEvolve' },
 };
 

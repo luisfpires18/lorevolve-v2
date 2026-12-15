@@ -1,11 +1,34 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { postAuth } from '../modules/account';
 import { Button } from '../ui/button';
 import { Notice } from '../ui/notice';
 
+// Clear the old screen even if the network is slow. A full load drops the router cache too.
+function leaveAccount() {
+  document.documentElement.hidden = true;
+  window.location.replace('/');
+}
+
 export function SignOutButton() {
+  // The account menu stays mounted in every signed-in tab and installed window.
+  const channel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    let events: BroadcastChannel;
+    try {
+      events = new BroadcastChannel('lorevolve:sign-out');
+    } catch {
+      // Restricted contexts can still sign out. SessionCheck revalidates on return.
+      return;
+    }
+    events.onmessage = leaveAccount;
+    channel.current = events;
+    return () => {
+      channel.current = null;
+      events.close();
+    };
+  }, []);
   const [state, setState] = useState<'idle' | 'pending' | 'failed'>('idle');
   const pending = state === 'pending';
   return (
@@ -26,9 +49,8 @@ export function SignOutButton() {
               setState('failed');
               return;
             }
-            // A full load, not a client navigation: it drops every page and the header rendered
-            // for the signed-in user.
-            window.location.replace('/');
+            channel.current?.postMessage('signed-out');
+            leaveAccount();
           });
         }}
       >
