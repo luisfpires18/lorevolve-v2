@@ -14,9 +14,9 @@ export default async function WorkspacePage() {
     <>
       <SessionCheck actor={actor.id} />
       <h1>Workspace</h1>
-      <section className="mt-8 rounded-control border border-border bg-surface p-6">
+      <section className="mt-6 border-y border-border py-8">
         <h2>No universes yet</h2>
-        <p className="mt-2 text-muted">
+        <p className="mt-2 max-w-prose text-muted">
           A universe holds one world: its lore, stories and timeline. Yours will be listed here.
           Creating one is not available yet.
         </p>

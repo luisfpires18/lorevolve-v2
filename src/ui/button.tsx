@@ -2,14 +2,17 @@ import Link from 'next/link';
 import type { ComponentProps } from 'react';
 
 const BASE =
-  'inline-flex min-h-11 items-center justify-center rounded-control px-4 text-base font-medium ' +
+  'inline-flex min-h-11 items-center justify-center rounded-control text-sm font-semibold ' +
   'transition-control active:translate-y-px motion-reduce:active:translate-y-0 ' +
   'disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0 ' +
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:translate-y-0';
 
 const VARIANTS = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
-  secondary: 'border border-control-border bg-background text-foreground hover:bg-surface',
+  swatch:
+    'w-11 border-2 border-transparent hover:bg-highlight aria-pressed:border-primary aria-pressed:bg-highlight',
+  primary: 'px-5 bg-primary text-primary-foreground hover:bg-primary-hover',
+  secondary:
+    'px-5 border border-control-border bg-background text-foreground hover:border-primary hover:bg-highlight',
 };
 
 // className and style are not accepted: the look comes from the variant only.
