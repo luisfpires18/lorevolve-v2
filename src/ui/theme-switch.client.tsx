@@ -61,7 +61,7 @@ export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }
         {THEMES.map((theme) => (
           <label
             key={theme}
-            className="flex min-h-11 cursor-pointer items-center rounded-inner px-3 text-sm font-medium text-muted transition-control hover:text-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+            className="flex min-h-11 cursor-pointer items-center rounded-inner px-2 text-sm sm:px-3 font-medium text-muted transition-control hover:text-foreground has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
           >
             <input
               type="radio"

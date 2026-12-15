@@ -25,7 +25,7 @@ type sizes are removed there, so only the names below exist as utilities (`bg-su
 | `text-sm`, `base`, `lg`, `xl`, `2xl` | Fixed rem scale, ratio about 1.2                       |
 | `text-3xl`                           | Display size: the landing page heading only            |
 | `animate-enter`                      | The landing hero's entrance, once, `motion-safe` only  |
-| `font-sans`                          | System sans everywhere; a brand face is an open choice |
+| `font-sans`                          | System sans for text and controls                      |
 
 Headings (`h1`, `h2`), links, the focus ring, text selection and the caret are styled once in the
 base layer; screens do not restyle them.
@@ -35,10 +35,10 @@ crimson theme. Measured contrast, worst ground of `background` and `surface`:
 
 | Pair                              | Light | Dark  | Floor |
 | --------------------------------- | ----- | ----- | ----- |
-| `primary` as link text            | 7.8:1 | 4.7:1 | 4.5:1 |
+| `primary` as link text            | 7.5:1 | 4.7:1 | 4.5:1 |
 | `primary-foreground` on `primary` | 8.5:1 | 5.2:1 | 4.5:1 |
-| `danger` as text and as an edge   | 4.9:1 | 8.4:1 | 4.5:1 |
-| `ring`                            | 5.4:1 | 4.7:1 | 3:1   |
+| `danger` as text and as an edge   | 4.7:1 | 8.3:1 | 4.5:1 |
+| `ring`                            | 5.2:1 | 4.7:1 | 3:1   |
 
 The crimson tokens share hue 20 (CSS `crimson` is 20.1). In the dark theme `primary` is a lighter
 crimson with dark text on it, because one token serves both link text and button fill: a deep
@@ -63,15 +63,31 @@ applies the choice for the current page.
 Motion: `transition-control` (150 ms, colours only) is the one transition. The focus ring never
 animates, and the 1px press on buttons is removed under reduced motion.
 
+## Shared identity
+
+V1 dev 6680801, public header and login at 1440 in both modes, compared with M1.
+Keep the original book artwork and Literata (self-hosted with its OFL) for brand and headings,
+a compact single navigation row, fine dividers and sans controls. The #31 catalogue and profile
+references inform hierarchy and ivory type. Retain the V2 disclosure, skip link and narrow forms.
+The shared column expands on desktop. Use charcoal and warm paper, with Crimson in place of
+brass for selection. No portal navigation or version suffix.
+
+The root owns all colours. `accentTokens` validates six-digit HEX and produces paired
+`light-dark` overrides for links, actions, hover, foreground and focus. Invalid values and
+Crimson keep the CSS defaults. `highlight` is a subtle primary tint. Selected tabs, current
+navigation, swatches and radio controls use these tokens. Success, warning, danger, text and
+surfaces stay independent. Violet is opt-in only.
+
 ## Components
 
 Shared UI lives in `src/ui`. Each UI PR updates this table.
 
 | Component      | Responsibility                                                                                                                   | Variants               | Location                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------- |
-| `Button`       | The one button: hover, press, focus and disabled states                                                                          | `primary`, `secondary` | `src/ui/button.tsx`               |
+| `Button`       | Shared button, including pressed colour swatches                                                                                 | `primary`, `secondary` | `src/ui/button.tsx`               |
 | `ButtonLink`   | A link that looks like the button: the main way forward on a page                                                                | `primary`, `secondary` | `src/ui/button.tsx`               |
 | `SubmitButton` | Submit for a `<form action>`; disabled with a pending label                                                                      | `primary`, `secondary` | `src/ui/submit-button.client.tsx` |
+| `AccentPicker` | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                       | controlled             | `src/ui/accent-picker.client.tsx` |
 | `Field`        | Labelled input, including `type="file"`; hint and error under the field and announced                                            | hint, error            | `src/ui/field.tsx`                |
 | `ThemeSwitch`  | System, light or dark; native radio group; `save` stores the choice with the account                                             | none                   | `src/ui/theme-switch.client.tsx`  |
 | `Notice`       | A message about the whole form or page; errors are alerts, the rest status                                                       | `info`, `error`        | `src/ui/notice.tsx`               |

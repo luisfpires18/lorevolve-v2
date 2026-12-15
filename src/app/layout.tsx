@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Menu } from '../ui/menu.client';
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   title: { default: 'LorEvolve', template: '%s · LorEvolve' },
 };
 
-const COLUMN = 'mx-auto w-full max-w-3xl px-4 sm:px-6';
+const COLUMN = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10';
 
 // The header reads the session, so every page is rendered per request and none is cached for
 // someone else.
@@ -32,14 +33,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           Skip to content
         </a>
-        <header className="border-b border-border" data-actor={actor?.id ?? ''}>
+        <header className="border-b border-border bg-surface" data-actor={actor?.id ?? ''}>
           <div className={COLUMN}>
             {/* Positioned, so the account menu's panel hangs from this row's right edge. */}
-            <div className="relative flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+            <div className="relative flex min-h-16 flex-wrap items-center justify-between gap-x-1 gap-y-1 py-2">
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center text-lg font-semibold text-foreground no-underline"
+                className="inline-flex min-h-11 items-center gap-2 font-serif text-lg font-semibold tracking-wide sm:text-xl text-foreground no-underline"
               >
+                <Image src="/brand-mark.png" unoptimized width={36} height={36} alt="" preload />
                 LorEvolve
               </Link>
               {actor ? (
@@ -47,7 +49,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   label={
                     <>
                       <span className="sr-only">Account menu,</span>
-                      <span className="max-w-24 truncate sm:max-w-40">{actor.name}</span>
+                      <span className="max-w-16 truncate sm:max-w-40">{actor.name}</span>
                     </>
                   }
                 >
@@ -73,7 +75,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </div>
         </header>
         {/* A column that fills the screen under the header, so a page can take the whole height. */}
-        <main id="main" className={`${COLUMN} flex flex-1 flex-col py-10`}>
+        <main id="main" className={`${COLUMN} flex flex-1 flex-col py-6 sm:py-10`}>
           {children}
         </main>
       </body>

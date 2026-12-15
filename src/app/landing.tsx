@@ -41,7 +41,7 @@ interface LandingProps {
 export function Landing({ signUpOpen, signInOpen }: LandingProps) {
   const register = signUpOpen && signInOpen;
   return (
-    <section className="flex flex-1 flex-col justify-center gap-10">
+    <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-10">
       <div className="motion-safe:animate-enter">
         <h1 className="text-2xl sm:text-3xl">A workspace for building fictional worlds</h1>
         <p className="mt-4 max-w-prose text-lg text-muted">
