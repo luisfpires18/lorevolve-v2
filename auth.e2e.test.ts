@@ -26,7 +26,7 @@ test.describe.configure({ mode: 'serial' });
 
 test('registration asks to check email, and the link opens the account', async ({ page }) => {
   await page.goto('/sign-up');
-  await expect(page).toHaveTitle('Create an account · LorEvolve');
+  await expect(page).toHaveTitle('Create an account � LorEvolve');
   await page.getByRole('textbox', { name: 'Name' }).fill('Ada');
   await page.getByRole('textbox', { name: 'Email' }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
@@ -61,7 +61,7 @@ test('registration asks to check email, and the link opens the account', async (
 
   await page.goto(verifyLink(email));
   await expect(page).toHaveURL(/\/workspace$/);
-  await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My Universes' })).toBeVisible();
   session = await page.context().cookies();
 
   // A used link does not sign anyone in again.

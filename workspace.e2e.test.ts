@@ -156,3 +156,49 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 }
+test('private universes keep separate identities across reloads, switches and deep links', async ({
+  page,
+}) => {
+  await register(page);
+  await page.goto('/workspace');
+  const field = page.getByRole('textbox', { name: 'Universe name' });
+  const submit = page.getByRole('button', { name: 'Create universe' });
+  await field.fill('   ');
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('Enter a universe name');
+  const name = 'The Western Reach';
+  const heading = page.getByRole('heading', { name, level: 1 });
+  await field.fill(name);
+  await submit.click();
+  await expect(heading).toBeVisible();
+  const first = page.url();
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await page.getByRole('button', { name: 'Hide sidebar' }).click();
+  await expect(page.getByRole('navigation', { name: 'Universe' })).toBeHidden();
+  await page.getByRole('button', { name: 'Show sidebar' }).click();
+  await page.getByRole('link', { name: 'Switch universe' }).click();
+  await field.fill(name);
+  await submit.click();
+  await expect(heading).toBeVisible();
+  expect(page.url()).not.toBe(first);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Universe navigation' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await dialog.getByRole('link', { name: 'Switch universe' }).click();
+  await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(2);
+  await page.goBack();
+  await expect(heading).toBeVisible();
+  await page.context().clearCookies();
+  await signIn(page);
+  await page.goto(first);
+  await expect(page.locator('main')).not.toContainText(name);
+  await page.goto('/workspace');
+  await expect(page.getByRole('heading', { name: 'No universes yet' })).toBeVisible();
+});

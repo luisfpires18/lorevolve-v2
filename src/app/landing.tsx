@@ -6,10 +6,10 @@ function WorkspacePreview() {
   return (
     <div
       role="img"
-      aria-label="The workspace of a new account: no universes yet. Universe creation is unavailable."
+      aria-label="The workspace of a new account: no universes yet."
       className="rounded-control border border-border bg-surface px-5 pt-4 pb-6 select-none [animation-delay:120ms] motion-safe:animate-enter sm:px-8 sm:pt-6 sm:pb-8"
     >
-      <p className="mb-4 font-serif text-lg font-semibold">Workspace</p>
+      <p className="mb-4 font-serif text-lg font-semibold">My Universes</p>
       <div aria-hidden="true">
         <EmptyWorkspace />
       </div>

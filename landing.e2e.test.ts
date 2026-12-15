@@ -15,7 +15,7 @@ test('signed out: says what works today and leads to both entry points', async (
   await expect(page.getByRole('main')).toContainText(
     'Create your account, choose a profile picture and make your private workspace feel like yours.',
   );
-  await expect(page.getByRole('main')).toContainText('Universe creation isn’t available yet.');
+  await expect(page.getByRole('main')).toContainText('Each universe is private to your account.');
   await expect(page.getByRole('img', { name: /workspace of a new account/ })).toBeVisible();
   await expect(page.getByRole('heading')).toHaveCount(1);
   for (const image of await page.locator('img').all())
@@ -108,7 +108,7 @@ test('signed in: the root leads to the workspace and shows nothing public', asyn
   expect(await direct.text()).not.toContain('Ada');
   await page.goto('/');
   await expect(page).toHaveURL(/\/workspace$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Workspace');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My Universes');
   // The logo is the same entry from anywhere.
   await page.goto('/account');
   await page.getByRole('link', { name: 'LorEvolve' }).click();

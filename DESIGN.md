@@ -221,3 +221,8 @@ stays `/app` across updates. Launching `/` uses the normal session check and ope
 only for a signed-in user. Installation uses the browser's own controls. There is no service
 worker or offline cache. Sign-out in one window tells the other signed-in windows to leave the
 private screen. The notification carries no account data.
+
+## Universe workspace
+
+- `CreateUniverse` uses a labelled Field and SubmitButton. The authenticated list and landing illustration share EmptyWorkspace.
+- `WorkspaceNavigation` composes links and buttons in the selected layout. A native modal dialog contains focus on small screens. Desktop collapse does not change universe selection.
