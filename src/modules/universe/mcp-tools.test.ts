@@ -1,0 +1,51 @@
+import { expect, it } from 'vitest';
+import { dispatch } from './mcp-tools';
+
+const context = {
+  connection: { id: 'app', universeId: 'u', ownerId: 'owner' },
+  universe: {
+    id: 'u',
+    name: 'Test',
+    description: 'Example',
+    version: 1,
+    autoApprove: false,
+    accent: null,
+    ownerId: 'owner',
+    coverKey: 'secret',
+    iconKey: null,
+  },
+};
+
+it('negotiates protocol and advertises strict schemas without owner-only actions', () => {
+  expect(
+    dispatch(context, 'initialize', {
+      clientInfo: { name: 'Example', version: '1' },
+      capabilities: {},
+      protocolVersion: '2025-06-18',
+    }),
+  ).toMatchObject({ result: { protocolVersion: '2025-06-18' } });
+  const response = dispatch(context, 'tools/list', {});
+  expect(response).toMatchObject({
+    result: {
+      tools: ['current_universe'].map((name) => ({
+        name,
+        inputSchema: { type: 'object', additionalProperties: false },
+      })),
+    },
+  });
+  const result = dispatch(context, 'tools/call', { name: 'current_universe' });
+  expect(JSON.stringify(result)).toContain('Example');
+  expect(JSON.stringify(result)).not.toMatch(/owner|secret/);
+});
+
+it.each([
+  { name: 'current_universe', arguments: { id: 'elsewhere' } },
+  {
+    name: 'propose_change',
+    arguments: { requestId: 'a', version: 1, patch: { autoApprove: true } },
+  },
+  { name: 'approve_change' },
+  { name: 'propose_image', arguments: { kind: 'cover', url: 'https://example.com/image.png' } },
+])('rejects invalid calls to $name', (params) => {
+  expect(dispatch(context, 'tools/call', params)).toMatchObject({ error: { code: -32602 } });
+});

@@ -5,7 +5,10 @@ import { usePathname } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../../ui/button';
 
-const destinations = [['', 'Overview']] as const;
+const destinations = [
+  ['', 'Overview'],
+  ['/connections', 'AI connections'],
+] as const;
 
 function Navigation({ id, close }: { id: string; close?: () => void }) {
   const path = usePathname();
