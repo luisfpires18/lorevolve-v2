@@ -42,7 +42,7 @@ test('controls are at least 44px tall', async ({ page }) => {
   await page.goto('/account');
   await openMenu(page);
   const targets = page.locator(
-    'main button, main input:not([type=hidden]), fieldset label, header a, header button',
+    'main button, main input:not([type=hidden]):not([type=radio]), fieldset label, header a, header button',
   );
   for (const target of await targets.all()) {
     const box = await target.boundingBox();
@@ -57,12 +57,14 @@ test('keyboard reaches every control in order with a visible focus ring', async 
   await signIn(page);
   await page.goto('/account');
   const skip = page.getByRole('link', { name: 'Skip to content' });
-  const system = page.getByRole('radio', { name: 'System' });
+  const system = page.locator('header').getByRole('radio', { name: 'System' });
+  const picture = page.getByLabel('Picture');
+  const upload = page.getByRole('button', { name: 'Upload picture' });
   const menu = page.getByRole('button', { name: /Account menu/ });
   const save = page.getByRole('button', { name: 'Save name' });
   const home = page.getByRole('link', { name: 'LorEvolve' });
   const name = page.getByRole('textbox', { name: 'Name' });
-  for (const stop of [skip, home, menu, name, save]) {
+  for (const stop of [skip, home, menu, picture, upload, name, save]) {
     await page.keyboard.press('Tab');
     await expect(stop).toBeFocused();
   }
@@ -75,7 +77,9 @@ test('keyboard reaches every control in order with a visible focus ring', async 
   await openMenu(page);
   await system.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: 'Light' })).toBeChecked();
+  await expect(page.locator('header').getByRole('radio', { name: 'Light' })).toBeChecked();
+  // Leave the shared account on System for the tests that follow.
+  await page.keyboard.press('ArrowLeft');
 });
 
 test('theme follows the system, and a choice survives reload without a flash', async ({ page }) => {
@@ -131,7 +135,7 @@ test('saving the name confirms it and keeps the fresh value', async ({ page }) =
   await expect(async () => {
     await name.fill('Grace');
     await page.getByRole('button', { name: 'Save name' }).click();
-    await expect(page.getByRole('status')).toHaveText('Name saved', { timeout: 2000 });
+    await expect(page.getByRole('status')).toHaveText('Name saved.', { timeout: 2000 });
   }).toPass();
   await page.reload();
   await expect(name).toHaveValue('Grace');

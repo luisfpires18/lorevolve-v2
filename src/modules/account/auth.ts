@@ -35,6 +35,13 @@ export const auth = betterAuth({
         text: `Reset your password: ${url}\n\nIf you did not ask for this, ignore this email.`,
       }),
   },
+  // Set by this module's own operations, never through the auth API.
+  user: {
+    additionalFields: {
+      theme: { type: 'string', input: false, defaultValue: 'system' },
+      avatarKey: { type: 'string', input: false, required: false },
+    },
+  },
   emailVerification: {
     sendOnSignUp: true,
     // An interrupted registration recovers here: signing in sends a new link.
@@ -48,6 +55,8 @@ export const auth = betterAuth({
       }),
   },
   // Stored in D1 so limits hold across isolates.
+  // The name changes through renameAccount, which applies this module's rules.
+  disabledPaths: ['/update-user'],
   rateLimit: { enabled: true, storage: 'database' },
   advanced: {
     // Cloudflare sets CF-Connecting-IP and replaces any client-sent value.

@@ -287,6 +287,13 @@ describe('request controls', () => {
 describe('authorized operation', () => {
   const headersFor = (cookie?: string) => new Headers(cookie ? { Cookie: cookie } : {});
 
+  it('offers no profile update outside the module operations', async () => {
+    const { cookie } = await signedIn();
+    const attempt = await call('/update-user', { name: 'x'.repeat(500), image: 'x' }, { cookie });
+    expect(attempt.status).toBe(404);
+    expect((await getActor(headersFor(cookie)))?.name).not.toContain('xxx');
+  });
+
   it('derives no actor from an anonymous or forged request', async () => {
     expect(await getActor(headersFor())).toBeNull();
     expect(await getActor(headersFor('better-auth.session_token=forged.signature'))).toBeNull();

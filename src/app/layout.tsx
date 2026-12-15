@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Menu } from '../ui/menu.client';
 import { THEME_SCRIPT } from '../ui/theme';
 import { ThemeSwitch } from '../ui/theme-switch.client';
+import { saveThemeAction } from './actions';
 import { currentActor } from './actor';
 import './globals.css';
 import { SignOutButton } from './sign-out-button.client';
@@ -20,7 +21,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const actor = await currentActor();
   return (
     // The theme script sets data-theme before hydration, so the attribute differs from the server's.
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-account-theme={actor?.theme} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
@@ -62,7 +63,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                       Account
                     </Link>
                   </nav>
-                  <ThemeSwitch />
+                  <ThemeSwitch save={saveThemeAction} />
                   <SignOutButton />
                 </Menu>
               ) : (

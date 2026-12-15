@@ -37,6 +37,37 @@ export async function sessionUserId(): Promise<string | null> {
   }
 }
 
+const AVATAR = '/api/account/avatar';
+const NETWORK: AuthFailure = { code: 'NETWORK', status: 0 };
+
+const failureOf = async (response: Response): Promise<AuthFailure> => {
+  const data = (await response.json().catch(() => ({}))) as { code?: string };
+  return { code: data.code ?? 'UNKNOWN', status: response.status };
+};
+
+/** Uploads a new avatar for the signed-in account. Resolves to its version, or to the failure. */
+export async function uploadAvatar(file: File): Promise<{ version: string } | AuthFailure> {
+  const response = await fetch(AVATAR, {
+    method: 'POST',
+    body: file,
+    signal: AbortSignal.timeout(60_000),
+  }).catch(() => null);
+  if (!response) return NETWORK;
+  if (!response.ok) return failureOf(response);
+  const data = (await response.json().catch(() => ({}))) as { version?: string };
+  return data.version ? { version: data.version } : { code: 'UNKNOWN', status: 200 };
+}
+
+/** Removes the signed-in account's avatar. Resolves to null on success. */
+export async function deleteAvatar(): Promise<AuthFailure | null> {
+  const response = await fetch(AVATAR, {
+    method: 'DELETE',
+    signal: AbortSignal.timeout(20_000),
+  }).catch(() => null);
+  if (!response) return NETWORK;
+  return response.ok ? null : failureOf(response);
+}
+
 const MESSAGES: Record<string, string> = {
   NETWORK: 'Could not reach LorEvolve. Check your connection and try again.',
   INVALID_EMAIL_OR_PASSWORD: 'Email or password is incorrect.',
@@ -48,11 +79,17 @@ const MESSAGES: Record<string, string> = {
   INVALID_TOKEN: 'This link is invalid, has expired or was already used.',
   MISSING_RESPONSE: 'The security check did not finish. Wait a moment and try again.',
   VERIFICATION_FAILED: 'The security check failed. Try again.',
+  INVALID_PASSWORD: 'Current password is incorrect.',
+  INVALID_IMAGE: 'That file is not a PNG, JPEG or WebP picture this site can use.',
+  TOO_LARGE: 'The picture is larger than 2 MB.',
+  CONFLICT: 'The picture was changed from another tab. Reload the page and try again.',
+  UNAUTHORIZED: 'Your session has ended. Sign in again.',
 };
 
 /** What to tell the user about a failed auth call. */
 export function authMessage(failure: AuthFailure): string {
   if (failure.status === 429) return 'Too many attempts. Wait a minute and try again.';
+  if (failure.status === 413) return MESSAGES.TOO_LARGE ?? '';
   if (failure.status >= 500) return 'Something went wrong on our side. Try again in a few minutes.';
   return MESSAGES[failure.code] ?? 'Something went wrong. Try again.';
 }
