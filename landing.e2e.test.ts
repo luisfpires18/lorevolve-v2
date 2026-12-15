@@ -115,7 +115,7 @@ test('the auth column keeps its width inside the page column', async ({ page }) 
   await page.setViewportSize({ width: 1024, height: 800 });
   for (const path of ['/sign-in', '/sign-up', '/forgot-password']) {
     await page.goto(path);
-    const column = page.getByRole('heading', { level: 1 }).locator('..');
+    const column = page.getByRole('main').locator('form');
     expect((await column.boundingBox())?.width, path).toBe(384);
   }
 });
