@@ -18,12 +18,14 @@ const VARIANTS = {
 // className and style are not accepted: the look comes from the variant only.
 export type ButtonVariant = keyof typeof VARIANTS;
 
+export const buttonClasses = (variant: ButtonVariant) => `${BASE} ${VARIANTS[variant]}`;
+
 interface ButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
   variant?: ButtonVariant;
 }
 
 export function Button({ variant = 'primary', type = 'button', ...props }: ButtonProps) {
-  return <button {...props} type={type} className={`${BASE} ${VARIANTS[variant]}`} />;
+  return <button {...props} type={type} className={buttonClasses(variant)} />;
 }
 
 interface ButtonLinkProps extends Omit<ComponentProps<typeof Link>, 'className' | 'style'> {
@@ -32,5 +34,5 @@ interface ButtonLinkProps extends Omit<ComponentProps<typeof Link>, 'className' 
 
 // A link that leads somewhere and looks like the button, for the main way forward on a page.
 export function ButtonLink({ variant = 'primary', ...props }: ButtonLinkProps) {
-  return <Link {...props} className={`${BASE} ${VARIANTS[variant]} no-underline`} />;
+  return <Link {...props} className={`${buttonClasses(variant)} no-underline`} />;
 }

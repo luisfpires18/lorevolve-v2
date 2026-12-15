@@ -88,7 +88,7 @@ Shared UI lives in `src/ui`. Each UI PR updates this table.
 | `ButtonLink`      | A link that looks like the button: the main way forward on a page                                                                     | `primary`, `secondary` | `src/ui/button.tsx`               |
 | `SubmitButton`    | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary` | `src/ui/submit-button.client.tsx` |
 | `AccentPicker`    | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled             | `src/ui/accent-picker.client.tsx` |
-| `Field`           | Labelled input, including `type="file"`; hint and error under the field and announced                                                 | hint, error            | `src/ui/field.tsx`                |
+| `Field`           | Labelled input, including a file action; hint and error under the field and announced                                                 | hint, error            | `src/ui/field.tsx`                |
 | `ThemeSwitch`     | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                   | `src/ui/theme-switch.client.tsx`  |
 | `Notice`          | A message about the whole form or page; errors are alerts, the rest status                                                            | `info`, `error`        | `src/ui/notice.tsx`               |
 | `Turnstile`       | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                        | none                   | `src/ui/turnstile.client.tsx`     |
@@ -118,8 +118,11 @@ a new account sees it. It uses the shared layout and tokens. A signed-in visitor
 workspace. The page column (`main`) is a flex column that fills the screen under the header, so a
 page can take the whole height; a centred child needs `w-full`.
 
-Account settings (`/account`) are one page of sections in a narrow column: profile (picture and
-name), password, appearance. The picture is private: it is served only to its owner by
+Account settings (`/account`) use `AccountSection` in `src/app/account/page.tsx` to align the
+profile, password and appearance controls next to their headings at desktop widths. At narrow
+widths each heading and description sit above the controls. The verified email belongs to
+Profile. The file variant of `Field` shows the action name using secondary button styling and
+keeps the native file chooser focusable. The picture is private: it is served only to its owner by
 `/api/account/avatar`, and a round initial stands in when there is none or it cannot be loaded.
 A selected file opens the shared image cropper immediately. Its SVG viewport and preview use
 the same pixels as the server. Reset centres the frame. Only Save picture commits the choice.

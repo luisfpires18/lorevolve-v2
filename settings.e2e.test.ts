@@ -124,7 +124,7 @@ test('avatar: upload, replace, refuse bad files, remove', async ({ page }) => {
     await expect(page.getByText('Picture updated.')).toBeVisible({ timeout: 3000 });
   });
   await expect(picture(page)).toBeVisible();
-  expect(await picture(page).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(6);
+  await expect(picture(page)).toHaveJSProperty('naturalWidth', 6);
   const first = await picture(page).getAttribute('src');
 
   const served = await page.request.get(AVATAR);
@@ -137,6 +137,20 @@ test('avatar: upload, replace, refuse bad files, remove', async ({ page }) => {
   const source = await page.request.get(AVATAR + '?original');
   expect(source.headers()['cache-control']).toBe('private, no-store');
   expect(Buffer.compare(await source.body(), PNG)).toBe(0);
+
+  // A failed save keeps the crop open and preserves both the thumbnail and its source.
+  await page.route('**/api/account/avatar', (route) => route.fulfill({ status: 503 }), {
+    times: 1,
+  });
+  await page.locator('input[type=file]').setInputFiles(file(PNG));
+  await page.getByRole('button', { name: 'Save picture' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByLabel('Replace picture')).toBeFocused();
+  await expect(picture(page)).toHaveAttribute('src', first ?? '');
+  await page.reload();
+  await expect(picture(page)).toHaveAttribute('src', first ?? '');
+  expect(Buffer.compare(await (await page.request.get(AVATAR + '?original')).body(), PNG)).toBe(0);
 
   // A text file with a picture's name and type is refused; the picture stays.
   await upload(page, file(Buffer.from('<script>alert(1)</script>')), async () => {
@@ -208,6 +222,7 @@ test.describe('framing', () => {
     await expect(stage).toHaveAttribute('viewBox', '1 0 6 6');
     await page.keyboard.press('Escape');
     await expect(dialog).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Re-crop picture' })).toBeFocused();
     await expect(picture(page)).toHaveAttribute('src', stored ?? '');
     await page.getByRole('button', { name: 'Remove picture' }).click();
     await expect(page.getByText('Picture removed.')).toBeVisible();
@@ -252,11 +267,11 @@ test('avatar handlers refuse missing sessions, other sites and oversized bodies'
   expect(invalid.status()).toBe(400);
 });
 
-test('settings pass axe-core in both themes at 320 and 1440', async ({ page }) => {
+test('settings pass axe-core in both themes at every target width', async ({ page }) => {
   await signIn(page);
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const width of [320, 1440]) {
+    for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/account');
       await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
@@ -299,6 +314,20 @@ test('another account never gets the picture, and a password change ends other s
   expect((await b.request.get(AVATAR + '?original')).status()).toBe(404);
   expect((await b.request.delete(AVATAR, { headers: { origin: origin() } })).status()).toBe(200);
   expect((await page.request.get(AVATAR)).status()).toBe(200);
+
+  // Switch identities in the same browser with a fresh navigation each way.
+  const cookies = await page.context().cookies();
+  await page.context().clearCookies();
+  await page.context().addCookies(await context.cookies());
+  await page.goto('/account');
+  await expect(page.getByText('Signed in as ' + email)).toBeVisible();
+  await expect(picture(page)).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Bea');
+  await page.context().clearCookies();
+  await page.context().addCookies(cookies);
+  await page.reload();
+  await expect(picture(page)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Ada');
   await page.request.delete(AVATAR, { headers: { origin: origin() } });
 
   // B signs in a second time elsewhere, then changes the password here.
