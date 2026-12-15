@@ -9,23 +9,23 @@ Defined once in `src/app/globals.css` (Tailwind 4). Tailwind's default colours, 
 type sizes are removed there, so only the names below exist as utilities (`bg-surface`,
 `text-muted`, `rounded-control`). Add a token here and there before using a new value.
 
-| Token                                | Use                                                    |
-| ------------------------------------ | ------------------------------------------------------ |
-| `background`                         | Page ground                                            |
-| `surface`                            | Second neutral: selected segment, hover fill, panels   |
-| `foreground`                         | Text                                                   |
-| `muted`                              | Secondary text, hints, placeholders (4.5:1 on grounds) |
-| `border`                             | Dividers                                               |
-| `control-border`                     | Edges of inputs and controls (3:1 on grounds)          |
-| `primary`, `primary-hover`           | Crimson: primary action, links, selection, caret       |
-| `primary-foreground`                 | Text on `primary`                                      |
-| `danger`                             | Rust orange: error text and invalid field edge         |
-| `ring`                               | Crimson focus ring: 2px, 2px offset, on every control  |
-| `rounded-control`, `rounded-inner`   | 8px controls; 4px inside a control                     |
-| `text-sm`, `base`, `lg`, `xl`, `2xl` | Fixed rem scale, ratio about 1.2                       |
-| `text-3xl`                           | Display size: the landing page heading only            |
-| `animate-enter`                      | The landing hero's entrance, once, `motion-safe` only  |
-| `font-sans`                          | System sans for text and controls                      |
+| Token                                | Use                                                     |
+| ------------------------------------ | ------------------------------------------------------- |
+| `background`                         | Page ground                                             |
+| `surface`                            | Second neutral: selected segment, hover fill, panels    |
+| `foreground`                         | Text                                                    |
+| `muted`                              | Secondary text, hints, placeholders (4.5:1 on grounds)  |
+| `border`                             | Dividers                                                |
+| `control-border`                     | Edges of inputs and controls (3:1 on grounds)           |
+| `primary`, `primary-hover`           | Crimson: primary action, links, selection, caret        |
+| `primary-foreground`                 | Text on `primary`                                       |
+| `danger`                             | Rust orange: error text and invalid field edge          |
+| `ring`                               | Crimson focus ring: 2px, 2px offset, on every control   |
+| `rounded-control`, `rounded-inner`   | 8px controls; 4px inside a control                      |
+| `text-sm`, `base`, `lg`, `xl`, `2xl` | Fixed rem scale, ratio about 1.2                        |
+| `text-3xl`                           | Display size, with `text-display` on wide landing pages |
+| `animate-enter`                      | The landing hero's entrance, once, `motion-safe` only   |
+| `font-sans`                          | System sans for text and controls                       |
 
 Headings (`h1`, `h2`), links, the focus ring, text selection and the caret are styled once in the
 base layer; screens do not restyle them.
@@ -113,7 +113,7 @@ reloads when the header was rendered for someone else, when the tab returns to v
 server reports another session, and when the page comes back from the back/forward cache.
 
 The landing page (`/`, Persuade mode) is one section that fills the first screen: what works
-today, the entry points (registration only while it is open) and a still of the real workspace as
+today, the entry points (registration only while it is open) and the EmptyWorkspace content shared with the private home as
 a new account sees it. It uses the shared layout and tokens. A signed-in visitor is sent to the
 workspace. The page column (`main`) is a flex column that fills the screen under the header, so a
 page can take the whole height; a centred child needs `w-full`.
