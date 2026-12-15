@@ -47,11 +47,11 @@ export async function readUniverseImage(actor: Owner, id: string, key: string, s
 }
 
 // New references can only originate in a fresh upload or an already referenced proposal.
-// Leave in-flight writes alone. The just-finished upload is safe to inspect even on replay.
+// Leave in-flight writes alone. Completed uploads and retired keys are safe to inspect.
 export async function sweepUniverseMedia(
   actor: Owner,
   id: string,
-  fresh?: string,
+  fresh?: string | null,
   now = Date.now(),
 ) {
   try {
