@@ -1,3 +1,4 @@
+import { EmptyWorkspace } from './empty';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireActor } from '../actor';
@@ -14,13 +15,9 @@ export default async function WorkspacePage() {
     <>
       <SessionCheck actor={actor.id} />
       <h1>Workspace</h1>
-      <section className="mt-6 border-y border-border py-8">
-        <h2>No universes yet</h2>
-        <p className="mt-2 max-w-prose text-muted">
-          A universe holds one world: its lore, stories and timeline. Yours will be listed here.
-          Creating one is not available yet.
-        </p>
-      </section>
+      <div className="mt-6">
+        <EmptyWorkspace />
+      </div>
       <p className="mt-6">
         <Link href="/account" className="link-row">
           Manage your account

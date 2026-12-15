@@ -75,6 +75,8 @@
   --text-2xl: 1.75rem;
   --text-2xl--line-height: 2.25rem;
   /* Display size: the landing page heading only. */
+  --text-display: 3.5rem;
+  --text-display--line-height: 4rem;
   --text-3xl: 2.5rem;
   --text-3xl--line-height: 2.75rem;
 

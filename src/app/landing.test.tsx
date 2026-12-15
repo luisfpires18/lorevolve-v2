@@ -8,7 +8,7 @@ const render = (signUpOpen: boolean, signInOpen: boolean) =>
 describe('landing page entry points', () => {
   it('offers registration first when it is open', () => {
     const html = render(true, true);
-    expect(html).toContain('Today you can create an account');
+    expect(html).toContain('Create your account');
     expect(html.indexOf('href="/sign-up"')).toBeGreaterThan(-1);
     expect(html.indexOf('href="/sign-up"')).toBeLessThan(html.indexOf('href="/sign-in"'));
     expect(html).not.toContain('Registration is closed');
@@ -17,7 +17,7 @@ describe('landing page entry points', () => {
   it('offers only sign-in, and does not invite registration, when it is closed', () => {
     const html = render(false, true);
     expect(html).not.toContain('/sign-up');
-    expect(html).not.toContain('you can create an account');
+    expect(html).not.toContain('Create your account');
     expect(html).toContain('href="/sign-in"');
     expect(html).toContain('Registration is closed. Existing accounts can still sign in.');
   });
@@ -25,15 +25,15 @@ describe('landing page entry points', () => {
   it('offers no dead end when sign-in is unavailable', () => {
     for (const html of [render(true, false), render(false, false)]) {
       expect(html).not.toContain('href=');
-      expect(html).not.toContain('you can create an account');
+      expect(html).not.toContain('Create your account');
       expect(html).toContain('Sign-in is not available on this site yet.');
     }
   });
 
   it('always says what a universe is and that creating one is not available', () => {
     for (const html of [render(true, true), render(false, true), render(false, false)]) {
-      expect(html).toContain('A universe holds one world: its lore, stories and timeline.');
-      expect(html).toContain('Creating one is not available yet.');
+      expect(html).toContain('A universe holds one world’s lore, stories and timeline.');
+      expect(html).toContain('Universe creation isn’t available yet.');
     }
   });
 });
