@@ -126,7 +126,7 @@ test('two accounts in one browser never see each other', async ({ page }) => {
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`workspace and open menu pass axe-core at 320 and 1440 (${theme})`, async ({ page }) => {
+  test(`workspace and open menu pass axe-core from 320 to 1440 (${theme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await signIn(page);
     // A long name must not widen the header.
@@ -139,7 +139,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByText('Name saved')).toBeVisible({ timeout: 2000 });
     }).toPass();
     await expect(menuButton(page)).toContainText('A name long enough');
-    for (const width of [320, 1440]) {
+    for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/workspace');
       await openMenu(page);
