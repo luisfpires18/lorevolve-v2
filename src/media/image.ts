@@ -1,7 +1,5 @@
 // Decides from the bytes, never from the file name or the declared type, whether an upload is a
 // whole PNG, JPEG or WebP picture of a sane size.
-// shortcut: checks the container structure, not the pixel data, so a file that passes can still
-// fail to decode. Use a decoder if avatars are ever processed on the server or shown to others.
 export interface ImageKind {
   type: 'image/png' | 'image/jpeg' | 'image/webp';
   ext: 'png' | 'jpg' | 'webp';

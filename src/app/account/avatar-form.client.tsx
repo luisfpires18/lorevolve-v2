@@ -1,48 +1,24 @@
 'use client';
 
 import Image from 'next/image';
-import { useActionState, useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   authMessage,
   AVATAR_MAX_BYTES,
   deleteAvatar,
   uploadAvatar,
-  type AuthFailure,
+  loadOriginal,
 } from '../../modules/account';
 import { Field } from '../../ui/field';
 import { Notice } from '../../ui/notice';
-import { SubmitButton } from '../../ui/submit-button.client';
+import { Button } from '../../ui/button';
+import { ImageCropDialog, openPicture } from '../../ui/image-crop.client';
 import { focusOnMount } from '../(auth)/form-state';
 
-interface State {
-  // Changes with the picture; null when there is none.
-  version: string | null;
-  // A refused upload, shown under the file field.
-  failure?: AuthFailure;
-  // A removal that did not happen.
-  removal?: AuthFailure;
-  done?: string;
-  attempt: number;
-}
-
-async function change(previous: State, data: FormData): Promise<State> {
-  const next = { version: previous.version, attempt: previous.attempt + 1 };
-  if (data.get('intent') === 'remove') {
-    const failure = await deleteAvatar();
-    return failure
-      ? { ...next, removal: failure }
-      : { ...next, version: null, done: 'Picture removed.' };
-  }
-  const file = data.get('avatar');
-  if (!(file instanceof File) || file.size === 0) {
-    return { ...next, failure: { code: 'INVALID_IMAGE', status: 400 } };
-  }
-  // Checked again on the server; this saves sending a file that will be refused.
-  if (file.size > AVATAR_MAX_BYTES) return { ...next, failure: { code: 'TOO_LARGE', status: 413 } };
-  const result = await uploadAvatar(file);
-  return 'version' in result
-    ? { ...next, version: result.version, done: 'Picture updated.' }
-    : { ...next, failure: result };
+interface Draft {
+  picture: Awaited<ReturnType<typeof openPicture>>;
+  initial: unknown;
+  source: File | string;
 }
 
 // The picture, or the first letter of the name when there is none or it cannot be loaded.
@@ -81,45 +57,117 @@ function Picture({ version, initial }: { version: string | null; initial: string
   );
 }
 
-// The account's picture with upload, replace and remove.
 export function AvatarForm({ version, initial }: { version: string | null; initial: string }) {
-  const [state, action] = useActionState(change, { version, attempt: 0 });
+  const [current, setCurrent] = useState(version);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  useEffect(
+    () => () => {
+      if (draft) URL.revokeObjectURL(draft.picture.url);
+    },
+    [draft],
+  );
+
+  async function edit(source: File | string) {
+    setError('');
+    setMessage('');
+    if (typeof source !== 'string' && source.size > AVATAR_MAX_BYTES) {
+      setError(authMessage({ code: 'TOO_LARGE', status: 413 }));
+      return;
+    }
+    setBusy('Opening picture');
+    try {
+      const file =
+        typeof source === 'string' ? await loadOriginal() : { blob: source, initial: null };
+      const picture = await openPicture(file.blob);
+      setDraft({ picture, source, initial: file.initial });
+    } catch {
+      setError(
+        typeof source === 'string'
+          ? 'Could not open your picture. Reload the page and try again.'
+          : authMessage({ code: 'INVALID_IMAGE', status: 400 }),
+      );
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function remove() {
+    setBusy('Removing picture');
+    setError('');
+    setMessage('');
+    const failure = await deleteAvatar();
+    setBusy('');
+    if (failure) setError(authMessage(failure));
+    else {
+      setCurrent(null);
+      setMessage('Picture removed.');
+    }
+  }
   return (
     <div className="mt-6 flex flex-col gap-4">
-      <Picture version={state.version} initial={initial} />
-      {state.done ? (
-        <Notice key={state.attempt} ref={focusOnMount}>
-          {state.done}
-        </Notice>
-      ) : null}
-      {state.removal ? (
-        <Notice key={state.attempt} tone="error" ref={focusOnMount}>
-          {authMessage(state.removal)}
-        </Notice>
-      ) : null}
-      <form action={action} className="flex flex-col gap-4">
-        <Field
-          name="avatar"
-          label="Picture"
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          required
-          hint="PNG, JPEG or WebP, up to 2 MB. Only you can see it."
-          error={state.failure ? authMessage(state.failure) : undefined}
-        />
-        <div>
-          <SubmitButton pending="Uploading picture">
-            {state.version ? 'Replace picture' : 'Upload picture'}
-          </SubmitButton>
-        </div>
-      </form>
-      {state.version ? (
-        <form action={action}>
-          <input type="hidden" name="intent" value="remove" />
-          <SubmitButton variant="secondary" pending="Removing picture">
+      <Picture version={current} initial={initial} />
+      <Field
+        name="avatar"
+        label={current ? 'Replace picture' : 'Add picture'}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        disabled={!!busy}
+        hint="PNG, JPEG or WebP, up to 2 MB. Only you can see it."
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void edit(file);
+        }}
+      />
+      {current ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            disabled={!!busy}
+            onClick={() => {
+              void edit(current);
+            }}
+          >
+            Re-crop picture
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={!!busy}
+            onClick={() => {
+              void remove();
+            }}
+          >
             Remove picture
-          </SubmitButton>
-        </form>
+          </Button>
+        </div>
+      ) : null}
+      {busy ? <p role="status">{busy}</p> : null}
+      {message ? <Notice ref={focusOnMount}>{message}</Notice> : null}
+      {error ? (
+        <Notice tone="error" ref={focusOnMount}>
+          {error}
+        </Notice>
+      ) : null}
+      {draft ? (
+        <ImageCropDialog
+          picture={draft.picture}
+          initial={draft.initial}
+          aspect={1}
+          onCancel={() => {
+            setDraft(null);
+          }}
+          onSave={async (crop, report) => {
+            const result = await uploadAvatar(draft.source, crop, report);
+            if (!('version' in result)) return authMessage(result);
+            setCurrent(result.version);
+            setDraft(null);
+            setMessage('Picture updated.');
+            return null;
+          }}
+        />
       ) : null}
     </div>
   );
