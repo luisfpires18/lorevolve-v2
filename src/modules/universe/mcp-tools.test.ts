@@ -1,5 +1,8 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { dispatch } from './mcp-tools';
+
+vi.mock('./review', () => ({ proposeChange: vi.fn(), changeStatus: vi.fn() }));
+vi.mock('./media', () => ({ proposeUniverseImage: vi.fn() }));
 
 const context = {
   connection: { id: 'app', universeId: 'u', ownerId: 'owner' },
@@ -16,24 +19,23 @@ const context = {
   },
 };
 
-it('negotiates protocol and advertises strict schemas without owner-only actions', () => {
+it('negotiates protocol and advertises strict schemas without owner-only actions', async () => {
   expect(
-    dispatch(context, 'initialize', {
+    await dispatch(context, 'initialize', {
       clientInfo: { name: 'Example', version: '1' },
       capabilities: {},
       protocolVersion: '2025-06-18',
     }),
   ).toMatchObject({ result: { protocolVersion: '2025-06-18' } });
-  const response = dispatch(context, 'tools/list', {});
+  const response = await dispatch(context, 'tools/list', {});
   expect(response).toMatchObject({
     result: {
-      tools: ['current_universe'].map((name) => ({
-        name,
-        inputSchema: { type: 'object', additionalProperties: false },
-      })),
+      tools: ['current_universe', 'propose_change', 'change_status', 'propose_image'].map(
+        (name) => ({ name, inputSchema: { type: 'object', additionalProperties: false } }),
+      ),
     },
   });
-  const result = dispatch(context, 'tools/call', { name: 'current_universe' });
+  const result = await dispatch(context, 'tools/call', { name: 'current_universe' });
   expect(JSON.stringify(result)).toContain('Example');
   expect(JSON.stringify(result)).not.toMatch(/owner|secret/);
 });
@@ -46,6 +48,6 @@ it.each([
   },
   { name: 'approve_change' },
   { name: 'propose_image', arguments: { kind: 'cover', url: 'https://example.com/image.png' } },
-])('rejects invalid calls to $name', (params) => {
-  expect(dispatch(context, 'tools/call', params)).toMatchObject({ error: { code: -32602 } });
+])('rejects invalid calls to $name', async (params) => {
+  expect(await dispatch(context, 'tools/call', params)).toMatchObject({ error: { code: -32602 } });
 });

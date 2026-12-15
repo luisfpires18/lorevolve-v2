@@ -224,13 +224,10 @@ private screen. The notification carries no account data.
 
 ## Universe workspace
 
+- `TextArea` in `src/ui/field.tsx` uses the Field label and error pattern for multiline descriptions.
 - `CreateUniverse` uses a labelled Field and SubmitButton. The authenticated list and landing illustration share EmptyWorkspace.
 - `WorkspaceNavigation` composes links and buttons in the selected layout. A native modal dialog contains focus on small screens. Desktop collapse does not change universe selection.
-
-### AI connections
-
-The universe sidebar opens a private consent screen. CopyField combines Field and Button for
-the server URL and one-time bearer token. Only the owner can grant or revoke access.
-V1 dev ConnectAuthorizePage and mcp-connect.spec.ts informed the consent and disconnect flow.
-Clients must support a bearer header. The URL alone grants no access. This slice exposes only
-current_universe. The token digest and immutable universe ID are checked on each call.
+- Connections displays a grant token once after explicit consent. Copy controls pair labelled read-only fields with buttons. Never include a visible token in review captures.
+- AI Changes composes Checkbox, Button and Notice with per-field differences. Individual decisions remain available during selection.
+- Settings uses AccentPicker and ImageCrop. Light and dark previews have independent colour schemes. The selected layout provides the effective accent during server rendering and removes it on exit.
+- Universe images accept PNG, JPEG or WebP up to 2 MiB and 8192 pixels per side. Covers use 16:9 and icons use 1:1. MCP accepts base64 and an optional normalized x, y, width, height rectangle.

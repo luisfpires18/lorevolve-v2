@@ -58,3 +58,22 @@ export function Field({ name, label, hint, error, ...input }: FieldProps) {
     </div>
   );
 }
+
+export function TextArea({
+  label,
+  ...props
+}: Omit<ComponentProps<'textarea'>, 'id' | 'className' | 'style'> & { label: string }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      <textarea
+        {...props}
+        id={id}
+        className="min-h-24 resize-y rounded-control border border-control-border bg-background px-3 py-2 text-base transition-control hover:border-foreground disabled:opacity-60"
+      />
+    </div>
+  );
+}

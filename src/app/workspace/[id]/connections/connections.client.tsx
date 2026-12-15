@@ -9,7 +9,7 @@ type Connection = { id: string; name: string; createdAt: number };
 type Props = {
   initial: Connection[];
   name: string;
-
+  automatic: boolean;
   path: string;
   change: (
     action: 'grant' | 'revoke',
@@ -55,7 +55,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function Connections({ initial, name, path, change }: Props) {
+export function Connections({ initial, name, automatic, path, change }: Props) {
   const [rows, setRows] = useState(initial);
   const [secret, setSecret] = useState('');
   const [error, setError] = useState('');
@@ -109,9 +109,11 @@ export function Connections({ initial, name, path, change }: Props) {
           >
             <Field name="name" label="Client name" required maxLength={64} pattern=".*\S.*" />
             <p>
-              Allow this client to read <strong>{name}</strong> and, when available, propose edits
-              under your approval settings. Only reading is available today. Access lasts until you
-              revoke it.
+              Allow this client to read <strong>{name}</strong> and propose edits and images.{' '}
+              {automatic
+                ? 'Automatic approval is on. Edits can take effect immediately.'
+                : 'You review changes before they take effect unless you enable automatic approval.'}{' '}
+              Access lasts until you revoke it.
             </p>
             <div>
               <SubmitButton pending="Connecting…">Allow access and create token</SubmitButton>

@@ -7,7 +7,9 @@ import { Button } from '../../../ui/button';
 
 const destinations = [
   ['', 'Overview'],
-  ['/connections', 'AI connections'],
+  ['/changes', 'AI Changes'],
+  ['/connections', 'MCP connections'],
+  ['/settings', 'Universe settings'],
 ] as const;
 
 function Navigation({ id, close }: { id: string; close?: () => void }) {

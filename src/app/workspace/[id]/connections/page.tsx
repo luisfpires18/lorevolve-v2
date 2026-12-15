@@ -19,7 +19,7 @@ export default async function ConnectionsPage({ params }: { params: Promise<{ id
       <Connections
         initial={await listConnections(actor, id)}
         name={universe.name}
-
+        automatic={universe.autoApprove}
         path={mcpUrl(universe.name, id)}
         change={changeConnection.bind(null, actor.id, id)}
       />

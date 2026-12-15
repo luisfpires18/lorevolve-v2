@@ -1,0 +1,109 @@
+/// <reference types="vite/client" />
+import { eq, sql } from 'drizzle-orm';
+import { beforeAll, expect, it } from 'vitest';
+import { db } from '../../platform/db';
+import { changeStatus, decideChanges, listChanges, proposeChange, setAutoApprove } from './review';
+import { eligibleForAutomaticReview } from './review-policy';
+import { universes, mcpConnections } from './schema';
+
+const migrations = import.meta.glob<string>('../../../drizzle/*.sql', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+beforeAll(async () => {
+  for (const file of Object.keys(migrations).sort()) {
+    for (const stmt of (migrations[file] ?? '').split('--> statement-breakpoint'))
+      await db.run(sql.raw(stmt));
+  }
+});
+
+async function fixture(ownerId: string = crypto.randomUUID()) {
+  const universeId = crypto.randomUUID();
+  const conn = { id: crypto.randomUUID(), ownerId, universeId };
+  await db.insert(universes).values({ id: universeId, name: 'Before', ownerId });
+  await db
+    .insert(mcpConnections)
+    .values({ ...conn, name: 'Editor', tokenHash: crypto.randomUUID(), createdAt: Date.now() });
+  const read = async () =>
+    (await db.select().from(universes).where(eq(universes.id, universeId)))[0];
+  return { actor: { id: ownerId }, conn, universeId, read };
+}
+const input = { version: 1, requestId: 'a', batchId: 'test', patch: { name: 'After' } };
+
+it('preserves pending diffs and applies once on retries, even with conflicting decisions', async () => {
+  const { actor, conn, universeId, read } = await fixture();
+  const first = await proposeChange(conn, input);
+  expect(first.status).toBe('pending');
+  expect(await read()).toMatchObject({ name: 'Before', version: 1 });
+  expect(await listChanges(actor, universeId)).toMatchObject([
+    { before: { name: 'Before' }, after: { name: 'After' }, requester: 'Editor', decidedAt: null },
+  ]);
+  await setAutoApprove(actor, universeId, true);
+  expect(await proposeChange(conn, input)).toEqual(first);
+  await decideChanges(actor, universeId, [first.id], 'approve');
+  await decideChanges(actor, universeId, [first.id], 'reject');
+  expect(await changeStatus(conn, first.id)).toEqual({ ...first, status: 'approved' });
+  expect(await read()).toMatchObject({ name: 'After', version: 2 });
+});
+
+it('preserves item results across mixed batches and denies cross-universe changes', async () => {
+  const { actor, conn, universeId } = await fixture();
+  const other = await fixture(actor.id);
+  const foreign = await proposeChange(other.conn, input);
+  const a = await proposeChange(conn, input);
+  const b = await proposeChange(conn, {
+    ...input,
+    requestId: 'b',
+    patch: { description: 'stale' },
+  });
+  const ids = [a.id, b.id, foreign.id];
+  for (const attempt of [1, 2]) {
+    const results = await decideChanges(actor, universeId, ids, 'approve');
+    expect(
+      results.map((r) => r.status),
+      String(attempt),
+    ).toEqual(['approved', 'stale', 'failed']);
+  }
+  expect(await changeStatus(other.conn, foreign.id)).toEqual(foreign);
+  await expect(changeStatus(conn, foreign.id)).rejects.toThrow();
+  await decideChanges(actor, other.universeId, [foreign.id], 'reject');
+  expect(await other.read()).toMatchObject({ version: 1 });
+  expect((await changeStatus(other.conn, foreign.id)).status).toBe('rejected');
+});
+
+it('checks current ownership and connection revocation', async () => {
+  const { actor, conn, universeId, read } = await fixture();
+  const other = await fixture();
+  const change = await proposeChange(conn, input);
+  expect(await listChanges(other.actor, universeId)).toEqual([]);
+  await expect(setAutoApprove(other.actor, universeId, true)).rejects.toThrow();
+  await db
+    .update(mcpConnections)
+    .set({ revokedAt: Date.now() })
+    .where(eq(mcpConnections.id, conn.id));
+  expect(await decideChanges(actor, universeId, [change.id], 'approve')).toMatchObject([
+    { status: 'revoked' },
+  ]);
+  await expect(changeStatus(conn, change.id)).rejects.toThrow();
+  expect(await read()).toMatchObject({ version: 1 });
+});
+
+it('isolates automatic policy and blocks callers overriding it', async () => {
+  const { actor, conn, universeId, read } = await fixture();
+  const other = await fixture(actor.id);
+  for (const kind of ['create', 'update', 'trash'])
+    expect(eligibleForAutomaticReview(kind)).toBe(true);
+  for (const kind of ['delete', 'permanentDelete', 'policy', 'unknown'])
+    expect(eligibleForAutomaticReview(kind)).toBe(false);
+  expect(() => proposeChange(conn, { ...input, kind: 'delete' })).toThrow();
+  expect(() => proposeChange(conn, { ...input, patch: { autoApprove: true } })).toThrow();
+  await setAutoApprove(actor, universeId, true);
+  const result = await proposeChange(conn, input);
+  expect(result.status).toBe('automatic');
+  expect(await proposeChange(conn, input)).toEqual(result);
+  expect(await read()).toMatchObject({ version: 2 });
+  expect((await proposeChange(other.conn, input)).status).toBe('pending');
+  expect((await listChanges(actor, universeId))[0]?.decidedAt).toBeTypeOf('number');
+  expect(await listChanges(actor, universeId)).toMatchObject([{ status: 'automatic' }]);
+});

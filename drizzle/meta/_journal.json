@@ -36,6 +36,27 @@
       "when": 1797370312927,
       "tag": "0004_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797370313693,
+      "tag": "0005_proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797370314455,
+      "tag": "0006_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797370315169,
+      "tag": "0007_appearance",
+      "breakpoints": true
     }
   ]
 }

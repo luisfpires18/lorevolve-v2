@@ -75,6 +75,6 @@ export function effectiveAccent(account: Preference | null, universe?: string) {
 }
 
 // The SSR rule outranks base tokens regardless of stylesheet load order.
-export function accentRule(value: string) {
-  return `:root:root{${accentTokens(value)}}`;
+export function accentRule(value: string, universe = false) {
+  return `:root:root${universe ? ':root' : ''}{${accentTokens(value)}}`;
 }
