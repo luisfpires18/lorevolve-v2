@@ -1,7 +1,8 @@
 'use client';
 
+import { useHydrated } from '../../ui/use-hydrated';
 import Image from 'next/image';
-import { useId, useRef, useState, useEffect, useSyncExternalStore } from 'react';
+import { useId, useRef, useState, useEffect } from 'react';
 import {
   authMessage,
   AVATAR_MAX_BYTES,
@@ -57,15 +58,8 @@ function Picture({ version, initial }: { version: string | null; initial: string
   );
 }
 
-// Avatar actions require their browser handlers. Avoid accepting clicks before hydration.
-const subscribe = () => () => undefined;
-
 export function AvatarForm({ version, initial }: { version: string | null; initial: string }) {
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   const hint = useId();
   const trigger = useRef<HTMLElement | null>(null);
   const [current, setCurrent] = useState(version);

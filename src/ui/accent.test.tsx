@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { it, expect } from 'vitest';
-import { accentTokens, contrast, PRESETS, validHex } from './accent';
+import { accentTokens, effectiveAccent, contrast, PRESETS, validHex } from './accent';
 import { AccentPicker } from './accent-picker.client';
 
 it('keeps the CSS defaults for Crimson and rejects malformed CSS', () => {
@@ -44,4 +44,14 @@ it.each([
     }
   }
   expect(tokens).toContain('--ring:var(--primary)');
+});
+
+it('uses a universe colour only when available and enabled', () => {
+  const prefs = { accent: '#aabbcc', useUniverseAccent: true };
+  expect(effectiveAccent(null)).toBe(PRESETS.Crimson);
+  expect(effectiveAccent({ ...prefs, accent: 'invalid' })).toBe(PRESETS.Crimson);
+  expect(effectiveAccent(prefs)).toBe(prefs.accent);
+  expect(effectiveAccent(prefs, 'bad')).toBe(prefs.accent);
+  expect(effectiveAccent(prefs, '#112233')).toBe('#112233');
+  expect(effectiveAccent({ ...prefs, useUniverseAccent: false }, '#112233')).toBe(prefs.accent);
 });

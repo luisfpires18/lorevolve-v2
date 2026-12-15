@@ -4,7 +4,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../platform/db';
-import { getActor, renameAccount } from './server';
+import { getActor, renameAccount, setAccent } from './server';
 import { authHandler } from './server';
 
 const ORIGIN = 'http://localhost';
@@ -297,6 +297,25 @@ describe('authorized operation', () => {
   it('derives no actor from an anonymous or forged request', async () => {
     expect(await getActor(headersFor())).toBeNull();
     expect(await getActor(headersFor('better-auth.session_token=forged.signature'))).toBeNull();
+  });
+
+  it('isolates accent preferences and rejects malformed colours and target ids', async () => {
+    const a = await signedIn();
+    const b = await signedIn();
+    const actor = await getActor(headersFor(a.cookie));
+    if (!actor) throw new Error('Missing actor');
+    const input = { accent: '#0011AB', useUniverseAccent: false };
+    await expect(setAccent(actor, { ...input, id: 'other' })).rejects.toThrow();
+    await expect(setAccent(actor, { ...input, accent: 'red' })).rejects.toThrow();
+    await setAccent(actor, input);
+    expect(await getActor(headersFor(a.cookie))).toMatchObject({
+      accent: '#0011ab',
+      useUniverseAccent: false,
+    });
+    expect(await getActor(headersFor(b.cookie))).toMatchObject({
+      accent: '#dc143c',
+      useUniverseAccent: true,
+    });
   });
 
   it('renames only the actor and returns fresh state after switching users', async () => {

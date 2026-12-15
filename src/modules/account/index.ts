@@ -19,6 +19,8 @@ export interface Actor {
   name: string;
   email: string;
   theme: Theme;
+  accent: string;
+  useUniverseAccent: boolean;
   /** Changes whenever the avatar does; null when there is none. */
   avatar: string | null;
 }

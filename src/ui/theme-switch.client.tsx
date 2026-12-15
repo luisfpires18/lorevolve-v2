@@ -1,10 +1,17 @@
 'use client';
 
-import { useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useId, useState, useSyncExternalStore } from 'react';
 import { THEME_KEY, THEMES, type Theme } from './theme';
 
 const LABELS: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 const CHANGE = 'themechange';
+// Both account controls share one queue in the browser, including across route transitions.
+let saving = Promise.resolve();
+function enqueue(save: () => Promise<void>) {
+  const result = saving.then(save);
+  saving = result.catch(() => undefined);
+  return result;
+}
 
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGE, onChange);
@@ -37,20 +44,17 @@ export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }
   const group = useId();
   const [unsaved, setUnsaved] = useState(false);
   // Saves run one after another, in the order chosen: the last choice is the one stored.
-  const saving = useRef(Promise.resolve());
   const choose = (theme: Theme) => {
     // Both handlers below fire on one click: save once.
     if (save && read() !== theme) {
-      saving.current = saving.current
-        .then(() => save(theme))
-        .then(
-          () => {
-            setUnsaved(false);
-          },
-          () => {
-            setUnsaved(true);
-          },
-        );
+      void enqueue(() => save(theme)).then(
+        () => {
+          setUnsaved(false);
+        },
+        () => {
+          setUnsaved(true);
+        },
+      );
     }
     apply(theme);
   };

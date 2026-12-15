@@ -99,10 +99,9 @@
 }
 
 @utility transition-control {
-  transition:
-    background-color 150ms,
-    border-color 150ms,
-    color 150ms;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color 150ms;
+  }
 }
 
 @layer base {

@@ -73,7 +73,13 @@ beforeAll(async () => {
 describe('migration', () => {
   it('keeps existing accounts and gives them the defaults', async () => {
     const [row] = await db.select().from(user).where(eq(user.id, LEGACY));
-    expect(row).toMatchObject({ name: 'Old', theme: 'system', avatarKey: null });
+    expect(row).toMatchObject({
+      name: 'Old',
+      theme: 'system',
+      accent: '#dc143c',
+      useUniverseAccent: true,
+      avatarKey: null,
+    });
   });
 });
 

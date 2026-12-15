@@ -17,6 +17,8 @@ export const user = sqliteTable('user', {
   theme: text('theme', { enum: ['system', 'light', 'dark'] })
     .notNull()
     .default('system'),
+  accent: text('accent').notNull().default('#dc143c'),
+  useUniverseAccent: integer('use_universe_accent', { mode: 'boolean' }).notNull().default(true),
   // R2 key of the private avatar, or null. Changed only by a conditional write (see avatar.ts).
   avatarKey: text('avatar_key'),
   ...timestamps,

@@ -60,7 +60,7 @@ every device.
 colours, so nothing below that floor is supported. Storage may be blocked: the switch then still
 applies the choice for the current page.
 
-Motion: `transition-control` (150 ms, colours only) is the one transition. The focus ring never
+Motion: `transition-control` (150 ms, border only, motion-safe) is the one transition. The focus ring never
 animates, and the 1px press on buttons is removed under reduced motion.
 
 ## Shared identity
@@ -78,6 +78,15 @@ Crimson keep the CSS defaults. `highlight` is a subtle primary tint. Selected ta
 navigation, swatches and radio controls use these tokens. Success, warning, danger, text and
 surfaces stay independent. Violet is opt-in only.
 
+### Account appearance
+
+The D1 account stores the mode, six-digit accent and universe preference independently.
+A server-rendered style in the head applies the accent before paint. Save and Reset replace
+that same rule after an authorized write. Never cache accent in browser storage. Reset restores
+Crimson. The opt-in starts enabled. `effectiveAccent` uses an available valid universe colour
+only when enabled. No universe data is loaded here. Both ThemeSwitch instances share a
+browser save queue so the last choice wins. Text and fills change together to retain contrast.
+
 ## Components
 
 Shared UI lives in `src/ui`. Each UI PR updates this table.
@@ -87,6 +96,7 @@ Shared UI lives in `src/ui`. Each UI PR updates this table.
 | `Button`          | Shared button, including pressed colour swatches                                                                                      | `primary`, `secondary` | `src/ui/button.tsx`               |
 | `ButtonLink`      | A link that looks like the button: the main way forward on a page                                                                     | `primary`, `secondary` | `src/ui/button.tsx`               |
 | `SubmitButton`    | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary` | `src/ui/submit-button.client.tsx` |
+| `Checkbox`        | Labelled boolean setting with a 44px target                                                                                           | controlled             | `src/ui/checkbox.tsx`             |
 | `AccentPicker`    | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled             | `src/ui/accent-picker.client.tsx` |
 | `Field`           | Labelled input, including a file action; hint and error under the field and announced                                                 | hint, error            | `src/ui/field.tsx`                |
 | `ThemeSwitch`     | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                   | `src/ui/theme-switch.client.tsx`  |
@@ -136,7 +146,7 @@ takes focus (`Notice` with a `ref`). A link on its own line uses the `link-row` 
 target; links inside a sentence do not.
 
 Deferred until a screen needs them (from the #3 critique): a danger
-button, full-width buttons, `success` and `warning` tokens, a textarea, a
+button, full-width buttons, a textarea, a
 show-password control, a visible required marker. A signed-in user finds the theme switch in the
 account menu and under Appearance in account settings; a signed-out visitor finds it in the header.
 

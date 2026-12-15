@@ -1,2 +1,9 @@
 export { avatarVersion, readAvatar, removeAvatar, setAvatar } from './avatar';
-export { authHandler, authSettings, getActor, renameAccount, setTheme } from './operations';
+export {
+  authHandler,
+  authSettings,
+  getActor,
+  renameAccount,
+  setAccent,
+  setTheme,
+} from './operations';

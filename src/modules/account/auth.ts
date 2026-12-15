@@ -39,6 +39,8 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       theme: { type: 'string', input: false, defaultValue: 'system' },
+      accent: { type: 'string', input: false, defaultValue: '#dc143c' },
+      useUniverseAccent: { type: 'boolean', input: false, defaultValue: true },
       avatarKey: { type: 'string', input: false, required: false },
     },
   },
