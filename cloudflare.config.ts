@@ -57,6 +57,7 @@ export default defineConfig(({ mode }) => {
         logs: { enabled: true, invocationLogs: false, headSamplingRate: 1 },
       },
       env: {
+        IMAGES: bindings.images(),
         ASSETS: bindings.assets(),
         DB: bindings.d1({ id: target.d1, jurisdiction: 'eu' }),
         FILES: bindings.r2({ name: target.r2, jurisdiction: 'eu' }),
