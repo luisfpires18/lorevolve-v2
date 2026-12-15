@@ -7,8 +7,8 @@ export function EmptyWorkspace() {
       <Image src="/brand-mark.png" width={128} height={128} unoptimized alt="" />
       <h2 className="mt-4">No universes yet</h2>
       <p className="mt-2 max-w-sm text-muted">
-        A universe holds one world’s lore, stories and timeline. Universe creation isn’t available
-        yet.
+        A universe holds one world’s lore, stories and timeline. Each universe is private to your
+        account.
       </p>
     </div>
   );

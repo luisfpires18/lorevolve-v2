@@ -61,7 +61,7 @@ test('registration asks to check email, and the link opens the account', async (
 
   await page.goto(verifyLink(email));
   await expect(page).toHaveURL(/\/workspace$/);
-  await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My Universes' })).toBeVisible();
   session = await page.context().cookies();
 
   // A used link does not sign anyone in again.
