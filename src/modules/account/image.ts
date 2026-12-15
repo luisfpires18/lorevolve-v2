@@ -5,9 +5,12 @@
 export interface ImageKind {
   type: 'image/png' | 'image/jpeg' | 'image/webp';
   ext: 'png' | 'jpg' | 'webp';
+  /** Bytes that make up the picture. Less than the file for a JPEG with data after its end. */
+  length: number;
 }
 
-const MAX_SIDE = 4096;
+// Far above any avatar; refuses headers that claim absurd sizes.
+const MAX_SIDE = 8192;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const ascii = (bytes: Uint8Array, at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
@@ -27,18 +30,36 @@ function png(bytes: Uint8Array, view: DataView): boolean {
   return false;
 }
 
-// Segments of FF, marker and length between the start and end markers. The frame header holds
-// the size and comes before the picture data.
-function jpeg(bytes: Uint8Array, view: DataView): boolean {
-  if (view.getUint16(0) !== 0xffd8 || view.getUint16(bytes.length - 2) !== 0xffd9) return false;
-  let at = 2;
-  while (at + 4 <= bytes.length && bytes[at] === 0xff) {
-    const marker = bytes[at + 1] ?? 0;
-    if (marker >= 0xc0 && marker <= 0xc2)
-      return sane(view.getUint16(at + 7), view.getUint16(at + 5));
-    at += 2 + view.getUint16(at + 2);
+// In picture data an FF is followed by 00 or a restart marker; anything else is the next marker.
+function nextMarker(bytes: Uint8Array, from: number): number {
+  for (let at = from; at + 1 < bytes.length; at++) {
+    const next = bytes[at + 1] ?? 0;
+    if (bytes[at] === 0xff && next !== 0 && next !== 0xff && (next < 0xd0 || next > 0xd7))
+      return at;
   }
-  return false;
+  return bytes.length;
+}
+
+const isFrame = (marker: number) => marker >= 0xc0 && marker <= 0xc2;
+
+// Segments of FF, marker and length from the start marker to the end marker, with picture data
+// after each scan header. The frame header holds the size. Returns where the picture ends: cameras
+// append their own data after it, which is not part of the picture and is not kept.
+function jpeg(bytes: Uint8Array, view: DataView): number {
+  if (view.getUint16(0) !== 0xffd8) return 0;
+  let framed = false;
+  let at = 2;
+  while (bytes[at] === 0xff) {
+    const marker = bytes[at + 1] ?? 0;
+    if (marker === 0xd9) return framed ? at + 2 : 0;
+    if (isFrame(marker)) {
+      if (!sane(view.getUint16(at + 7), view.getUint16(at + 5))) return 0;
+      framed = true;
+    }
+    at += 2 + view.getUint16(at + 2);
+    if (marker === 0xda) at = nextMarker(bytes, at);
+  }
+  return 0;
 }
 
 // A RIFF container whose stated size is the file's size, holding one of the three WebP forms.
@@ -66,9 +87,11 @@ function webp(bytes: Uint8Array, view: DataView): boolean {
 export function imageKind(bytes: Uint8Array): ImageKind | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   try {
-    if (png(bytes, view)) return { type: 'image/png', ext: 'png' };
-    if (jpeg(bytes, view)) return { type: 'image/jpeg', ext: 'jpg' };
-    if (webp(bytes, view)) return { type: 'image/webp', ext: 'webp' };
+    const length = bytes.length;
+    if (png(bytes, view)) return { type: 'image/png', ext: 'png', length };
+    const end = jpeg(bytes, view);
+    if (end) return { type: 'image/jpeg', ext: 'jpg', length: end };
+    if (webp(bytes, view)) return { type: 'image/webp', ext: 'webp', length };
   } catch {
     // A read past the end: the file is cut short.
   }

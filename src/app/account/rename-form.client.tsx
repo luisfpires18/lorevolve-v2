@@ -26,7 +26,7 @@ export function RenameForm({ action, name }: RenameFormProps) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <SubmitButton pending="Saving name">Save name</SubmitButton>
         <p role="status" className="text-sm text-muted">
-          {state.saved ? 'Name saved' : ''}
+          {state.saved ? 'Name saved.' : ''}
         </p>
       </div>
     </form>

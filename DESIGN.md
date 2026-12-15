@@ -85,9 +85,9 @@ takes focus (`Notice` with a `ref`). A link on its own line uses the `link-row` 
 target; links inside a sentence do not.
 
 Deferred until a screen needs them (from the #3 critique): a link styled as a button, a danger
-button, full-width buttons, `success` and `warning` tokens, textarea and password fields, a visible
-required marker. A signed-in user finds the theme switch in the account menu; a signed-out visitor finds it in
-the header.
+button, full-width buttons, `success` and `warning` tokens, a textarea, a
+show-password control, a visible required marker. A signed-in user finds the theme switch in the
+account menu and under Appearance in account settings; a signed-out visitor finds it in the header.
 
 Browser checks: `pnpm exec playwright test` runs `ui.e2e.test.ts` against the local dev server
 (axe-core in both themes at 320, 390, 768 and 1440, keyboard order, focus ring, 44px controls,

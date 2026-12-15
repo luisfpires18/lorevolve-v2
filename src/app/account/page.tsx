@@ -30,7 +30,7 @@ export default async function AccountPage() {
       <section className="mt-12">
         <h2>Appearance</h2>
         <p className="mt-2 text-muted">Saved with your account and used on every device.</p>
-        <div className="mt-4 flex">
+        <div className="mt-4 flex flex-col items-start gap-2">
           <ThemeSwitch save={saveThemeAction} />
         </div>
       </section>

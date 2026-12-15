@@ -39,6 +39,9 @@ async function discard(bucket: R2Bucket, keys: string[]) {
 /**
  * Deletes this account's unreferenced objects once they are past the grace period. Safe to run
  * at any time and any number of times; a failure changes nothing and the next run retries.
+ * shortcut: runs inside the owner's next avatar request, so an orphan waits for that request and
+ * uploads are not rate limited. Move to a scheduled sweep with a per-account limit when avatar
+ * storage or R2 operations start to matter.
  */
 export async function sweepAvatars(owner: Owner, bucket: R2Bucket = files, now = Date.now()) {
   try {
@@ -70,7 +73,9 @@ export async function setAvatar(
   // A new key every time: no object is overwritten and no key is used twice.
   const key = `${prefix(owner)}${crypto.randomUUID()}.${kind.ext}`;
   // 1. Write the replacement. The old picture stays where it is, still referenced.
-  await bucket.put(key, bytes, { httpMetadata: { contentType: kind.type } });
+  await bucket.put(key, bytes.subarray(0, kind.length), {
+    httpMetadata: { contentType: kind.type },
+  });
   // 2. Move the reference, unless another request moved it first.
   let moved: boolean;
   try {
@@ -92,11 +97,13 @@ export async function setAvatar(
   return { saved: true, key };
 }
 
-/** Removes the actor's own avatar. */
-export async function removeAvatar(owner: Owner, bucket: R2Bucket = files): Promise<void> {
+/** Removes the actor's own avatar. False when another request changed it first. */
+export async function removeAvatar(owner: Owner, bucket: R2Bucket = files): Promise<boolean> {
   const previous = await currentKey(owner);
-  if (previous && (await swap(owner, previous, null))) await discard(bucket, [previous]);
+  const removed = previous === null || (await swap(owner, previous, null));
+  if (previous && removed) await discard(bucket, [previous]);
   await sweepAvatars(owner, bucket);
+  return removed;
 }
 
 /**
@@ -109,4 +116,5 @@ export async function readAvatar(owner: Owner, bucket: R2Bucket = files) {
 }
 
 /** A short token that changes with the picture, for cache-safe URLs. Not the storage key. */
-export const avatarVersion = (key: string) => key.slice(key.lastIndexOf('/') + 1, -4).slice(-12);
+export const avatarVersion = (key: string) =>
+  key.slice(key.lastIndexOf('/') + 1, key.lastIndexOf('.')).slice(-12);

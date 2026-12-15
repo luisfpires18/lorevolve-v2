@@ -39,6 +39,8 @@ export function PasswordForm() {
         </Notice>
       ) : null}
       <Field
+        key={`current-${String(state.attempt)}`}
+        ref={field === 'current' ? focusOnMount : undefined}
         name="current"
         label="Current password"
         type="password"
@@ -47,6 +49,8 @@ export function PasswordForm() {
         error={field === 'current' ? message : undefined}
       />
       <Field
+        key={`new-${String(state.attempt)}`}
+        ref={field === 'new' ? focusOnMount : undefined}
         name="new"
         label="New password"
         type="password"

@@ -2,10 +2,10 @@
 // #7: avatar storage against local D1 and R2 in workerd. No stubs except a bucket wrapper that
 // fails on purpose.
 import { eq, sql } from 'drizzle-orm';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '../../platform/db';
 import { files } from '../../platform/files';
-import { readAvatar, removeAvatar, setAvatar, sweepAvatars } from './avatar';
+import { avatarVersion, readAvatar, removeAvatar, setAvatar, sweepAvatars } from './avatar';
 import { user } from './schema';
 
 const PNG = Uint8Array.from(
@@ -90,10 +90,19 @@ describe('avatar storage', () => {
     expect(secondKey).not.toBe(firstKey);
     expect(await stored(owner)).toEqual([secondKey]);
 
-    await removeAvatar(owner);
+    expect(await removeAvatar(owner)).toBe(true);
     expect(await keyOf(owner)).toBeNull();
     expect(await stored(owner)).toEqual([]);
     expect(await readAvatar(owner)).toBeNull();
+  });
+
+  it('stores a JPEG without what a camera appended, and versions any extension', async () => {
+    const owner = await newUser();
+    const jpeg = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0, 8, 0, 8, 1, 1, 0x11, 0, 0xff, 0xd9];
+    await setAvatar(owner, Uint8Array.from([...jpeg, 0x53, 0x45, 0x46, 0x54]));
+    expect((await readAvatar(owner))?.size).toBe(jpeg.length);
+    expect(avatarVersion('avatars/u/0123-456789abcdef.webp')).toBe('456789abcdef');
+    expect(avatarVersion((await keyOf(owner)) ?? '')).toMatch(/^[0-9a-f]{12}$/);
   });
 
   it('rejects disguised and oversized files without touching storage', async () => {
@@ -126,6 +135,50 @@ describe('avatar storage', () => {
     expect(results.find((result) => !result.saved)).toEqual({ saved: false, reason: 'conflict' });
     const key = await keyOf(owner);
     expect(results.find((result) => result.saved)).toMatchObject({ key });
+    expect(await stored(owner)).toEqual([key]);
+  });
+
+  it('keeps row and storage in step when a removal races a replacement', async () => {
+    const owner = await newUser();
+    await setAvatar(owner, PNG);
+    const [removed, replaced] = await Promise.all([removeAvatar(owner), setAvatar(owner, PNG)]);
+    expect(removed || replaced.saved).toBe(true);
+    const key = await keyOf(owner);
+    expect(await stored(owner)).toEqual(key ? [key] : []);
+  });
+
+  it('settles a database write of unknown outcome by reading the row', async () => {
+    const owner = await newUser();
+    await setAvatar(owner, PNG);
+    const old = await keyOf(owner);
+
+    // The write never landed: the old picture stays, the new object waits for the sweep.
+    const update = vi.spyOn(db, 'update').mockImplementationOnce(() => {
+      throw new Error('D1 is down');
+    });
+    await expect(setAvatar(owner, PNG)).rejects.toThrow('D1 is down');
+    expect(await keyOf(owner)).toBe(old);
+    expect(await stored(owner)).toHaveLength(2);
+    await sweepAvatars(owner);
+    expect(await stored(owner)).toHaveLength(2);
+    await sweepAvatars(owner, files, LATER);
+    expect(await stored(owner)).toEqual([old]);
+
+    // The write landed and its reply was lost: the row is the authority, so the upload is saved
+    // and only then is the old object deleted.
+    const lostReply = async () => {
+      const landed = (await stored(owner)).find((key) => key !== old);
+      await db.run(sql`update user set avatar_key = ${landed} where id = ${owner.id}`);
+      throw new Error('reply lost');
+    };
+    update.mockImplementationOnce(
+      () => ({ set: () => ({ where: () => ({ returning: lostReply }) }) }) as never,
+    );
+    const result = await setAvatar(owner, PNG);
+    update.mockRestore();
+    const key = await keyOf(owner);
+    expect(result).toEqual({ saved: true, key });
+    expect(key).not.toBe(old);
     expect(await stored(owner)).toEqual([key]);
   });
 

@@ -34,23 +34,34 @@ export async function GET(request: Request) {
       'content-type': object.httpMetadata?.contentType ?? 'application/octet-stream',
       'cache-control': 'private, no-store',
       'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'same-origin',
       // Opened directly, the response can run nothing and load nothing.
       'content-security-policy': "default-src 'none'; sandbox",
     },
   });
 }
 
+// Keeps at most `limit` bytes, whatever length the request declared, so memory use is bounded.
+// The rest of an oversized body is read and dropped: answering mid-body breaks some proxies.
+async function readUpTo(body: ReadableStream<Uint8Array> | null, limit: number) {
+  const bytes = new Uint8Array(limit);
+  const reader = body?.getReader();
+  let size = 0;
+  for (let part = await reader?.read(); part && !part.done; part = await reader?.read()) {
+    if (size + part.value.byteLength <= limit) bytes.set(part.value, size);
+    size += part.value.byteLength;
+  }
+  return size > limit ? null : bytes.subarray(0, size);
+}
+
+// The request body is the file itself.
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return answer(403, { code: 'FORBIDDEN' });
   const actor = await getActor(request.headers);
   if (!actor) return answer(401, { code: 'UNAUTHORIZED' });
-  // Refuse an oversized body before reading it. The form adds a little around the file.
-  const declared = Number(request.headers.get('content-length') ?? 0);
-  if (declared > AVATAR_MAX_BYTES + 4096) return REFUSED['too-large']();
-  const form = await request.formData().catch(() => null);
-  const file = form?.get('avatar');
-  if (!(file instanceof File)) return REFUSED.invalid();
-  const result = await setAvatar(actor, new Uint8Array(await file.arrayBuffer()));
+  const bytes = await readUpTo(request.body, AVATAR_MAX_BYTES);
+  if (!bytes) return REFUSED['too-large']();
+  const result = await setAvatar(actor, bytes);
   if (!result.saved) return REFUSED[result.reason]();
   return answer(200, { code: 'SAVED', version: avatarVersion(result.key) });
 }
@@ -59,6 +70,5 @@ export async function DELETE(request: Request) {
   if (!sameOrigin(request)) return answer(403, { code: 'FORBIDDEN' });
   const actor = await getActor(request.headers);
   if (!actor) return answer(401, { code: 'UNAUTHORIZED' });
-  await removeAvatar(actor);
-  return answer(200, { code: 'REMOVED' });
+  return (await removeAvatar(actor)) ? answer(200, { code: 'REMOVED' }) : REFUSED.conflict();
 }

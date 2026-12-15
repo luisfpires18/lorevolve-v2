@@ -135,7 +135,7 @@ test('saving the name confirms it and keeps the fresh value', async ({ page }) =
   await expect(async () => {
     await name.fill('Grace');
     await page.getByRole('button', { name: 'Save name' }).click();
-    await expect(page.getByRole('status')).toHaveText('Name saved', { timeout: 2000 });
+    await expect(page.getByRole('status')).toHaveText('Name saved.', { timeout: 2000 });
   }).toPass();
   await page.reload();
   await expect(name).toHaveValue('Grace');

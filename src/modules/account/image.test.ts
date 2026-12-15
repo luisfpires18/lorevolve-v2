@@ -51,9 +51,13 @@ function webp(width: number, height: number) {
 
 describe('imageKind', () => {
   it('accepts whole PNG, JPEG and WebP pictures', () => {
-    expect(imageKind(PNG)).toEqual({ type: 'image/png', ext: 'png' });
-    expect(imageKind(jpeg(640, 480))).toEqual({ type: 'image/jpeg', ext: 'jpg' });
-    expect(imageKind(webp(640, 480))).toEqual({ type: 'image/webp', ext: 'webp' });
+    expect(imageKind(PNG)).toEqual({ type: 'image/png', ext: 'png', length: PNG.length });
+    expect(imageKind(jpeg(640, 480))).toMatchObject({ type: 'image/jpeg', ext: 'jpg', length: 23 });
+    expect(imageKind(webp(640, 480))).toMatchObject({
+      type: 'image/webp',
+      ext: 'webp',
+      length: 30,
+    });
   });
 
   it('rejects files that only claim to be pictures', () => {
@@ -79,10 +83,23 @@ describe('imageKind', () => {
     expect(imageKind(short.slice(0, 20))).toBeNull();
   });
 
+  it('ends a JPEG at its end marker, through scans and past appended data', () => {
+    // Two scans, each a header then picture data holding a stuffed FF and a restart marker.
+    const scan = [0xff, 0xda, 0x00, 0x02, 0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56];
+    const whole = [...jpeg(640, 480).slice(0, -2), ...scan, ...scan, 0xff, 0xd9];
+    // What a phone camera appends: its own trailer, which may hold marker-like bytes.
+    const trailer = [0x53, 0x45, 0x46, 0x54, 0xff, 0xd9, 0x00];
+    expect(imageKind(Uint8Array.from(whole))?.length).toBe(whole.length);
+    expect(imageKind(Uint8Array.from([...whole, ...trailer]))?.length).toBe(whole.length);
+    // No frame header, or no end marker: not a picture.
+    expect(imageKind(Uint8Array.from([0xff, 0xd8, ...scan, 0xff, 0xd9]))).toBeNull();
+    expect(imageKind(Uint8Array.from(whole.slice(0, -2)))).toBeNull();
+  });
+
   it('rejects empty and oversized dimensions', () => {
     expect(imageKind(jpeg(0, 480))).toBeNull();
-    expect(imageKind(jpeg(4097, 480))).toBeNull();
-    expect(imageKind(webp(5000, 10))).toBeNull();
+    expect(imageKind(jpeg(8193, 480))).toBeNull();
+    expect(imageKind(webp(9000, 10))).toBeNull();
     const huge = PNG.slice();
     new DataView(huge.buffer).setUint32(16, 100_000);
     expect(imageKind(huge)).toBeNull();

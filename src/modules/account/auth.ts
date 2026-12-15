@@ -55,6 +55,8 @@ export const auth = betterAuth({
       }),
   },
   // Stored in D1 so limits hold across isolates.
+  // The name changes through renameAccount, which applies this module's rules.
+  disabledPaths: ['/update-user'],
   rateLimit: { enabled: true, storage: 'database' },
   advanced: {
     // Cloudflare sets CF-Connecting-IP and replaces any client-sent value.

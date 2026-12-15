@@ -47,11 +47,9 @@ const failureOf = async (response: Response): Promise<AuthFailure> => {
 
 /** Uploads a new avatar for the signed-in account. Resolves to its version, or to the failure. */
 export async function uploadAvatar(file: File): Promise<{ version: string } | AuthFailure> {
-  const body = new FormData();
-  body.set('avatar', file);
   const response = await fetch(AVATAR, {
     method: 'POST',
-    body,
+    body: file,
     signal: AbortSignal.timeout(60_000),
   }).catch(() => null);
   if (!response) return NETWORK;
@@ -82,7 +80,7 @@ const MESSAGES: Record<string, string> = {
   MISSING_RESPONSE: 'The security check did not finish. Wait a moment and try again.',
   VERIFICATION_FAILED: 'The security check failed. Try again.',
   INVALID_PASSWORD: 'Current password is incorrect.',
-  INVALID_IMAGE: 'That file is not a PNG, JPEG or WebP picture.',
+  INVALID_IMAGE: 'That file is not a PNG, JPEG or WebP picture this site can use.',
   TOO_LARGE: 'The picture is larger than 2 MB.',
   CONFLICT: 'The picture was changed from another tab. Reload the page and try again.',
   UNAUTHORIZED: 'Your session has ended. Sign in again.',

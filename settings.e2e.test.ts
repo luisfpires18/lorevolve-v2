@@ -92,7 +92,9 @@ test('avatar: upload, replace, refuse bad files, remove', async ({ page }) => {
 
   // A text file with a picture's name and type is refused; the picture stays.
   await upload(page, file(Buffer.from('<script>alert(1)</script>')), async () => {
-    await expect(page.getByText('That file is not a PNG, JPEG or WebP picture.')).toBeVisible({
+    await expect(
+      page.getByText('That file is not a PNG, JPEG or WebP picture this site can use.'),
+    ).toBeVisible({
       timeout: 3000,
     });
   });
@@ -119,29 +121,35 @@ test('avatar handlers refuse missing sessions, other sites and oversized bodies'
   page,
   playwright,
 }) => {
-  const multipart = { avatar: file(PNG) };
+  const data = PNG;
   const anonymous = await playwright.request.newContext({ baseURL: origin() });
   expect((await anonymous.get(AVATAR)).status()).toBe(401);
-  expect(
-    (await anonymous.post(AVATAR, { multipart, headers: { origin: origin() } })).status(),
-  ).toBe(401);
+  expect((await anonymous.post(AVATAR, { data, headers: { origin: origin() } })).status()).toBe(
+    401,
+  );
   expect((await anonymous.delete(AVATAR, { headers: { origin: origin() } })).status()).toBe(401);
   await anonymous.dispose();
 
   await signIn(page);
   const evil = { origin: 'https://evil.example' };
-  expect((await page.request.post(AVATAR, { multipart, headers: evil })).status()).toBe(403);
+  expect((await page.request.post(AVATAR, { data, headers: evil })).status()).toBe(403);
   expect((await page.request.delete(AVATAR, { headers: evil })).status()).toBe(403);
-  expect((await page.request.post(AVATAR, { multipart })).status()).toBe(403);
-  const huge = { avatar: file(Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)])) };
+  expect((await page.request.post(AVATAR, { data })).status()).toBe(403);
+  const huge = Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)]);
   const refused = await page.request.post(AVATAR, {
-    multipart: huge,
+    data: huge,
     headers: { origin: origin() },
   });
   expect(refused.status()).toBe(413);
-  const disguised = { avatar: file(Buffer.from('GIF89a not really')) };
+  // Not a picture: other content, and a picture wrapped in a form.
+  const wrapped = await page.request.post(AVATAR, {
+    multipart: { avatar: file(PNG) },
+    headers: { origin: origin() },
+  });
+  expect(wrapped.status()).toBe(400);
+  const disguised = Buffer.from('GIF89a not really');
   const invalid = await page.request.post(AVATAR, {
-    multipart: disguised,
+    data: disguised,
     headers: { origin: origin() },
   });
   expect(invalid.status()).toBe(400);
@@ -179,7 +187,7 @@ test('another account never gets the picture, and a password change ends other s
   expect(
     (
       await page.request.post(AVATAR, {
-        multipart: { avatar: file(PNG) },
+        data: PNG,
         headers: { origin: origin() },
       })
     ).status(),

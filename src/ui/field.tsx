@@ -24,7 +24,7 @@ export function Field({ name, label, hint, error, ...input }: FieldProps) {
         name={name}
         aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
         aria-invalid={error ? true : undefined}
-        className="min-h-11 rounded-control border border-control-border bg-background px-3 text-base transition-control placeholder:text-muted hover:border-foreground file:mr-3 file:h-11 file:border-0 file:bg-transparent file:pr-3 file:text-sm file:font-medium file:text-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger"
+        className="min-h-11 rounded-control border border-control-border bg-background px-3 text-base transition-control placeholder:text-muted hover:border-foreground file:mr-3 file:h-11 file:border-y-0 file:border-r file:border-l-0 file:border-solid file:border-control-border file:bg-transparent file:pr-3 file:text-sm file:font-medium file:text-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger"
       />
       {hint ? (
         <p id={hintId} className="text-sm text-muted">
