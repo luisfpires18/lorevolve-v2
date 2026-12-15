@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getActor } from '../../../modules/account/server';
+import { currentActor } from '../../actor';
 import { Notice } from '../../../ui/notice';
 import { ResendForm } from '../resend-form.client';
 
@@ -13,10 +12,10 @@ interface Props {
   searchParams: Promise<{ error?: string }>;
 }
 
-// Where a verification link lands: into the account when it worked, here when it did not.
+// Where a verification link lands: into the workspace when it worked, here when it did not.
 export default async function VerifiedPage({ searchParams }: Props) {
   const { error } = await searchParams;
-  if (!error && (await getActor(await headers()))) redirect('/account');
+  if (!error && (await currentActor())) redirect('/workspace');
   return (
     <>
       <h1>Email verification</h1>

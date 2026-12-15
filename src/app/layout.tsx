@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Menu } from '../ui/menu.client';
 import { THEME_SCRIPT } from '../ui/theme';
 import { ThemeSwitch } from '../ui/theme-switch.client';
+import { currentActor } from './actor';
 import './globals.css';
+import { SignOutButton } from './sign-out-button.client';
 
 export const metadata: Metadata = {
   title: { default: 'LorEvolve', template: '%s · LorEvolve' },
@@ -11,7 +14,10 @@ export const metadata: Metadata = {
 
 const COLUMN = 'mx-auto w-full max-w-3xl px-4 sm:px-6';
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+// The header reads the session, so every page is rendered per request and none is cached for
+// someone else.
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const actor = await currentActor();
   return (
     // The theme script sets data-theme before hydration, so the attribute differs from the server's.
     <html lang="en" suppressHydrationWarning>
@@ -25,17 +31,44 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <header className="border-b border-border">
-          <div
-            className={`${COLUMN} flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2`}
-          >
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center text-lg font-semibold text-foreground no-underline"
-            >
-              LorEvolve
-            </Link>
-            <ThemeSwitch />
+        <header className="border-b border-border" data-actor={actor?.id ?? ''}>
+          <div className={COLUMN}>
+            {/* Positioned, so the account menu's panel hangs from this row's right edge. */}
+            <div className="relative flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center text-lg font-semibold text-foreground no-underline"
+              >
+                LorEvolve
+              </Link>
+              {actor ? (
+                <Menu
+                  label={
+                    <>
+                      <span className="sr-only">Account menu,</span>
+                      <span className="max-w-24 truncate sm:max-w-40">{actor.name}</span>
+                    </>
+                  }
+                >
+                  <p className="text-sm wrap-anywhere">
+                    {actor.name}
+                    <span className="block text-muted">{actor.email}</span>
+                  </p>
+                  <nav aria-label="Account" className="flex flex-col">
+                    <Link href="/workspace" className="link-row">
+                      Workspace
+                    </Link>
+                    <Link href="/account" className="link-row">
+                      Account
+                    </Link>
+                  </nav>
+                  <ThemeSwitch />
+                  <SignOutButton />
+                </Menu>
+              ) : (
+                <ThemeSwitch />
+              )}
+            </div>
           </div>
         </header>
         <main id="main" className={`${COLUMN} py-10`}>

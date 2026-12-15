@@ -1,13 +1,11 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { postAuth } from '../../modules/account';
-import { Button } from '../../ui/button';
-import { Notice } from '../../ui/notice';
+import { postAuth } from '../modules/account';
+import { Button } from '../ui/button';
+import { Notice } from '../ui/notice';
 
 export function SignOutButton() {
-  const router = useRouter();
   const [state, setState] = useState<'idle' | 'pending' | 'failed'>('idle');
   const pending = state === 'pending';
   return (
@@ -28,9 +26,9 @@ export function SignOutButton() {
               setState('failed');
               return;
             }
-            router.replace('/');
-            // Drops every page rendered for the signed-in user.
-            router.refresh();
+            // A full load, not a client navigation: it drops every page and the header rendered
+            // for the signed-in user.
+            window.location.replace('/');
           });
         }}
       >

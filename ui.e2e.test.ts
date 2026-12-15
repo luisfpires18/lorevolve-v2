@@ -1,41 +1,11 @@
 // Browser checks for the shared UI (#3): themes, keyboard, layout and axe-core on a real M1 screen.
 // Needs the local dev server with .dev.vars copied from .dev.vars.example and local migrations applied.
-import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Cookie, type Page } from '@playwright/test';
-import { verifyLink } from './e2e.helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { openMenu, signIn } from './e2e.helpers';
 
 const WIDTHS = [320, 390, 768, 1440];
 const THEMES = ['light', 'dark'] as const;
-
-// Registers a user and verifies the email with a token signed by the local placeholder secret, so
-// the page under test is the signed-in account screen. Local email is never delivered.
-// One account per run: sign-up is rate limited. The session is kept in a file because Playwright
-// starts a new worker process after a failed test. The output folder is emptied before each run.
-const SESSION_FILE = 'test-results/session.json';
-
-async function signIn(page: Page): Promise<string> {
-  if (existsSync(SESSION_FILE)) {
-    const session = JSON.parse(readFileSync(SESSION_FILE, 'utf8')) as {
-      email: string;
-      cookies: Cookie[];
-    };
-    await page.context().addCookies(session.cookies);
-    return session.email;
-  }
-  const email = `e2e-${randomUUID()}@example.com`;
-  const origin = new URL(test.info().project.use.baseURL ?? '').origin;
-  const signUp = await page.request.post('/api/auth/sign-up/email', {
-    headers: { 'x-captcha-response': 'e2e', origin },
-    data: { name: 'Ada', email, password: randomUUID() },
-  });
-  expect(signUp.status()).toBe(200);
-  await page.request.get(verifyLink(email));
-  mkdirSync('test-results', { recursive: true });
-  writeFileSync(SESSION_FILE, JSON.stringify({ email, cookies: await page.context().cookies() }));
-  return email;
-}
 
 const background = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -55,7 +25,7 @@ for (const theme of THEMES) {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/account');
-      await expect(page.getByText(email)).toBeVisible();
+      await expect(page.locator('main').getByText(email)).toBeVisible();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -70,8 +40,9 @@ test('controls are at least 44px tall', async ({ page }) => {
   await signIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/account');
+  await openMenu(page);
   const targets = page.locator(
-    'main button, main input:not([type=hidden]), fieldset label, header a',
+    'main button, main input:not([type=hidden]), fieldset label, header a, header button',
   );
   for (const target of await targets.all()) {
     const box = await target.boundingBox();
@@ -87,10 +58,11 @@ test('keyboard reaches every control in order with a visible focus ring', async 
   await page.goto('/account');
   const skip = page.getByRole('link', { name: 'Skip to content' });
   const system = page.getByRole('radio', { name: 'System' });
+  const menu = page.getByRole('button', { name: /Account menu/ });
   const save = page.getByRole('button', { name: 'Save name' });
   const home = page.getByRole('link', { name: 'LorEvolve' });
   const name = page.getByRole('textbox', { name: 'Name' });
-  for (const stop of [skip, home, system, name, save]) {
+  for (const stop of [skip, home, menu, name, save]) {
     await page.keyboard.press('Tab');
     await expect(stop).toBeFocused();
   }
@@ -100,6 +72,7 @@ test('keyboard reaches every control in order with a visible focus ring', async 
   await page.keyboard.press('Tab');
   await expect(skip).toBeInViewport();
   // Arrow keys move through the theme options.
+  await openMenu(page);
   await system.focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Light' })).toBeChecked();

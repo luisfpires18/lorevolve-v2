@@ -45,22 +45,32 @@ animates, and the 1px press on buttons is removed under reduced motion.
 
 Shared UI lives in `src/ui`. Each UI PR updates this table.
 
-| Component      | Responsibility                                                                 | Variants               | Location                          |
-| -------------- | ------------------------------------------------------------------------------ | ---------------------- | --------------------------------- |
-| `Button`       | The one button: hover, press, focus and disabled states                        | `primary`, `secondary` | `src/ui/button.tsx`               |
-| `SubmitButton` | Submit for a `<form action>`; disabled with a pending label                    | none                   | `src/ui/submit-button.client.tsx` |
-| `Field`        | Labelled text input; hint and error under the field and announced              | hint, error            | `src/ui/field.tsx`                |
-| `ThemeSwitch`  | System, light or dark; native radio group                                      | none                   | `src/ui/theme-switch.client.tsx`  |
-| `Notice`       | A message about the whole form or page; errors are alerts, the rest status     | `info`, `error`        | `src/ui/notice.tsx`               |
-| `Turnstile`    | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token | none                   | `src/ui/turnstile.client.tsx`     |
+| Component      | Responsibility                                                                                                                   | Variants               | Location                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------- |
+| `Button`       | The one button: hover, press, focus and disabled states                                                                          | `primary`, `secondary` | `src/ui/button.tsx`               |
+| `SubmitButton` | Submit for a `<form action>`; disabled with a pending label                                                                      | none                   | `src/ui/submit-button.client.tsx` |
+| `Field`        | Labelled text input; hint and error under the field and announced                                                                | hint, error            | `src/ui/field.tsx`                |
+| `ThemeSwitch`  | System, light or dark; native radio group                                                                                        | none                   | `src/ui/theme-switch.client.tsx`  |
+| `Notice`       | A message about the whole form or page; errors are alerts, the rest status                                                       | `info`, `error`        | `src/ui/notice.tsx`               |
+| `Turnstile`    | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                   | none                   | `src/ui/turnstile.client.tsx`     |
+| `Menu`         | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor | none                   | `src/ui/menu.client.tsx`          |
 
-The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No
-Radix or shadcn/ui primitive is installed yet: these four need none. Add one when a screen needs a
-dialog, menu or similar.
+The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No Radix or shadcn/ui primitive is installed yet: none of these needs one. `Menu` is a plain
+disclosure (a button and a panel), which needs no focus management beyond Escape. Add a primitive
+when a screen needs a dialog, a listbox or a menu with roving focus. `Menu` does nothing before
+hydration; the panel's links are also reachable from the workspace page.
 
 Shared components take no `className` or `style`: their look comes from variants only, and a
 passed class cannot override it. Field ids and the theme group name are generated, so two instances
 never collide.
+
+The header is the whole shell: brand on the left, and on the right the account menu (workspace,
+account, theme, sign out) for a signed-in user. There is no side navigation until there is more
+than one place to go. Private pages call `requireActor` themselves; the layout never guards. The layout is not rendered
+again on client navigation, so each private page, the sign-in page and the home page render `SessionCheck` with the user
+the server saw, which
+reloads when the header was rendered for someone else, when the tab returns to view and the
+server reports another session, and when the page comes back from the back/forward cache.
 
 Auth screens (`src/app/(auth)`) share one narrow column from their layout and one form pattern: a
 client form action that posts to `/api/auth`, a `Notice` above the fields for form-level results, and
@@ -70,7 +80,8 @@ target; links inside a sentence do not.
 
 Deferred until a screen needs them (from the #3 critique): a link styled as a button, a danger
 button, full-width buttons, `success` and `warning` tokens, textarea and password fields, a visible
-required marker. The theme switch moves from the header into the account menu with #6.
+required marker. A signed-in user finds the theme switch in the account menu; a signed-out visitor finds it in
+the header.
 
 Browser checks: `pnpm exec playwright test` runs `ui.e2e.test.ts` against the local dev server
 (axe-core in both themes at 320, 390, 768 and 1440, keyboard order, focus ring, 44px controls,

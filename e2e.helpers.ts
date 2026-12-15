@@ -1,7 +1,8 @@
 // Shared by the *.e2e.test.ts files. Local email is never delivered, so tests sign the
 // verification token themselves with the placeholder secret from .dev.vars.example.
-import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { createHmac, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { expect, test, type Cookie, type Page } from '@playwright/test';
 
 const SECRET = /^BETTER_AUTH_SECRET=(.+)$/m.exec(readFileSync('.dev.vars.example', 'utf8'))?.[1];
 
@@ -15,4 +16,49 @@ export function verifyLink(email: string, lifetimeSeconds = 600): string {
   const body = `${b64('{"alg":"HS256"}')}.${b64(JSON.stringify(claims))}`;
   const token = `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`;
   return `/api/auth/verify-email?token=${token}&callbackURL=%2Fverified`;
+}
+
+/**
+ * Registers a new user through the API and opens their verification link, which leaves the
+ * page's browser context signed in as them. Sign-up is rate limited: a few per run at most.
+ */
+export async function register(page: Page, name = 'Ada', password = randomUUID()): Promise<string> {
+  const email = `e2e-${randomUUID()}@example.com`;
+  const origin = new URL(test.info().project.use.baseURL ?? '').origin;
+  const signUp = await page.request.post('/api/auth/sign-up/email', {
+    headers: { 'x-captcha-response': 'e2e', origin },
+    data: { name, email, password },
+  });
+  expect(signUp.status()).toBe(200);
+  await page.request.get(verifyLink(email));
+  return email;
+}
+
+// Kept in a file because Playwright starts a new worker process after a failed test. The output
+// folder is emptied before each run.
+const SESSION_FILE = 'test-results/session.json';
+
+/** Signs the page in as the one account every test file shares, registering it on first use. */
+export async function signIn(page: Page): Promise<string> {
+  if (existsSync(SESSION_FILE)) {
+    const session = JSON.parse(readFileSync(SESSION_FILE, 'utf8')) as {
+      email: string;
+      cookies: Cookie[];
+    };
+    await page.context().addCookies(session.cookies);
+    return session.email;
+  }
+  const email = await register(page);
+  mkdirSync('test-results', { recursive: true });
+  writeFileSync(SESSION_FILE, JSON.stringify({ email, cookies: await page.context().cookies() }));
+  return email;
+}
+
+/** Opens the account menu in the header. Retries cover a click before hydration. */
+export async function openMenu(page: Page) {
+  const button = page.getByRole('button', { name: /Account menu/ });
+  await expect(async () => {
+    if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 });
+  }).toPass();
 }
