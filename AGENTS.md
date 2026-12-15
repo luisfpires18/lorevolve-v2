@@ -18,7 +18,10 @@ pnpm start        # serve the build locally in workerd
 ```
 
 Individual gates: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm deps`, `pnpm knip`,
-`pnpm db:check`, `pnpm test` (`node` and `workers` Vitest projects). `pnpm check` must pass
+`pnpm db:check`, `pnpm test` (`node` and `workers` Vitest projects). `pnpm test:e2e` runs the
+Playwright browser checks against the local dev server (needs `.dev.vars` and
+`pnpm db:migrate:local`); CI runs them with the Linux visual baselines in `baselines/`.
+`pnpm check` must pass
 before a PR is opened. CI runs the same gates on Linux.
 
 Local secrets: copy `.dev.vars.example` to `.dev.vars` (Cloudflare's public Turnstile test
@@ -96,6 +99,14 @@ justifies a new component. Avoid universal components with many props. Update th
 inventory in `DESIGN.md` in the same PR. Priority order: owner decisions and accessibility, then
 `DESIGN.md`, approved components, Impeccable and Taste, then complementary skills. Follow the
 skill plan in `DESIGN.md` before any UI edit.
+
+ESLint enforces the shared UI (`tooling/gates.test.ts` proves each rejection):
+
+- Raw `<button>`, `<input>`, `<select>` and `<textarea>` only inside `src/ui`. A hidden input is
+  allowed anywhere.
+- Radix imports only inside `src/ui`.
+- No inline `style` and no arbitrary Tailwind value for a property that has tokens (colours, radii,
+  type sizes, fonts), anywhere in `src`.
 
 ## Protected files
 

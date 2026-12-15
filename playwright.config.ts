@@ -7,6 +7,8 @@ export default defineConfig({
   testDir: '.',
   testMatch: '*.e2e.test.ts',
   outputDir: 'test-results',
+  // Visual baselines are Linux only (CI); see ui.e2e.test.ts.
+  snapshotPathTemplate: 'baselines/{arg}{ext}',
   fullyParallel: false,
   workers: 1,
   reporter: 'list',

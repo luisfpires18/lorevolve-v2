@@ -17,6 +17,33 @@ const USE_SERVER = {
   selector: "Program > ExpressionStatement[directive='use server']",
   message: "File-level 'use server' is only allowed in src/app/**/actions.ts.",
 };
+// Shared UI (DESIGN.md): screens use src/ui components and token utilities only.
+const RAW_CONTROL = {
+  selector:
+    "JSXOpeningElement[name.name=/^(button|select|textarea)$/], JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value='hidden']))",
+  message:
+    'Use a shared component from src/ui instead of a raw control. A hidden input is allowed.',
+};
+const INLINE_STYLE = {
+  selector: "JSXAttribute[name.name='style']",
+  message: 'Style with token utilities from DESIGN.md, not inline styles.',
+};
+// Arbitrary values for properties that have tokens: colours, radii, type sizes and fonts.
+const ARBITRARY =
+  '/(^|[\\s:])(bg|text|border|outline|ring|fill|stroke|decoration|shadow|accent|caret|rounded|font)-\\[/';
+const OFF_TOKEN = {
+  selector: `Literal[value=${ARBITRARY}], TemplateElement[value.raw=${ARBITRARY}]`,
+  message: 'Use a token from DESIGN.md, not an arbitrary value.',
+};
+const TOKENS = [INLINE_STYLE, OFF_TOKEN];
+const CLOUDFLARE = {
+  regex: '^(cloudflare:|@cloudflare/|drizzle-orm/d1)',
+  message: 'Cloudflare bindings and raw D1 access live in src/platform only.',
+};
+const RADIX = {
+  regex: '^(@radix-ui/|radix-ui$)',
+  message: 'Radix primitives are wrapped in src/ui. Import the shared component instead.',
+};
 
 export default tseslint.config(
   {
@@ -58,8 +85,27 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/**'],
+    rules: {
+      'no-restricted-syntax': ['error', USE_CLIENT, USE_SERVER, ...TOKENS, RAW_CONTROL],
+    },
+  },
+  {
+    // The approved primitives are the one place raw controls live.
+    files: ['src/ui/**'],
+    rules: { 'no-restricted-syntax': ['error', USE_CLIENT, USE_SERVER, ...TOKENS] },
+  },
+  {
     files: ['**/*.client.tsx', '**/*.client.ts'],
     rules: { 'no-restricted-syntax': ['error', USE_SERVER] },
+  },
+  {
+    files: ['src/**/*.client.tsx'],
+    rules: { 'no-restricted-syntax': ['error', USE_SERVER, ...TOKENS, RAW_CONTROL] },
+  },
+  {
+    files: ['src/ui/**/*.client.tsx'],
+    rules: { 'no-restricted-syntax': ['error', USE_SERVER, ...TOKENS] },
   },
   {
     files: ['src/app/**/actions.ts'],
@@ -68,20 +114,16 @@ export default tseslint.config(
   {
     // Application code only: root build configs legitimately load Cloudflare tooling.
     files: ['src/**'],
-    ignores: ['src/platform/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '^(cloudflare:|@cloudflare/|drizzle-orm/d1)',
-              message: 'Cloudflare bindings and raw D1 access live in src/platform only.',
-            },
-          ],
-        },
-      ],
-    },
+    ignores: ['src/platform/**', 'src/ui/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [CLOUDFLARE, RADIX] }] },
+  },
+  {
+    files: ['src/ui/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [CLOUDFLARE] }] },
+  },
+  {
+    files: ['src/platform/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [RADIX] }] },
   },
   {
     files: ['**/*.test.ts', '**/*.test.tsx', 'tooling/**'],

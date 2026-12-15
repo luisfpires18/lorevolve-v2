@@ -18,6 +18,7 @@
     "deps": "depcruise src --config .dependency-cruiser.cjs",
     "knip": "knip",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm deps && pnpm knip && pnpm db:check && pnpm test",
     "deploy:dev": "vinext-cloudflare deploy --env dev",
     "deploy:production": "vinext-cloudflare deploy --env production",
