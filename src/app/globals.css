@@ -1,20 +1,30 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: Literata;
+  src: url('/fonts/literata-roman.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
 /* Semantic tokens (DESIGN.md "Tokens"). light-dark() follows color-scheme, so "system" needs no
    script; an explicit choice sets data-theme on <html>. */
 :root {
   color-scheme: light dark;
-  --background: light-dark(oklch(0.985 0.003 85), oklch(0.17 0.008 240));
-  --surface: light-dark(oklch(0.955 0.005 85), oklch(0.215 0.01 240));
-  --foreground: light-dark(oklch(0.22 0.01 250), oklch(0.94 0.005 85));
-  --muted: light-dark(oklch(0.45 0.012 250), oklch(0.72 0.01 240));
-  --border: light-dark(oklch(0.88 0.006 85), oklch(0.3 0.01 240));
-  --control-border: light-dark(oklch(0.56 0.01 250), oklch(0.56 0.012 240));
+  --background: light-dark(#faf7f0, #18191a);
+  --surface: light-dark(#f0ebe1, #1d1e20);
+  --foreground: light-dark(#272320, #f3eadc);
+  --muted: light-dark(#605951, #bdb7ae);
+  --border: light-dark(#d9d2c6, #393a3b);
+  --control-border: light-dark(#887e73, #737477);
   /* Crimson accent (hue 20). danger is a rust orange 25 degrees warmer and lighter, so an error
      never reads as a link or a button. */
   --primary: light-dark(oklch(0.43 0.165 20), oklch(0.64 0.21 20));
   --primary-hover: light-dark(oklch(0.36 0.14 20), oklch(0.7 0.185 20));
   --primary-foreground: light-dark(oklch(0.985 0.003 85), oklch(0.16 0.03 20));
+  --highlight: color-mix(in srgb, var(--primary) 10%, var(--background));
+  --success: light-dark(#23603d, #80d5a5);
+  --warning: light-dark(#774c04, #f4c572);
   --danger: light-dark(oklch(0.53 0.145 45), oklch(0.78 0.13 45));
   --ring: light-dark(oklch(0.52 0.2 20), oklch(0.64 0.21 20));
 }
@@ -39,6 +49,9 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-highlight: var(--highlight);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-ring: var(--ring);
 
@@ -47,6 +60,7 @@
   --radius-inner: 0.25rem;
 
   --font-*: initial;
+  --font-serif: Literata, Georgia, serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   --text-*: initial;
@@ -106,6 +120,11 @@
   }
 
   /* One heading scale for every screen. */
+  h1,
+  h2 {
+    font-family: var(--font-serif);
+  }
+
   h1 {
     font-size: var(--text-2xl);
     line-height: var(--text-2xl--line-height);
@@ -127,6 +146,12 @@
     color: var(--primary);
     text-decoration: underline;
     text-underline-offset: 0.2em;
+  }
+
+  :where(nav a[aria-current='page'], [role='tab'][aria-selected='true']) {
+    color: var(--primary);
+    border-block-end: 2px solid currentColor;
+    background: var(--highlight);
   }
 
   a:hover {
