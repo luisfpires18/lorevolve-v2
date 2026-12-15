@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ComponentProps } from 'react';
 
 const BASE =
@@ -20,4 +21,13 @@ interface ButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'styl
 
 export function Button({ variant = 'primary', type = 'button', ...props }: ButtonProps) {
   return <button {...props} type={type} className={`${BASE} ${VARIANTS[variant]}`} />;
+}
+
+interface ButtonLinkProps extends Omit<ComponentProps<typeof Link>, 'className' | 'style'> {
+  variant?: ButtonVariant;
+}
+
+// A link that leads somewhere and looks like the button, for the main way forward on a page.
+export function ButtonLink({ variant = 'primary', ...props }: ButtonLinkProps) {
+  return <Link {...props} className={`${BASE} ${VARIANTS[variant]} no-underline`} />;
 }

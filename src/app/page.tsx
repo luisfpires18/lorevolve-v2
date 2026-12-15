@@ -1,23 +1,27 @@
-import Link from 'next/link';
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { authSettings } from '../modules/account/server';
 import { currentActor } from './actor';
+import { Landing } from './landing';
 import { SessionCheck } from './session-check.client';
 
-// Placeholder until the public landing page (#5). A signed-in visitor goes to their workspace.
+const DESCRIPTION =
+  'LorEvolve is a workspace for building fictional worlds. It is at an early stage: accounts and a private workspace work today.';
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = {
+  description: DESCRIPTION,
+  openGraph: { title: 'LorEvolve', description: DESCRIPTION, type: 'website' },
+};
+
+// The public landing page. A signed-in visitor goes to their workspace.
 export default async function HomePage() {
   if (await currentActor()) redirect('/workspace');
+  const { signUpOpen, turnstileSiteKey } = authSettings();
   return (
     <>
       <SessionCheck actor="" />
-      <h1>LorEvolve</h1>
-      <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-        <Link href="/sign-in" className="link-row">
-          Sign in
-        </Link>
-        <Link href="/sign-up" className="link-row">
-          Create an account
-        </Link>
-      </p>
+      <Landing signUpOpen={Boolean(signUpOpen && turnstileSiteKey)} />
     </>
   );
 }
