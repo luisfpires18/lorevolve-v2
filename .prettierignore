@@ -1,7 +1,0 @@
-pnpm-lock.yaml
-.next/
-coverage/
-drizzle/
-.cloudflare/
-dist/
-.vinext/

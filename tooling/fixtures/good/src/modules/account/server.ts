@@ -1,1 +1,0 @@
-export { renameAccount } from './operations';
