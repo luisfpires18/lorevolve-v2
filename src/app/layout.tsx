@@ -41,7 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 href="/"
                 className="inline-flex min-h-11 items-center gap-2 font-serif text-lg font-semibold tracking-wide sm:text-xl text-foreground no-underline"
               >
-                <Image src="/brand-mark.png" unoptimized width={36} height={36} alt="" priority />
+                <Image src="/brand-mark.png" unoptimized width={36} height={36} alt="" preload />
                 LorEvolve
               </Link>
               {actor ? (

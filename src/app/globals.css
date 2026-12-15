@@ -11,8 +11,8 @@
    script; an explicit choice sets data-theme on <html>. */
 :root {
   color-scheme: light dark;
-  --background: light-dark(#faf7f0, #18191a);
-  --surface: light-dark(#f0ebe1, #1d1e20);
+  --background: light-dark(#faf7f0, #141516);
+  --surface: light-dark(#f0ebe1, #191a1c);
   --foreground: light-dark(#272320, #f3eadc);
   --muted: light-dark(#605951, #bdb7ae);
   --border: light-dark(#d9d2c6, #393a3b);
@@ -149,8 +149,8 @@
   }
 
   :where(nav a[aria-current='page'], [role='tab'][aria-selected='true']) {
-    color: var(--primary);
-    border-block-end: 2px solid currentColor;
+    color: var(--foreground);
+    border-block-end: 2px solid var(--primary);
     background: var(--highlight);
   }
 
