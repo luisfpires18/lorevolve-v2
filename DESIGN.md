@@ -163,8 +163,13 @@ Apply:
 Landing page only (#5): hero and one-section-per-screen layout, dealt moments and hero entrance,
 photography and captions, shader scenes, contact and address rules.
 
-Gaps:
+Environment checks:
 
-- **Codex** has neither Impeccable nor Taste: a prerequisite for #3 (see `AGENTS.md`).
+- Codex verification on Windows, 2026-12-15. Copied the installed Claude skill directories
+  from the matching plugin versions into `~/.agents/skills`. Claude settings are unchanged.
+  `Select-String 'version:|tasteskill 2.5.1' ~/.agents/skills/*/SKILL.md` confirmed Impeccable
+  4.13.8 and design-taste-frontend 2.5.1. Read both SKILL.md files.
+  `& ~/.agents/skills/impeccable/scripts/impeccable.cmd context` resolved PRODUCT.md and
+  DESIGN.md from the repository. Repeat these checks in each new environment.
 - No dedicated shadcn/ui or axe-core skill is installed. Library docs and axe-core in Playwright
   cover them; research again only if #3 hits a real gap.

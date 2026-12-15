@@ -4,13 +4,22 @@ Closes #
 
 - Outcome (smallest that meets the acceptance criteria):
 - Non-goals:
-- Existing functionality inspected and reused:
+- V1 dev reference or reason this is new:
+- V2 components and operations inspected and reused:
 - Obsolete code removed:
+
+## Acceptance tests and evidence
+
+- Success and failure cases, local vs deployed results:
+
+## MCP
+
+- Applicable operations and authorization, or reason for N/A:
 
 ## Gates
 
 - [ ] `pnpm check` passes locally
-- [ ] No protected files changed (see `AGENTS.md`), or owner approval is recorded below
+- [ ] No protected files changed (see `AGENTS.md`), or governance approval is recorded below
 - [ ] Every new suppression or exception is narrow and explained
 
 ## UI review (UI changes only)
