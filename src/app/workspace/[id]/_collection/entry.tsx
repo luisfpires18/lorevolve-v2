@@ -6,13 +6,13 @@ import {
   type Definition,
   type Change,
 } from '../../../../modules/lore';
-import { Button, buttonClasses } from '../../../../ui/button';
+import { EditActions } from './tabs';
 import { Field } from '../../../../ui/field';
 import { Notice } from '../../../../ui/notice';
 import { RichTextEditor } from '../../../../ui/rich-text.client';
 import { preview, useCollection } from './context';
 import { Definitions } from './definitions';
-import { fieldSources, TypePicker, ValueInput, withValue } from './fields';
+import { inheritedFields, fieldSources, TypePicker, ValueInput, withValue } from './fields';
 import { EntryPictureEditor } from './images.client';
 
 const link = (id: string) => '#entry/' + id;
@@ -93,12 +93,6 @@ function hasEdits(change: Draft, initial: Draft) {
   );
 }
 
-function inheritedFields(state: Parameters<typeof effectiveFields>[0], typeId: string) {
-  return state.types.some((t) => t.id === typeId && !t.trashed)
-    ? effectiveFields(state, typeId)
-    : [];
-}
-
 // No draft content leaves the tab. Guard links and browser reload while editing.
 function useDraftWarning(dirty: boolean, single: string) {
   useEffect(() => {
@@ -136,38 +130,6 @@ function useDraftWarning(dirty: boolean, single: string) {
   }, [dirty, single]);
 }
 
-function EditActions({
-  id,
-  creating,
-  dirty,
-  disabled,
-}: {
-  id: string;
-  creating: boolean;
-  dirty: boolean;
-  disabled: boolean;
-}) {
-  const { labels } = useCollection();
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1>
-        {creating ? 'New' : 'Edit'} {labels.single}
-      </h1>
-      {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
-      <div className="ml-auto flex items-center gap-4">
-        <a
-          href={creating ? '#catalogue' : link(id)}
-          className={buttonClasses('quiet') + ' no-underline'}
-        >
-          Cancel
-        </a>
-        <Button type="submit" disabled={disabled}>
-          Save {labels.single}
-        </Button>
-      </div>
-    </div>
-  );
-}
 function PictureSection({ entry }: { entry?: Entry }) {
   const { labels, universeId, version, onSaved } = useCollection();
   return (
@@ -237,7 +199,8 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
       className="grid min-w-0 gap-5"
     >
       <EditActions
-        id={id}
+        subject={labels.single}
+        cancel={entry ? link(id) : '#catalogue'}
         creating={!entry}
         dirty={dirty}
         disabled={busy || !!warning || !typeId || profile.invalid}

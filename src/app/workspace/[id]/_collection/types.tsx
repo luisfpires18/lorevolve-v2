@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { descendants, effectiveFields, type LoreType, type Change } from '../../../../modules/lore';
+import { descendants, type LoreType, type Change } from '../../../../modules/lore';
 import { Field } from '../../../../ui/field';
 import {
   CollectionTools,
@@ -10,12 +10,11 @@ import {
 } from '../../../../ui/collection';
 import { usePreference } from '../../../../ui/use-preference';
 import { TypeBranch, typeTree } from './type-tree';
-import { CatalogueTitle } from './tabs';
-import { Button, buttonClasses } from '../../../../ui/button';
+import { CatalogueTitle, EditActions } from './tabs';
 import { Notice } from '../../../../ui/notice';
 import { useCollection, preview } from './context';
 import { Definitions } from './definitions';
-import { fieldSources, Facts, TypePicker } from './fields';
+import { inheritedFields, fieldSources, Facts, TypePicker } from './fields';
 
 import { Removal } from './removal';
 
@@ -98,8 +97,13 @@ function TypeImpact({ type }: { type?: LoreType }) {
   ).length;
   return (
     <p className="text-sm text-muted">
-      Changes apply to {children} {children === 1 ? 'subtype' : 'subtypes'} and {count} active{' '}
-      {count === 1 ? labels.single : labels.plural}.
+      Changes apply to{' '}
+      {children > 0 && (
+        <>
+          {children} {children === 1 ? 'subtype' : 'subtypes'} and{' '}
+        </>
+      )}
+      {count} active {count === 1 ? labels.single : labels.plural}.
     </p>
   );
 }
@@ -128,62 +132,64 @@ export function EditType({ type, parent }: { type?: LoreType; parent?: string })
     parentId: parentId || null,
     fields,
   };
-  const inherited = state.types.some((t) => t.id === parentId && !t.trashed)
-    ? effectiveFields(state, parentId)
-    : [];
+  const inherited = inheritedFields(state, parentId);
   const warning =
     name.trim() && fields.every((f) => f.name.trim()) ? preview(collection, [change]).error : '';
   return (
     <>
-      <h1>{type ? 'Edit type' : 'New type'}</h1>
-      <TypeImpact type={type} />
       <form
         onSubmit={(event) => {
           event.preventDefault();
           save([change], 'types');
         }}
-        className="grid min-w-0 max-w-3xl gap-6"
+        className="grid min-w-0 gap-5"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Type name"
-            name="name"
-            required
-            maxLength={160}
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-          />
-          <TypePicker
-            label="Parent type"
-            empty="No parent"
-            exclude={id}
-            value={parentId}
-            onChange={setParent}
-          />
-        </div>
-        {inherited.length > 0 && (
-          <div className="grid min-w-0 gap-3">
-            <h2>Inherited fields</h2>
-            <Facts fields={inherited} sources={fieldSources(state.types)} />
-          </div>
-        )}
-        <div className="grid gap-3">
-          <h2>Fields on this type</h2>
+        <EditActions
+          subject="type"
+          cancel="#types"
+          creating={!type}
+          dirty={name !== initial.name || parentId !== initial.parent || fields !== initial.fields}
+          disabled={busy || !!warning}
+        />
+        {warning && <Notice tone="error">{warning}</Notice>}
+        <div className="grid min-w-0 items-start gap-6 @min-[60rem]:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)] @min-[60rem]:gap-10">
+          <section className="grid min-w-0 gap-4">
+            <h2 className="flex min-h-11 items-center text-lg">Type details</h2>
+            <div className="grid gap-4 @lg:grid-cols-2 @min-[60rem]:grid-cols-1">
+              <Field
+                label="Type name"
+                name="name"
+                required
+                maxLength={160}
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                }}
+              />
+              <TypePicker
+                label="Parent type"
+                empty="No parent"
+                exclude={id}
+                value={parentId}
+                onChange={setParent}
+              />
+            </div>
+            <TypeImpact type={type} />
+            {inherited.length > 0 && (
+              <div className="grid min-w-0 gap-3">
+                <h2 className="text-lg">Inherited fields</h2>
+                <Facts fields={inherited} sources={fieldSources(state.types)} />
+              </div>
+            )}
+          </section>
           <Definitions fields={fields} onChange={setFields} />
         </div>
-        {warning && <Notice tone="error">{warning}</Notice>}
-        <div className="flex flex-wrap gap-4 border-t border-border pt-4">
-          <Button type="submit" disabled={busy || !!warning}>
-            Save type
-          </Button>
-          <a href="#types" className={buttonClasses('quiet') + ' no-underline'}>
-            Cancel
-          </a>
-        </div>
       </form>
-      {type && <Removal items={[type]} destination="types" />}
+      {type && (
+        <div className="border-t border-border pt-4">
+          <Removal items={[type]} destination="types" />
+        </div>
+      )}
     </>
   );
 }

@@ -19,7 +19,7 @@ async function check(page: Page, name: string) {
       fullPage: !name.includes('preview'),
     });
 }
-async function create(page: Page) {
+async function startType(page: Page) {
   await register(page, 'Mira');
   await page.goto('/workspace');
   await page.getByLabel('Universe name').fill('The Estuary');
@@ -27,6 +27,9 @@ async function create(page: Page) {
   await link(page, 'Characters').click();
   await link(page, 'New type').click();
   await page.getByLabel('Type name').fill('Archivist');
+}
+async function create(page: Page) {
+  await startType(page);
   await button(page, 'Save type').click();
   await expect(link(page, 'New type')).toBeVisible();
   await link(page, 'Back to characters').click();
@@ -150,3 +153,42 @@ async function expectCenteredPreview(page: Page) {
     }),
   ).toBe(true);
 }
+
+test('type fields stay aligned across kinds and stack on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1240 });
+  await startType(page);
+  const names = page.getByLabel('Field name');
+  const kinds = page.getByLabel('Field kind');
+  for (const name of ['Guild', 'Rank', 'District']) {
+    await button(page, 'Add field').click();
+    await expect(names.last()).toBeFocused();
+    await names.last().fill(name);
+  }
+  await kinds.nth(1).selectOption('choice');
+  await page.getByLabel('Choices, one per line').fill('Junior\nSenior');
+  await button(page, 'Save type').click();
+  await link(page, 'Archivist 3 fields').click();
+  await expect(names).toHaveCount(3);
+  await check(page, 'type-2560');
+  const type = await page.getByLabel('Type name').boundingBox();
+  const first = await names.first().boundingBox();
+  expect(first?.y).toBe(type?.y);
+  expect((await button(page, 'Remove field Guild').boundingBox())?.x).toBeGreaterThan(2200);
+  for (const controls of [
+    names,
+    kinds,
+    page.getByRole('checkbox', { name: 'Required' }),
+    page.getByRole('button', { name: /^Remove field / }),
+  ]) {
+    const positions = await controls.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().x),
+    );
+    expect(positions).toHaveLength(3);
+    expect(new Set(positions).size).toBe(1);
+  }
+  await page.setViewportSize({ width: 320, height: 820 });
+  await check(page, 'type-320');
+  await expect(page.getByLabel('Choices, one per line')).toHaveValue('Junior\nSenior');
+  await link(page, 'Cancel').click();
+  await expect(link(page, 'Archivist 3 fields')).toBeVisible();
+});

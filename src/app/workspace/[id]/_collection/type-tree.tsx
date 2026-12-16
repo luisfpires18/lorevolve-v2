@@ -15,9 +15,11 @@ interface Branch {
 
 function FieldCount({ type, inherited }: { type: LoreType; inherited: number }) {
   return (
-    <span className="font-sans text-sm font-normal text-muted">
-      {type.fields.length} {type.fields.length === 1 ? 'field' : 'fields'} here
-      {inherited > 0 && <> · {inherited} inherited</>}
+    <span className="ml-auto flex flex-col items-end gap-x-4 text-sm text-muted tabular-nums @sm:flex-row-reverse">
+      <span>
+        {type.fields.length} {type.fields.length === 1 ? 'field' : 'fields'}
+      </span>
+      {inherited > 0 && <span>{inherited} inherited</span>}
     </span>
   );
 }
@@ -67,11 +69,13 @@ export function TypeBranch(props: Branch) {
             toggle={toggle}
           />
           <a
-            className="link-row min-w-0 flex-1 flex-wrap gap-x-4 font-serif font-semibold wrap-anywhere text-foreground no-underline hover:underline"
+            className="link-row group @container min-w-0 flex-1 wrap-anywhere text-foreground no-underline"
             href={'#type/' + type.id}
           >
-            {type.name}
-            <FieldCount type={type} inherited={props.inherited} />
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 @sm:items-baseline">
+              <span className="font-serif font-semibold group-hover:underline">{type.name}</span>
+              <FieldCount type={type} inherited={props.inherited} />
+            </span>
           </a>
           <a
             href={'#new-type/' + type.id}
