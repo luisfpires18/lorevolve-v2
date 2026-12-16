@@ -8,7 +8,7 @@ Create folders only when a slice needs them.
 | Path                           | Holds                                                                    |
 | ------------------------------ | ------------------------------------------------------------------------ |
 | `src/app`                      | Routes, layouts, Server Actions, Route Handlers. Thin: call operations.  |
-| `src/modules/<name>`           | Business modules. Admitted: `account`, `universe`.                       |
+| `src/modules/<name>`           | Business modules. Admitted: `account`, `universe`, `lore`.               |
 | `src/modules/<name>/index.ts`  | Client-safe public contract.                                             |
 | `src/modules/<name>/server.ts` | Server-only public contract (operations).                                |
 | `src/ui`                       | Shared UI. Never imports business modules.                               |
@@ -70,6 +70,21 @@ Both transports call the same public universe operations. Scope every read and w
 and universe ID, including private media. Recheck authorization and expected version when
 applying changes. Only the signed-in workspace lists or creates universes, manages grants,
 changes approval policy or decides proposals. MCP cannot approve its own changes.
+
+## Lore ownership (#49)
+
+Lore owns type hierarchies, definitions, entries, references, recovery and private entry
+images. Keep effective field resolution, validation and filtering pure in its client-safe
+contract. Stable field IDs carry values across display changes. Character, Location and
+Faction records remain independent. Future consumers use public operations and own their
+schemas. No shared entity table or generic repository.
+
+Universe operations authorize the actor and selected universe before invoking Lore operations.
+Use the same validated mutation and expected revision for workspace writes and MCP proposals.
+Universe owns grants, policy and the decision ledger. Apply accepted changes atomically with
+the decision guard, never apply rejected or pending proposals. Permanent deletion and restore
+require human review. Keep persistence in operations, including grant lookup outside MCP
+transport and tool adapters.
 
 ## Platform
 
