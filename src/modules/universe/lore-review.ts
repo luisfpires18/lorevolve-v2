@@ -2,7 +2,7 @@ import { and, eq, exists, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import { type Change, type Entry, type Lore, backlinks } from '../lore';
 import { cleanupLoreImages, stageLoreImage, verifyLoreImage } from '../lore/server';
-import { loreImageReferences, prepareLore, previewLore, snapshot } from './lore';
+import { type Domain, loreImageReferences, prepareLore, previewLore, snapshot } from './lore';
 import {
   type Connection,
   type Proposal,
@@ -10,21 +10,23 @@ import {
   summary,
   live,
   verdict,
+  recordDomain,
   scoped,
 } from './review-guards';
 import { mcpConnections as c, proposals as p } from './schema';
 
-type Input = { requestId: string; batchId?: string; version: number };
+type Input = { domain?: Domain; requestId: string; batchId?: string; version: number };
 type Picture = Input & { id: string; base64?: string; crop?: unknown; remove?: boolean };
 const actor = (conn: Connection) => ({ id: conn.ownerId });
-const current = (conn: Connection) => snapshot(actor(conn), conn.universeId);
+const current = (conn: Connection, domain?: Domain) =>
+  snapshot(actor(conn), conn.universeId, domain);
 const byRequest = (conn: Connection, input: Input) =>
   lookup(conn, eq(p.requestId, input.requestId));
 
-function category(change: Change) {
+function category(change: Change, domain: Domain = 'lore') {
   if (change.op === 'entry' || change.op === 'type')
-    return change.create ? 'lore.create' : 'lore.update';
-  return 'lore.' + change.op;
+    return domain + (change.create ? '.create' : '.update');
+  return domain + '.' + change.op;
 }
 
 function mentionLabels(state: Lore, change: Change, prior?: Entry) {
@@ -49,9 +51,9 @@ function fieldLabels(state: Lore, change: Change, prior?: Entry) {
     .filter((field) => fields.has(field.id));
 }
 
-function labelsFor(state: Lore, change: Change) {
+function labelsFor(state: Lore, change: Change, targets: Entry[]) {
   const prior = state.entries.find((r) => r.id === change.id);
-  const names = mentionLabels(state, change, prior);
+  const names = mentionLabels({ ...state, entries: targets }, change, prior);
   const oldType = state.types.find((r) => r.id === change.id);
   const ids = new Set([prior?.typeId, oldType?.parentId]);
   if ('typeId' in change) ids.add(change.typeId);
@@ -77,7 +79,14 @@ function previous(state: Lore, id: string) {
   return { ...item, affected: affected.map((r) => r.name) };
 }
 
-function mutations(conn: Connection, decisionId: string, version: number, state: Lore, id: string) {
+function mutations(
+  conn: Connection,
+  decisionId: string,
+  version: number,
+  state: Lore,
+  id: string,
+  domain: Domain,
+) {
   const accepted = exists(
     db
       .select({ id: p.id })
@@ -90,15 +99,15 @@ function mutations(conn: Connection, decisionId: string, version: number, state:
         ),
       ),
   );
-  return prepareLore(actor(conn), conn.universeId, version, state, [id], accepted);
+  return prepareLore(actor(conn), conn.universeId, version, state, [id], domain, accepted);
 }
 
 async function submit(conn: Connection, input: Input, change: Change, fingerprint?: string) {
   const grant = await db.select({ name: c.name }).from(c).where(live(conn)).get();
   if (!grant) throw new Error('Access revoked.');
-  const base = await current(conn);
+  const base = await current(conn, input.domain);
   const { version, requestId } = input;
-  const kind = category(change);
+  const kind = category(change, input.domain);
   const decisionId = crypto.randomUUID();
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -120,7 +129,7 @@ async function submit(conn: Connection, input: Input, change: Change, fingerprin
       createdAt: now,
       before: JSON.stringify({
         ...previous(base.state, change.id),
-        labels: labelsFor(base.state, change),
+        labels: labelsFor(base.state, change, base.targets),
         fingerprint,
       }),
       after: JSON.stringify(change),
@@ -131,7 +140,10 @@ async function submit(conn: Connection, input: Input, change: Change, fingerprin
   if (version !== base.version) await insert;
   else {
     const state = previewLore(base, change);
-    await db.batch([insert, ...mutations(conn, decisionId, version, state, change.id)]);
+    await db.batch([
+      insert,
+      ...mutations(conn, decisionId, version, state, change.id, base.domain),
+    ]);
   }
   const saved = await byRequest(conn, input);
   if (!saved) throw new Error('Change unavailable.');
@@ -141,12 +153,16 @@ async function submit(conn: Connection, input: Input, change: Change, fingerprin
 export async function proposeLore(conn: Connection, input: Input & { change: Change }) {
   const row = (await byRequest(conn, input)) ?? (await submit(conn, input, input.change));
   if (
-    row.kind.startsWith('lore.') &&
+    row.kind === category(input.change, input.domain) &&
     row.after === JSON.stringify({ id: input.change.id }) &&
     row.version === input.version
   )
     return summary(row);
-  if (row.after !== JSON.stringify(input.change) || row.version !== input.version)
+  if (
+    row.kind !== category(input.change, input.domain) ||
+    row.after !== JSON.stringify(input.change) ||
+    row.version !== input.version
+  )
     throw new Error('Request already used.');
   return summary(row);
 }
@@ -160,7 +176,7 @@ export async function proposePicture(conn: Connection, input: Picture) {
   const prior = await byRequest(conn, input);
   if (prior) {
     if (
-      prior.kind !== 'lore.image' ||
+      prior.kind !== (input.domain ?? 'lore') + '.image' ||
       (JSON.parse(prior.before) as { fingerprint?: string }).fingerprint !== fingerprint ||
       prior.version !== input.version ||
       (JSON.parse(prior.after) as Change).id !== input.id
@@ -168,7 +184,7 @@ export async function proposePicture(conn: Connection, input: Picture) {
       throw new Error('Request already used.');
     return summary(prior);
   }
-  const { state, version } = await current(conn);
+  const { state, version } = await current(conn, input.domain);
   const item = state.entries.find((e) => e.id === input.id && !e.trashed);
   if (!item || version !== input.version) throw new Error('Entry unavailable.');
   const id = conn.universeId;
@@ -186,7 +202,7 @@ export async function decideLore(row: Proposal, decisionId: string) {
   const { version, kind, universeId, actorId: ownerId } = row;
   const conn = { id: row.connectionId, universeId, ownerId };
   const change = JSON.parse(row.after) as Change;
-  const base = await current(conn);
+  const base = await current(conn, recordDomain(kind));
   const update = db
     .update(p)
     .set({ decisionId, decidedAt: Date.now(), status: verdict(conn, version, false, kind) })
@@ -198,12 +214,12 @@ export async function decideLore(row: Proposal, decisionId: string) {
   if (change.op === 'image' && change.image && !(await verifyLoreImage(universeId, change.image)))
     throw new Error('Missing image.');
   const state = previewLore(base, change);
-  await db.batch([update, ...mutations(conn, decisionId, version, state, change.id)]);
+  await db.batch([update, ...mutations(conn, decisionId, version, state, change.id, base.domain)]);
   if (change.op === 'erase') await cleanProposal({ ...row, status: 'approved' });
 }
 
 export async function cleanProposal(row: Proposal) {
-  if (!['lore.image', 'lore.erase'].includes(row.kind) || row.status === 'pending') return;
+  if (!/[.](image|erase)$/.test(row.kind) || row.status === 'pending') return;
   const keys = [row.before, row.after]
     .map((raw) => (JSON.parse(raw) as { image?: string }).image)
     .filter((k): k is string => !!k);

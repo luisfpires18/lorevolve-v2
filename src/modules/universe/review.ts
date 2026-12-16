@@ -11,6 +11,7 @@ import {
   summary,
   lookup,
   verdict,
+  recordDomain,
 } from './review-guards';
 import { decideLore, cleanProposal } from './lore-review';
 import { MetadataPatch } from './metadata';
@@ -135,7 +136,7 @@ async function savedResult(conn: Connection, requestId: string, patch: Request['
 }
 
 async function cleanup(row: Proposal) {
-  if (row.kind.startsWith('lore.')) return cleanProposal(row);
+  if (recordDomain(row.kind)) return cleanProposal(row);
   if (row.status !== 'pending' && MediaPatch.safeParse(JSON.parse(row.after)).success) {
     await sweepUniverseMedia({ id: row.actorId }, row.universeId);
   }
@@ -156,7 +157,7 @@ async function decide(actor: Actor, universeId: string, id: string, approve: boo
     .update(p)
     .set({ status, decisionId, decidedAt: Date.now() })
     .where(and(filter, eq(p.status, 'pending')));
-  if (row.kind.startsWith('lore.') && approve) await decideLore(row, decisionId);
+  if (recordDomain(row.kind) && approve) await decideLore(row, decisionId);
   else if (approve) {
     const patch = z.union([MetadataPatch, MediaPatch]).parse(JSON.parse(row.after));
     await verifyImage(universeId, patch);

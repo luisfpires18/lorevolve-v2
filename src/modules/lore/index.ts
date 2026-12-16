@@ -1,5 +1,7 @@
 export {
   changeSchema,
+  entryChangeSchema,
+  collectionChanges,
   type Change,
   type Definition,
   type Entry,
@@ -17,4 +19,5 @@ export {
   type Query,
   backlinks,
 } from './search';
-export { apply } from './apply';
+export { folded } from './fields';
+export { apply, applyWithTargets } from './apply';

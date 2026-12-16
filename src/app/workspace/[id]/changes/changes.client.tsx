@@ -76,7 +76,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
     });
   }
   function submit(items: string[], decision: Decision) {
-    const erased = pending.filter((c) => items.includes(c.id) && c.kind === 'lore.erase');
+    const erased = pending.filter((c) => items.includes(c.id) && c.kind.endsWith('.erase'));
     if (
       decision === 'approve' &&
       erased.length &&

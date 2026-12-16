@@ -64,6 +64,13 @@
       "when": 1797415240605,
       "tag": "0008_wakeful_blockbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797440610877,
+      "tag": "0009_characters",
+      "breakpoints": true
     }
   ]
 }

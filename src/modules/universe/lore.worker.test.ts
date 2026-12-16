@@ -36,7 +36,11 @@ it('upgrades an M3 universe without changing its metadata revision or appearance
     version: 5,
     accent: '#123456',
   });
-  expect(await readLore(owner, oldId)).toEqual({ version: 1, state: { types: [], entries: [] } });
+  expect(await readLore(owner, oldId)).toEqual({
+    version: 1,
+    targets: [],
+    state: { types: [], entries: [] },
+  });
 });
 
 async function rpc(link: string, token: string, name: string, args: object = {}) {
@@ -364,4 +368,46 @@ it('requires explicit erase decisions in a batch and applies only current revisi
     'stale',
   ]);
   expect((await c.read()).state.types).toMatchObject([{ id: two.id, trashed: false }]);
+});
+
+it('isolates character proposals, Lore targets and human-only decisions', async () => {
+  const a = await setup();
+  const kind = type('Person');
+  const propose = (version: number, change: object, requestId = uuid()) =>
+    a
+      .call('propose_character', { version, change, requestId })
+      .then((r) => z.object({ id: z.uuid(), status: z.string() }).parse(r));
+  const key = uuid();
+  const p = await propose(1, kind, key);
+  expect(p.status).toBe('pending');
+  await expect(a.propose(1, kind, key)).rejects.toThrow();
+  await a.approve(p.id);
+  await a.auto();
+  const id = uuid();
+  const entry = {
+    op: 'entry',
+    id,
+    create: true,
+    typeId: kind.id,
+    name: 'Robin',
+    profile: { status: 'Draft', aliases: ['Bird'], age: 0 },
+    fields: [],
+    values: {},
+    description: [],
+  };
+  await expect(propose(2, { ...entry, description: [{ mention: uuid() }] })).rejects.toThrow();
+  expect((await propose(2, entry)).status).toBe('automatic');
+  expect(await a.call('characters', { q: 'bir', status: 'Draft' })).toMatchObject({ total: 1 });
+  expect(await a.call('character_detail', { id })).toMatchObject({ profile: entry.profile });
+  expect((await a.read()).state.types).toHaveLength(0);
+  await expect(readLore({ id: uuid() }, a.id, 'character')).rejects.toThrow();
+  expect((await propose(2, { op: 'trash', id })).status).toBe('stale');
+  expect((await propose(3, { op: 'trash', id })).status).toBe('automatic');
+  const restore = await propose(4, { op: 'restore', id });
+  expect(restore.status).toBe('pending');
+  await a.approve(restore.id);
+  const erase = await propose(5, { op: 'erase', id });
+  expect(erase.status).toBe('pending');
+  await a.reject(erase.id);
+  expect(await a.call('character_detail', { id })).toMatchObject({ profile: entry.profile });
 });

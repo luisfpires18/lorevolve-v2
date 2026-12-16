@@ -1,5 +1,6 @@
+import { Buffer } from 'node:buffer';
 import { files } from './files';
-import { PICTURE_MAX_BYTES } from '../media/limits';
+import { ENTRY_MAX_BYTES, PICTURE_MAX_BYTES } from '../media/limits';
 import { preparePicture } from '../media/prepare.server';
 
 const widths = { cover: 1600, icon: 256, picture: 640 };
@@ -11,7 +12,8 @@ export async function stagePicture(
   crop: unknown,
   bucket: R2Bucket = files,
 ) {
-  if (bytes.byteLength > PICTURE_MAX_BYTES) throw new Error('Image exceeds 2 MiB.');
+  const limit = kind === 'picture' ? ENTRY_MAX_BYTES : PICTURE_MAX_BYTES;
+  if (bytes.byteLength > limit) throw new Error('Image exceeds the upload limit.');
   const cover = kind === 'cover';
   const picture = await preparePicture(bytes, cover ? 16 / 9 : 1, crop, widths[kind]);
   if (!picture) throw new Error('Invalid PNG, JPEG, WebP or crop rectangle.');
@@ -30,16 +32,12 @@ export async function stagePicture(
   return key;
 }
 
-export function decodePicture(base64: string) {
-  if (base64.length > Math.ceil(PICTURE_MAX_BYTES / 3) * 4) throw new Error('Image exceeds 2 MiB.');
-  let raw: string;
-  try {
-    raw = atob(base64);
-  } catch {
-    throw new Error('Invalid base64 image.');
-  }
-  if (btoa(raw) !== base64) throw new Error('Expected standard padded base64.');
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+export function decodePicture(base64: string, limit = PICTURE_MAX_BYTES) {
+  if (base64.length > Math.ceil(limit / 3) * 4) throw new Error('Image exceeds the upload limit.');
+  const bytes = Buffer.from(base64, 'base64');
+  if (bytes.toString('base64') !== base64 || bytes.length > limit)
+    throw new Error('Expected standard padded base64 within the upload limit.');
+  return new Uint8Array(bytes);
 }
 
 export async function pictureExists(prefix: string, key: string) {

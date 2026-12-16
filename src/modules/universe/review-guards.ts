@@ -39,6 +39,10 @@ export async function lookup(conn: Connection, filter: ReturnType<typeof eq>) {
   return row;
 }
 
+export function recordDomain(kind: string) {
+  if (kind.startsWith('character.')) return 'character';
+  if (kind.startsWith('lore.')) return 'lore';
+}
 export function verdict(conn: Connection, version: number, automatic: boolean, kind: string) {
   const current = db
     .select({ id: u.id })
@@ -46,7 +50,7 @@ export function verdict(conn: Connection, version: number, automatic: boolean, k
     .where(
       and(
         owned({ id: conn.ownerId }, conn.universeId),
-        eq(kind.startsWith('lore.') ? u.loreVersion : u.version, version),
+        eq(recordDomain(kind) ? u.loreVersion : u.version, version),
       ),
     );
   const policy = db
@@ -54,7 +58,7 @@ export function verdict(conn: Connection, version: number, automatic: boolean, k
     .from(u)
     .where(and(owned({ id: conn.ownerId }, conn.universeId), eq(u.autoApprove, true)));
   const result = automatic
-    ? sql`case when ${eligibleForAutomaticReview(kind.replace(/^lore[.]/, '').replace(/^image$/, 'update')) ? 1 : 0} and ${exists(policy)} then 'automatic' else 'pending' end`
+    ? sql`case when ${eligibleForAutomaticReview(kind.replace(/^(lore|character)[.]/, '').replace(/^image$/, 'update')) ? 1 : 0} and ${exists(policy)} then 'automatic' else 'pending' end`
     : sql`'approved'`;
   return sql<string>`case when not ${active(conn)} then 'revoked' when not ${exists(current)} then 'stale' else ${result} end`;
 }

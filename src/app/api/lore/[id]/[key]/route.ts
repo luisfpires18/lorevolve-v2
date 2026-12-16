@@ -3,7 +3,7 @@ import { getActor } from '../../../../../modules/account/server';
 import { publishEntryPicture, readEntryPicture } from '../../../../../modules/universe/server';
 import { pictureResponse } from '../../../../../media/response.server';
 import { readUpTo } from '../../../../../media/read.server';
-import { PICTURE_MAX_BYTES } from '../../../../../media/limits';
+import { ENTRY_MAX_BYTES } from '../../../../../media/limits';
 
 export const dynamic = 'force-dynamic';
 type Context = { params: Promise<{ id: string; key: string }> };
@@ -22,6 +22,7 @@ export async function GET(request: Request, context: Context) {
 const params = z.object({
   id: z.uuid(),
   key: z.uuid(),
+  domain: z.enum(['lore', 'character']),
   action: z.enum(['save', 'remove']),
   version: z.coerce.number().int().nonnegative(),
 });
@@ -34,6 +35,7 @@ export async function POST(request: Request, context: Context) {
   if (!actor) return fail(401);
   const parsed = params.safeParse({
     ...(await context.params),
+    domain: url.searchParams.get('domain') ?? 'lore',
     action: url.searchParams.get('action'),
     version: request.headers.get('if-match') ?? undefined,
   });
@@ -43,7 +45,7 @@ export async function POST(request: Request, context: Context) {
 
 async function publish(request: Request, actor: { id: string }, values: z.infer<typeof params>) {
   const { id, key, action, version } = values;
-  const bytes = await readUpTo(request.body, PICTURE_MAX_BYTES);
+  const bytes = await readUpTo(request.body, ENTRY_MAX_BYTES);
   if (!bytes) return fail(413);
   if (action === 'remove' && bytes.length) return fail(400);
   try {
@@ -56,6 +58,7 @@ async function publish(request: Request, actor: { id: string }, values: z.infer<
       version,
       bytes.length ? bytes : null,
       crop,
+      values.domain,
     );
     return saved
       ? Response.json(saved, { headers: { 'cache-control': 'private, no-store' } })
