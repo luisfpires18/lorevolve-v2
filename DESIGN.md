@@ -51,7 +51,7 @@ every device.
 colours, so nothing below that floor is supported. Storage may be blocked: the switch then still
 applies the choice for the current page.
 
-Motion: `transition-control` (150 ms, colors only, motion-safe) is the one transition. The focus ring never
+Motion: `transition-control` (150 ms, border only, motion-safe) is the one transition. The focus ring never
 animates, and the 1px press on buttons is removed under reduced motion.
 
 ## Shared identity
