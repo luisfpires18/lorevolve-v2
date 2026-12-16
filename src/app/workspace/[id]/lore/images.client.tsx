@@ -1,4 +1,5 @@
 'use client';
+import { TypeIcon } from './type-icon';
 import Image from 'next/image';
 import { useState } from 'react';
 import type { Entry, Lore } from '../../../../modules/lore';
@@ -9,7 +10,12 @@ type Saved = { state: Lore; version: number; errors: string[] };
 
 const pictureUrl = (id: string, image: string) => '/api/lore/' + id + '/' + image;
 
-export function LoreImage({ entry, universeId, original = false }: Props & { original?: boolean }) {
+export function LoreImage({
+  entry,
+  universeId,
+  original = false,
+  type,
+}: Props & { original?: boolean; type?: string }) {
   const [missing, setMissing] = useState<string | null>(null);
   if (!entry.image || entry.image === missing)
     return (
@@ -17,7 +23,7 @@ export function LoreImage({ entry, universeId, original = false }: Props & { ori
         aria-hidden="true"
         className="grid size-full place-items-center bg-highlight font-serif text-xl text-primary"
       >
-        {Array.from(entry.name.trim())[0]?.toLocaleUpperCase()}
+        {type ? <TypeIcon name={type} /> : Array.from(entry.name.trim())[0]?.toLocaleUpperCase()}
       </span>
     );
   const url = pictureUrl(universeId, entry.image) + '?entry=' + entry.id;
@@ -28,7 +34,7 @@ export function LoreImage({ entry, universeId, original = false }: Props & { ori
       width={640}
       height={640}
       alt=""
-      className={original ? 'size-full object-contain' : 'size-full object-cover'}
+      className={original ? 'h-auto max-h-[36rem] w-full object-contain' : 'size-full object-cover'}
       onError={() => {
         setMissing(entry.image);
       }}

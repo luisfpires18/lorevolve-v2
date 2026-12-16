@@ -1,0 +1,87 @@
+import type { Entry } from '../../../../modules/lore';
+import { printSpan } from '../../../../ui/inline';
+import { typePath, useLore } from './context';
+import { LoreImage } from './images.client';
+import { TypeIcon } from './type-icon';
+
+export function excerpt(description: Entry['description']) {
+  const start: Entry['description'] = [];
+  let budget = 180;
+  for (const span of description) {
+    if ('mention' in span) {
+      start.push(span);
+      budget -= 16;
+    } else {
+      const first = span.text.split('\n\n', 1)[0] ?? '';
+      const text = first.slice(0, budget);
+      start.push({ ...span, text });
+      if (text.length < span.text.length) {
+        if (first.length > text.length) start.push({ text: '…' });
+        break;
+      }
+      budget -= text.length;
+    }
+    if (budget <= 0) break;
+  }
+  return start;
+}
+
+function thumb(list: boolean, art: string | null) {
+  if (list) return 'size-10 shrink-0 overflow-hidden rounded-inner';
+  return art
+    ? 'h-24 w-20 shrink-0 overflow-hidden rounded-control sm:h-28 sm:w-22'
+    : 'size-14 shrink-0 self-start overflow-hidden rounded-control [&_svg]:size-7';
+}
+
+export function Summary({ entry, list }: { entry: Entry; list: boolean }) {
+  const { state, universeId } = useLore();
+  const path = typePath(state.types, entry.typeId);
+  const name = state.types.find((type) => type.id === entry.typeId)?.name ?? '';
+  const targets = state.entries.filter((item) => !item.trashed);
+  const text = excerpt(entry.description)
+    .map((span) => printSpan(span, targets))
+    .join('');
+  return (
+    <>
+      <span className={thumb(list, entry.image)}>
+        <LoreImage entry={entry} universeId={universeId} type={name} />
+      </span>
+      <span
+        className={
+          list
+            ? 'grid flex-1 min-w-0 items-center font-compact @md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @md:gap-3 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2.4fr)]'
+            : 'grid flex-1 min-w-0 gap-1'
+        }
+      >
+        <span
+          className={
+            list
+              ? 'line-clamp-2 font-medium leading-snug'
+              : 'line-clamp-4 font-serif tracking-tight leading-snug'
+          }
+        >
+          {entry.name}
+        </span>
+        <span
+          className="flex items-center gap-1 text-sm font-normal text-muted [&_svg]:size-4"
+          title={path}
+        >
+          <TypeIcon name={name} />
+          <span className="line-clamp-2">{name}</span>
+          {name !== path && <span className="sr-only">{path}</span>}
+        </span>
+        {text && (list || entry.name.length < 35) && (
+          <span
+            className={
+              list
+                ? 'hidden truncate font-sans font-normal text-muted @2xl:block'
+                : 'line-clamp-2 text-sm leading-snug font-normal text-muted'
+            }
+          >
+            {text}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}

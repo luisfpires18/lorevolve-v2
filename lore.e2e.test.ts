@@ -62,6 +62,7 @@ async function types(page: Page) {
   await button(page, 'Expand Weapon').click();
   await shot(page, 'types');
   await link(page, 'Back to lore').click();
+  await expect(page.getByText('No entries yet.', { exact: false })).toBeVisible();
 }
 
 async function start(page: Page, name: string, type: string, text: string) {
@@ -131,6 +132,9 @@ async function create(page: Page) {
   await shot(page, 'edit');
   await finish(page, blade);
   await illustrate(page, 8);
+  await expect(page.getByText('From Weapon', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Entry-only fields' })).toBeVisible();
+  await expect(page.getByText('House Vermillion', { exact: true })).toBeVisible();
   await shot(page, 'entry');
   await page.setViewportSize({ width: 320, height: 800 });
   await shot(page, 'entry-mobile');
@@ -174,11 +178,32 @@ async function sizes(page: Page) {
   await page.keyboard.press('Enter');
   await expect(button(page, 'Close preview')).toBeFocused();
   await shot(page, 'preview');
+  const dialog = page.getByRole('dialog', { name: 'Quick preview' });
+  await expect(dialog).toContainText(blade);
+  await button(page, 'Grid').click();
+  await expect(dialog).toContainText(blade);
+  await expect(preview).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Next entry').click();
+  await expect(dialog.getByRole('heading', { name: blade })).toHaveCount(0);
+  await button(page, 'Previous entry').click();
+  await expect(dialog.getByRole('heading', { name: blade })).toBeVisible();
+  await button(page, 'List').click();
   await page.keyboard.press('Escape');
   await expect(preview).toBeFocused();
+  await button(page, 'Select entries').click();
+  const selected = page.getByRole('checkbox', { name: 'Select ' + blade });
+  await selected.check();
+  await button(page, 'Grid').click();
+  await expect(selected).toBeChecked();
+  await button(page, 'List').click();
+  await expect(selected).toBeChecked();
+  await button(page, 'Cancel selection').click();
 }
 
 async function filters(page: Page) {
+  await page.getByLabel('Search lore').fill('Missing entry');
+  await expect(page.getByText('No matching entries.', { exact: false })).toBeVisible();
+  await button(page, 'Reset filters').click();
   await button(page, 'Filters').click();
   await page.getByLabel('Search lore').fill('Dawn');
   await page.getByLabel('Filter by type').selectOption({ label: 'Weapon' });
@@ -199,6 +224,13 @@ async function filters(page: Page) {
 async function recover(page: Page) {
   await button(page, 'Preview ' + blade).click();
   await link(page, 'Open entry').click();
+  const actions = button(page, 'Entry actions');
+  await actions.press('Enter');
+  await expect(button(page, 'Delete permanently')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(actions).toBeFocused();
+  await expect(button(page, 'Delete permanently')).toBeHidden();
+  await actions.click();
   await button(page, 'Move to Trash').click();
   await button(page, 'Confirm move').click();
   await expect(link(page, 'New entry')).toBeVisible();
@@ -267,7 +299,7 @@ async function conflict(page: Page) {
 
 async function touch(page: Page) {
   await page.setViewportSize({ width: 390, height: 820 });
-  await button(page, 'Cards').tap();
+  await button(page, 'Grid').tap();
   await button(page, 'Preview ' + blade).tap();
   await shot(page, 'preview-mobile');
   await link(page, 'Open entry').tap();
