@@ -51,7 +51,7 @@ export function Search({ criteria, update, children }: SearchProps & { children:
   const count = Object.keys(filters).length + Number(!!typeId);
 
   return (
-    <div className="grid gap-3 max-md:has-[button[aria-expanded=false]]:sticky max-md:top-0 max-md:z-10 max-md:bg-background max-md:py-1">
+    <div className="grid gap-3 max-md:has-[button[aria-expanded=false]]:sticky max-md:top-0 max-md:z-10 max-md:bg-background">
       <CollectionTools>
         <SearchField
           label="Search lore"

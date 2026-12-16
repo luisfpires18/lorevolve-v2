@@ -13,6 +13,7 @@ import { Results } from '../../ui/results';
 import { Button } from '../../ui/button';
 import { Dialog } from '../../ui/dialog.client';
 import { Icon } from '../../ui/icon';
+import { useHydrated } from '../../ui/use-hydrated';
 import { usePreference } from '../../ui/use-preference';
 import { UniversePicture } from './universe-picture.client';
 type World = Pick<Universe, 'name' | 'id' | 'description' | 'iconKey' | 'coverKey'>;
@@ -116,6 +117,7 @@ function UniverseList({ universes, list }: { universes: World[]; list: boolean }
 }
 
 export function Chooser({ worlds, children }: { worlds: World[]; children: ReactNode }) {
+  const hydrated = useHydrated();
   const dialog = useRef<HTMLDialogElement>(null);
   const [view, setView] = usePreference('universes:layout');
   const [search, setSearch] = useState('');
@@ -128,11 +130,12 @@ export function Chooser({ worlds, children }: { worlds: World[]; children: React
     <>
       <CollectionHeader title="My Universes" count={worlds.length}>
         <Button
+          disabled={!hydrated}
           aria-haspopup="dialog"
           aria-label="New universe"
           onClick={() => {
             dialog.current?.showModal();
-            dialog.current?.querySelector('input')?.focus();
+            dialog.current?.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
           }}
         >
           <Icon path="M12 5v14M5 12h14" />

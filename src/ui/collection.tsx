@@ -41,7 +41,7 @@ export function NewLink({ href, children }: { href: string; children: ReactNode 
 
 export function CollectionTools({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-1 sm:justify-start sm:gap-3 [&_label]:sr-only">
+    <div className="flex flex-wrap items-center justify-between gap-1 max-md:py-1 sm:justify-start sm:gap-3 [&_label]:sr-only">
       {children}
     </div>
   );

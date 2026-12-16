@@ -201,8 +201,16 @@ test('private universes keep separate identities across reloads, switches and de
   await expect(page.getByRole('link', { name })).toBeVisible();
   await page.getByRole('button', { name: 'List', exact: true }).click();
   await expect(search).toHaveValue('western');
+  // Full loads include hidden server action inputs before the name field.
+  await page.reload();
   const create = page.getByRole('button', { name: 'New universe' });
-  await create.click();
+  await expect(create).toBeEnabled();
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menuButton(page)).toBeFocused();
+  await create.press('Enter');
   await expect(field).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(create).toBeFocused();
