@@ -6,6 +6,7 @@ import { useLocation } from './lore/context';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useHydrated } from '../../../ui/use-hydrated';
 import { Button } from '../../../ui/button';
 import { Icon } from './icon';
 
@@ -86,6 +87,7 @@ function Navigation({ universe, close }: { universe: Identity; close?: () => voi
 }
 
 function MobileNavigation({ universe }: { universe: Identity }) {
+  const hydrated = useHydrated();
   const drawer = useRef<HTMLDialogElement>(null);
   const close = () => drawer.current?.close();
   useEffect(() => {
@@ -104,6 +106,7 @@ function MobileNavigation({ universe }: { universe: Identity }) {
         <Button
           variant="swatch"
           aria-label="Menu"
+          disabled={!hydrated}
           aria-haspopup="dialog"
           onClick={() => drawer.current?.showModal()}
         >
@@ -154,6 +157,7 @@ export function WorkspaceNavigation({
   universe: Identity;
   children: ReactNode;
 }) {
+  const hydrated = useHydrated();
   const [collapsed, setCollapsed] = useState(false);
   const toggle = collapsed ? 'Show sidebar' : 'Hide sidebar';
   const overview = usePathname() === '/workspace/' + universe.id;
@@ -169,6 +173,7 @@ export function WorkspaceNavigation({
           <Button
             variant="swatch"
             title={toggle}
+            disabled={!hydrated}
             aria-label={toggle}
             aria-expanded={!collapsed}
             aria-controls="sidebar"
