@@ -165,7 +165,7 @@ test('private universes keep separate identities across reloads, switches and de
   const submit = page.getByRole('button', { name: 'Create universe' });
   await field.fill('   ');
   await submit.click();
-  await expect(page.getByRole('alert')).toContainText('Enter a universe name');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Enter a universe name');
   const name = 'The Western Reach';
   const heading = page.getByRole('heading', { name, level: 1 });
   await field.fill(name);
