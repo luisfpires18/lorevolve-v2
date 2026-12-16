@@ -33,7 +33,7 @@ export function contrast(a: string, b: string) {
 // Move toward the readable endpoint in sRGB. Check the rounded bytes the browser will paint.
 function shade(hex: string, dark: boolean, hover: boolean) {
   const source = channels(hex);
-  const ground = dark ? '#191a1c' : '#f0ebe1';
+  const ground = dark ? '#2a2a27' : '#ebe4d7';
   const end = dark ? 255 : 0;
   let amount = 0;
   let result: string;
@@ -48,7 +48,7 @@ function shade(hex: string, dark: boolean, hover: boolean) {
         )
         .join('');
     amount++;
-  } while (contrast(result, ground) < (hover ? 7 : 5.2));
+  } while (contrast(result, ground) < (hover ? 7 : 5.6));
   if (hover && result === hex) {
     // At black or white there is no further shade in this direction.
     return dark ? '#dedede' : '#383838';
@@ -61,7 +61,7 @@ export function accentTokens(value: string) {
   if (!validHex(value) || value.toLowerCase() === PRESETS.Crimson) return '';
   const pair = (hover: boolean) =>
     `light-dark(${shade(value, false, hover)},${shade(value, true, hover)})`;
-  return `--primary:${pair(false)};--primary-hover:${pair(true)};--primary-foreground:light-dark(#ffffff,#111111);--ring:var(--primary);`;
+  return `--primary:${pair(false)};--primary-hover:${pair(true)};--primary-foreground:light-dark(#ffffff,#111111);--ring:var(--primary);--action:${shade(value, false, false)};--action-hover:${shade(value, false, true)};`;
 }
 
 interface Preference {

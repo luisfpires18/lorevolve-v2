@@ -113,12 +113,12 @@ export function Removal({ items, destination }: { items: Item[]; destination: st
         </Button>
       )}
       <Button
-        variant="secondary"
+        variant="danger"
         onClick={() => {
           setMode('erase');
         }}
       >
-        <span className="text-danger">Delete permanently</span>
+        Delete permanently
       </Button>
     </div>
   );

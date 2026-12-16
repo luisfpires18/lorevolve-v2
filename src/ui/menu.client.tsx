@@ -36,7 +36,7 @@ export function Menu({ label, children }: { label: ReactNode; children: ReactNod
     <div ref={root}>
       <Button
         ref={trigger}
-        variant="secondary"
+        variant="quiet"
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => {
@@ -62,7 +62,7 @@ export function Menu({ label, children }: { label: ReactNode; children: ReactNod
           setOpen(false);
           trigger.current?.focus();
         }}
-        className="absolute top-full right-0 z-10 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-control border border-control-border bg-surface p-4"
+        className="absolute top-full right-0 z-10 mt-1 flex max-h-[75dvh] w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-control border border-border bg-surface p-4 shadow-overlay"
       >
         {children}
       </div>

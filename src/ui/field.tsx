@@ -1,6 +1,9 @@
 import { useId, type ComponentProps } from 'react';
 import { buttonClasses } from './button';
 
+export const fieldClasses =
+  'min-h-11 w-full min-w-0 rounded-control border border-control-border bg-background px-3 text-base transition-control placeholder:text-muted hover:border-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger';
+
 interface FieldProps extends Omit<ComponentProps<'input'>, 'id' | 'className' | 'style'> {
   name: string;
   label: string;
@@ -23,7 +26,7 @@ export function Field({ name, label, hint, error, ...input }: FieldProps) {
     'aria-invalid': error ? true : undefined,
   };
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       {input.type === 'file' ? (
         <label
           className={`${buttonClasses('secondary')} relative self-start has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring`}
@@ -36,13 +39,10 @@ export function Field({ name, label, hint, error, ...input }: FieldProps) {
         </label>
       ) : (
         <>
-          <label htmlFor={id} className="text-sm font-medium">
+          <label htmlFor={id} className="text-sm font-semibold text-muted">
             {label}
           </label>
-          <input
-            {...props}
-            className="min-h-11 rounded-control border border-control-border bg-background px-3 text-base transition-control placeholder:text-muted hover:border-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger"
-          />
+          <input {...props} className={fieldClasses} />
         </>
       )}
       {hint ? (
@@ -65,14 +65,15 @@ export function TextArea({
 }: Omit<ComponentProps<'textarea'>, 'id' | 'className' | 'style'> & { label: string }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold text-muted">
         {label}
       </label>
       <textarea
         {...props}
         id={id}
-        className="min-h-24 resize-y rounded-control border border-control-border bg-background px-3 py-2 text-base transition-control hover:border-foreground disabled:opacity-60"
+        className={`${fieldClasses} resize-y py-2`}
+        rows={props.rows ?? 4}
       />
     </div>
   );

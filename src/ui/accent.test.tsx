@@ -34,14 +34,18 @@ it.each([
   const pairs = [...tokens.matchAll(/light-dark\((#\w+),(#\w+)\)/g)];
   expect(pairs).toHaveLength(3);
   for (const [mode, grounds] of [
-    [1, ['#faf7f0', '#f0ebe1']],
-    [2, ['#141516', '#191a1c']],
+    [1, ['#f4efe5', '#ebe4d7', '#fffaf2']],
+    [2, ['#1e1e1d', '#161615', '#2a2a27']],
   ] as const) {
     for (const pair of pairs.slice(0, 2)) {
       const colour = pair[mode] ?? '';
       for (const ground of grounds) expect(contrast(colour, ground)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(colour, pairs[2]?.[mode] ?? '')).toBeGreaterThanOrEqual(4.5);
     }
+  }
+  for (const token of ['action', 'action-hover']) {
+    const fill = tokens.split('--' + token + ':')[1]?.slice(0, 7) ?? '';
+    expect(contrast(fill, '#ffffff')).toBeGreaterThanOrEqual(4.5);
   }
   expect(tokens).toContain('--ring:var(--primary)');
 });
