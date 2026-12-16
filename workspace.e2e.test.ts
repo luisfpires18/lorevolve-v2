@@ -169,6 +169,7 @@ test('private universes keep separate identities across reloads, switches and de
   const name = 'The Western Reach';
   const heading = page.getByRole('heading', { name, level: 1 });
   await field.fill(name);
+  await expect(page.getByText('Enter a universe name.')).toHaveCount(0);
   await submit.click();
   await expect(heading).toBeVisible();
   const first = page.url();

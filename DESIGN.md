@@ -269,3 +269,9 @@ private screen. The notification carries no account data.
 - RichTextEditor retains the existing span format. Select text for bold and italic, use @ to find an entry and switch to Preview to read the result. Plain text, formatting and references use the same editor in both layouts.
 - TypeBranch preserves the expansion preference per universe and separates local and inherited counts. TypeImpact counts active descendants and entries. Facts and ValueFields identify the declaring type. Use the same change preview as the save operation to flag incompatible edits.
 - DefinitionEditor groups a single field's schema. Existing entry-only definitions start closed beside their values. New definitions open for keyboard input and invalid controls reopen their disclosure. Never silently convert or drop a populated inherited value.
+
+### Responsive and interaction checks
+
+- Editing a submitted name retires its previous result. RenameForm and CreateUniverse keep the submitted value readable during a write and prevent repeated submits. SubmitButton keeps focus and announces the pending label.
+- Enable the rail and drawer buttons once their handlers are attached. A breakpoint change closes the mobile drawer only on entering desktop. Escape restores the opener. Keep the 44px targets through the 320px layout.
+- Keep the article readable on both sides of the layout change. Exercise the same linked record at phone and desktop sizes in both themes in the shared browser and MCP journey.

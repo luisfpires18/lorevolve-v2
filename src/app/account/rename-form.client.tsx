@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Field } from '../../ui/field';
 import { SubmitButton } from '../../ui/submit-button.client';
 import type { RenameState } from './rename-state';
@@ -11,9 +11,18 @@ interface RenameFormProps {
 }
 
 export function RenameForm({ action, name }: RenameFormProps) {
-  const [state, formAction] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(action, {});
+  const [edited, setEdited] = useState(false);
+  const showResult = !pending && !edited;
   return (
-    <form action={formAction} className="mt-8 flex max-w-sm flex-col gap-4">
+    <form
+      action={formAction}
+      onSubmit={(event) => {
+        if (pending) event.preventDefault();
+        else setEdited(false);
+      }}
+      className="mt-8 flex max-w-sm flex-col gap-4"
+    >
       <Field
         name="name"
         label="Name"
@@ -21,12 +30,16 @@ export function RenameForm({ action, name }: RenameFormProps) {
         defaultValue={state.name ?? name}
         required
         maxLength={80}
-        error={state.error}
+        readOnly={pending}
+        onChange={() => {
+          setEdited(true);
+        }}
+        error={showResult ? state.error : undefined}
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <SubmitButton pending="Saving name">Save name</SubmitButton>
         <p role="status" className="text-sm text-muted">
-          {state.saved ? 'Name saved.' : ''}
+          {showResult && state.saved ? 'Name saved.' : ''}
         </p>
       </div>
     </form>
