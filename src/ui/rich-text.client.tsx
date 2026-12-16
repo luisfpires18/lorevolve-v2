@@ -46,6 +46,20 @@ function mentionPrefix(text: string, start: number) {
   return start && !/\s/.test(text.charAt(start - 1)) ? ' @' : '@';
 }
 
+function mentionMatches({ value, targets }: DocumentProps, start: number) {
+  const plain = value
+    .map((span) => ('text' in span ? span.text : '\n'.repeat(printSpan(span, targets).length)))
+    .join('');
+  const match = /(?<!\S)@([^@\n]*)$/.exec(plain.slice(0, start));
+  const search = match?.[1]?.toLowerCase();
+  const suggestions =
+    search === undefined
+      ? []
+      : targets.filter((item) => item.name.toLowerCase().includes(search)).slice(0, 8);
+
+  return { match, suggestions };
+}
+
 export function RichTextEditor({
   value,
   targets,
@@ -56,15 +70,7 @@ export function RichTextEditor({
   const [cursor, setCursor] = useState({ start: 0, end: 0 });
   const text = value.map((span) => printSpan(span, targets)).join('');
   const { start, end } = cursor;
-  const plain = value
-    .map((span) => ('text' in span ? span.text : '\n'.repeat(printSpan(span, targets).length)))
-    .join('');
-  const match = /(?<!\S)@([^@\n]*)$/.exec(plain.slice(0, start));
-  const search = match?.[1]?.toLowerCase();
-  const suggestions =
-    search === undefined
-      ? []
-      : targets.filter((item) => item.name.toLowerCase().includes(search)).slice(0, 8);
+  const { match, suggestions } = mentionMatches({ value, targets }, start);
 
   function select(from: number, to: number) {
     requestAnimationFrame(() => {
