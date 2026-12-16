@@ -1,9 +1,10 @@
+import { characterUsesImage } from '../character/server';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import { proposals as p } from './schema';
 import { readUniverse } from './operations';
 import { cleanupLoreImages, entryUsesImage, readLoreImage, stageLoreImage } from '../lore/server';
-import { readLore, saveLoreImage, loreImageReferences } from './lore';
+import { type Domain, readLore, saveLoreImage, loreImageReferences } from './lore';
 
 type Actor = { id: string };
 
@@ -25,7 +26,7 @@ export async function readEntryPicture(
             eq(p.actorId, actor.id),
             eq(p.universeId, id),
             eq(p.status, 'pending'),
-            eq(p.kind, 'lore.image'),
+            sql`${p.kind} in ('lore.image','character.image')`,
             sql`json_extract(${p.after},'$.image')=${key}`,
           ),
         )
@@ -33,7 +34,10 @@ export async function readEntryPicture(
         .get();
       if (pending) return true;
     }
-    return entryUsesImage(actor.id, id, key, entryId);
+    return (
+      (await entryUsesImage(actor.id, id, key, entryId)) ||
+      characterUsesImage(actor.id, id, key, entryId)
+    );
   });
 }
 
@@ -44,8 +48,9 @@ export async function publishEntryPicture(
   version: number,
   bytes: Uint8Array | null,
   crop?: unknown,
+  domain: Domain = 'lore',
 ) {
-  const snapshot = await readLore(actor, id);
+  const snapshot = await readLore(actor, id, domain);
   const entry = snapshot.state.entries.find((item) => item.id === entryId && !item.trashed);
   if (!entry || snapshot.version !== version) return null;
   const image =
@@ -54,7 +59,7 @@ export async function publishEntryPicture(
       : null;
   const candidates = [entry.image, image].filter((key): key is string => key !== null);
   try {
-    return await saveLoreImage(actor, id, version, entryId, image);
+    return await saveLoreImage(actor, id, version, entryId, image, domain);
   } finally {
     await cleanupLoreImages(id, () => loreImageReferences(actor, id), candidates);
   }

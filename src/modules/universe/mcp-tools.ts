@@ -1,3 +1,9 @@
+import {
+  characterChangeSchema,
+  characterQuerySchema,
+  queryCharacters,
+  statuses,
+} from '../character';
 import { z } from 'zod';
 import {
   query,
@@ -57,8 +63,31 @@ const schemas = {
   lore_trash: trashQuerySchema,
   propose_lore: z.strictObject({ ...proposal, version: z.int().positive(), change: changeSchema }),
   propose_lore_image: picture,
+  character_types: typeQuerySchema,
+  characters: characterQuerySchema,
+  character_detail: z.strictObject({ id: z.uuid() }),
+  character_trash: trashQuerySchema,
+  propose_character: z.strictObject({
+    ...proposal,
+    version: z.int().positive(),
+    change: characterChangeSchema,
+  }),
+  propose_character_image: picture,
 };
 const descriptions = {
+  character_types:
+    'List character types with custom definitions. Returns the shared collection version.',
+  characters:
+    'Search by name or alias and filter by status, type subtree and typed fields. Returns summaries and version.',
+  character_detail:
+    'Read a complete active character profile or type including effective fields. Mentions reference lore_detail IDs.',
+  character_trash: 'Search trashed characters and types with recovery snapshots.',
+  propose_character:
+    'Use characters version and a unique requestId. For new types and characters supply a lowercase UUID and create:true. Use op entry with full profile, aliases, status (' +
+    statuses.join(', ') +
+    '), optional signed years or ISO dates, manual age, fields and values. Mentions target active Lore. Restore and erase require review.',
+  propose_character_image:
+    'Upload, crop or remove a private character portrait. Same constraints as propose_lore_image.',
   lore_types:
     'List nested lore types with parent IDs and own fields. Omit parentId for all levels or use null for roots. Returns the Lore version.',
   lore_entries:
@@ -105,15 +134,35 @@ function detail(state: Lore, id: string) {
   };
 }
 
+const collectionFor = (name: string) => (name.startsWith('character') ? 'character' : 'lore');
 async function reads(connection: Context['connection'], name: keyof typeof schemas, args: unknown) {
-  const { version, state } = await readLore({ id: connection.ownerId }, connection.universeId);
+  const domain = collectionFor(name);
+  const { version, state } = await readLore(
+    { id: connection.ownerId },
+    connection.universeId,
+    domain,
+  );
   switch (name) {
+    case 'characters': {
+      const page = queryCharacters(state, characterQuerySchema.parse(args));
+      return {
+        version,
+        total: page.total,
+        items: page.items.map((e) => ({
+          ...summary(e),
+          status: e.profile.status,
+          aliases: e.profile.aliases,
+        })),
+      };
+    }
+    case 'character_types':
     case 'lore_types':
       return { version, ...queryTypes(state, typeQuerySchema.parse(args)) };
     case 'lore_entries': {
       const page = query(state, querySchema.parse(args));
       return { version, total: page.total, items: page.items.map(summary) };
     }
+    case 'character_detail':
     case 'lore_detail':
       return { version, ...detail(state, schemas.lore_detail.parse(args).id) };
     case 'lore_backlinks':
@@ -121,6 +170,7 @@ async function reads(connection: Context['connection'], name: keyof typeof schem
         version,
         items: backlinks(state, schemas.lore_backlinks.parse(args).id).map(summary),
       };
+    case 'character_trash':
     case 'lore_trash': {
       const page = queryTrash(state, trashQuerySchema.parse(args));
       return {
@@ -142,6 +192,13 @@ async function execute(
   args: unknown,
 ) {
   switch (name) {
+    case 'propose_character':
+      return proposeLore(connection, {
+        ...schemas.propose_character.parse(args),
+        domain: 'character',
+      });
+    case 'propose_character_image':
+      return proposePicture(connection, { ...picture.parse(args), domain: 'character' });
     case 'propose_lore':
       return proposeLore(connection, schemas.propose_lore.parse(args));
     case 'propose_lore_image':

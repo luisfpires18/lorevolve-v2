@@ -48,7 +48,7 @@ export function queryTrash(lore: Lore, input: Bounds) {
   );
 }
 
-export function query(lore: Lore, input: Query) {
+export function query(lore: Lore, input: Query, include?: (entry: Entry) => boolean) {
   const options = querySchema.parse(input);
   const ids = options.typeId ? descendants(lore, options.typeId) : undefined;
   const filters = Object.entries(options.filters ?? {});
@@ -56,6 +56,7 @@ export function query(lore: Lore, input: Query) {
   const matched = lore.entries.filter(
     (entry) =>
       !entry.trashed &&
+      (!include || include(entry)) &&
       (!ids || ids.has(entry.typeId)) &&
       filters.every(([key, wanted]) => entry.values[key] === wanted),
   );

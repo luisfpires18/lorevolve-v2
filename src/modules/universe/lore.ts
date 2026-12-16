@@ -1,3 +1,5 @@
+import { applyCharacter, characterChangeSchema, type CharacterChange } from '../character';
+import { loadCharacters, storeCharacters } from '../character/server';
 import { and, eq, exists, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../platform/db';
@@ -5,22 +7,26 @@ import { apply, changeSchema, type Change, type Lore } from '../lore';
 import { assembleLore, loadRecords, storeRecords, cleanupLoreImages } from '../lore/server';
 import { universes as u, proposals as p } from './schema';
 
+export type Domain = 'lore' | 'character';
 type Actor = { id: string };
 const scope = (actor: Actor, id: string) =>
   and(eq(u.ownerId, actor.id), eq(u.id, z.uuid().parse(id)));
 
-export async function snapshot(actor: Actor, id: string) {
-  const [[row], rows] = await db.batch([
-    db.select({ version: u.loreVersion }).from(u).where(scope(actor, id)),
-    loadRecords(actor.id, id),
-  ]);
+export async function snapshot(actor: Actor, id: string, domain: Domain = 'lore') {
+  const revision = db.select({ version: u.loreVersion }).from(u).where(scope(actor, id));
+  const entries = loadRecords(actor.id, id);
+  const [[row], rows, characters] =
+    domain === 'character'
+      ? await db.batch([revision, entries, loadCharacters(actor.id, id)])
+      : await db.batch([revision, entries]);
   if (!row) throw new Error('Universe unavailable.');
-  const records = assembleLore(rows);
-  return { ...row, ...records };
+  const lore = assembleLore(rows);
+  const records = characters ? assembleLore(characters) : lore;
+  return { ...row, ...records, domain, targets: lore.state.entries.filter((e) => !e.trashed) };
 }
-export async function readLore(actor: Actor, id: string) {
-  const { version, state } = await snapshot(actor, id);
-  return { version, state };
+export async function readLore(actor: Actor, id: string, domain: Domain = 'lore') {
+  const { version, state, targets } = await snapshot(actor, id, domain);
+  return { version, state, targets: domain === 'character' ? targets : [] };
 }
 
 // Pending first: a concurrent approval can only move a key from pending into storage.
@@ -33,10 +39,14 @@ export async function loreImageReferences(actor: Actor, id: string) {
         eq(p.actorId, actor.id),
         eq(p.universeId, id),
         eq(p.status, 'pending'),
-        eq(p.kind, 'lore.image'),
+        sql`${p.kind} in ('lore.image','character.image')`,
       ),
     );
-  const { state } = await readLore(actor, id);
+  const [lore, characters] = await db.batch([
+    loadRecords(actor.id, id),
+    loadCharacters(actor.id, id),
+  ]);
+  const { state } = assembleLore([...lore, ...characters]);
   return [
     ...pending.map((row) => (JSON.parse(row.after) as { image: string | null }).image),
     ...state.entries.map((e) => e.image),
@@ -49,6 +59,7 @@ export function prepareLore(
   version: number,
   state: Lore,
   ids: string[],
+  domain: Domain,
   approved?: SQL,
 ) {
   const nonce = crypto.randomUUID();
@@ -78,12 +89,12 @@ export function prepareLore(
         written,
         eq(p.actorId, actor.id),
         eq(p.universeId, id),
-        sql`${p.kind} like 'lore.%' and json_extract(${p.after},'$.id') in (select value from json_each(${JSON.stringify(removed)}))`,
+        sql`${p.kind} like ${domain + '.%'} and json_extract(${p.after},'$.id') in (select value from json_each(${JSON.stringify(removed)}))`,
       ),
     );
   return [
     advance,
-    storeRecords(actor.id, id, state, ids, written),
+    (domain === 'character' ? storeCharacters : storeRecords)(actor.id, id, state, ids, written),
     ...(removed.length ? [redact] : []),
   ] as const;
 }
@@ -92,9 +103,13 @@ type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 export function previewLore(current: Snapshot, change: Change) {
   if (current.erased.has(change.id)) throw new Error('This ID was permanently deleted.');
   const { state } = current;
+  const applyChange = (state: Lore, edit: Change) =>
+    current.domain === 'character'
+      ? applyCharacter(state, edit as CharacterChange, current.targets)
+      : apply(state, edit);
   if (change.op === 'erase' && live(state, change.id))
-    return apply(apply(state, { op: 'trash', id: change.id }), change);
-  return apply(state, change);
+    return applyChange(applyChange(state, { op: 'trash', id: change.id }), change);
+  return applyChange(state, change);
 }
 
 function live(state: Lore, id: string) {
@@ -129,7 +144,9 @@ async function commit(
 ) {
   const { state, ids } = plan(current, changes, errors);
   if (!ids.length) return current;
-  const [result] = await db.batch([...prepareLore(actor, id, current.version, state, ids)]);
+  const [result] = await db.batch([
+    ...prepareLore(actor, id, current.version, state, ids, current.domain),
+  ]);
   if (!result.length) throw new Error('Stale revision.');
   return { ...current, state, version: current.version + 1 };
 }
@@ -140,8 +157,9 @@ export async function saveLoreImage(
   version: number,
   entryId: string,
   image: string | null,
+  domain: Domain = 'lore',
 ) {
-  const current = await snapshot(actor, id);
+  const current = await snapshot(actor, id, domain);
   if (version !== current.version) throw new Error('Stale revision.');
   const errors: string[] = [];
   const { state, version: next } = await commit(
@@ -155,10 +173,20 @@ export async function saveLoreImage(
   return { state, version: next };
 }
 
-export async function saveLore(actor: Actor, id: string, expected: number, input: unknown) {
-  const changes = z.array(changeSchema).min(1).max(100).parse(input);
+export async function saveLore(
+  actor: Actor,
+  id: string,
+  expected: number,
+  input: unknown,
+  domain: Domain = 'lore',
+) {
+  const changes = z
+    .array(domain === 'character' ? characterChangeSchema : changeSchema)
+    .min(1)
+    .max(100)
+    .parse(input);
   const errors: string[] = [];
-  let current = await snapshot(actor, id);
+  let current = await snapshot(actor, id, domain);
   if (current.version !== expected)
     return {
       state: current.state,
@@ -179,7 +207,7 @@ export async function saveLore(actor: Actor, id: string, expected: number, input
     return { state, version, errors };
   } catch {
     return {
-      ...(await readLore(actor, id)),
+      ...(await readLore(actor, id, domain)),
       errors: [
         ...errors,
         'Could not confirm all changes. Check Trash and the latest records before retrying.',

@@ -37,6 +37,10 @@ function readable(field: string, value: unknown, labels: Record<string, string>)
 }
 
 function formatValue(field: string, value: unknown, labels: Record<string, string>) {
+  if (field === 'profile' && value && typeof value === 'object')
+    return Object.entries(value)
+      .map(([field, v]) => field + ' · ' + (Array.isArray(v) ? v.join(', ') || 'None' : String(v)))
+      .join('\n');
   if (field === 'fields' && Array.isArray(value)) {
     return (
       (value as Definition[])
@@ -114,10 +118,15 @@ const actions: Record<string, string> = {
   'lore.image': 'Change picture',
 };
 export function changeTitle(item: Proposal) {
-  const action = actions[item.kind];
+  const action = actions[item.kind.replace(/^character[.]/, 'lore.')];
   if (!action) return 'Edit universe';
   const name = item.before.name ?? item.after.name;
-  return action + ' · ' + (typeof name === 'string' ? name : 'Deleted record');
+  return (
+    (item.kind.startsWith('character.') ? 'Characters · ' : '') +
+    action +
+    ' · ' +
+    (typeof name === 'string' ? name : 'Deleted record')
+  );
 }
 function Stamp({ item }: { item: Proposal }) {
   const stamp = new Date(item.createdAt).toISOString();
@@ -132,9 +141,9 @@ function Stamp({ item }: { item: Proposal }) {
   );
 }
 function pendingNote(item: Proposal) {
-  if (item.kind === 'lore.erase')
+  if (item.kind.endsWith('.erase'))
     return 'Only you can approve permanent deletion. This removes the record and its fields. You cannot undo it.';
-  if (item.kind === 'lore.restore')
+  if (item.kind.endsWith('.restore'))
     return 'Only you can approve a restore, even with automatic approval on.';
   return '';
 }
@@ -213,7 +222,7 @@ export function Difference({ item, universe }: { item: Proposal; universe: strin
         <Stamp item={item} />
       </div>
       {note && (
-        <p className={item.kind === 'lore.erase' ? 'font-medium text-danger' : 'font-medium'}>
+        <p className={item.kind.endsWith('.erase') ? 'font-medium text-danger' : 'font-medium'}>
           {note}
         </p>
       )}

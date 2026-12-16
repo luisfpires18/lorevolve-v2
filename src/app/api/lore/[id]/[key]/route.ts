@@ -22,6 +22,7 @@ export async function GET(request: Request, context: Context) {
 const params = z.object({
   id: z.uuid(),
   key: z.uuid(),
+  domain: z.enum(['lore', 'character']),
   action: z.enum(['save', 'remove']),
   version: z.coerce.number().int().nonnegative(),
 });
@@ -34,6 +35,7 @@ export async function POST(request: Request, context: Context) {
   if (!actor) return fail(401);
   const parsed = params.safeParse({
     ...(await context.params),
+    domain: url.searchParams.get('domain') ?? 'lore',
     action: url.searchParams.get('action'),
     version: request.headers.get('if-match') ?? undefined,
   });
@@ -56,6 +58,7 @@ async function publish(request: Request, actor: { id: string }, values: z.infer<
       version,
       bytes.length ? bytes : null,
       crop,
+      values.domain,
     );
     return saved
       ? Response.json(saved, { headers: { 'cache-control': 'private, no-store' } })

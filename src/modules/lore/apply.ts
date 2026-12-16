@@ -51,12 +51,13 @@ function checkIntent(create: boolean | undefined, record?: Entry | LoreType) {
 function edit(
   lore: Lore,
   change: Extract<Change, { op: 'type' | 'entry' }>,
+  targets: Entry[],
   record?: Entry | LoreType,
 ) {
   checkIntent(change.create, record);
   if (change.op === 'entry') {
     if (record && !('typeId' in record)) throw new Error('Choose a lore entry.');
-    return replace(lore, saveEntry(lore, change, record));
+    return replace(lore, saveEntry(lore, change, record, targets));
   }
   if (record && !('parentId' in record)) throw new Error('Choose a lore type.');
   const { id, name, parentId, fields } = change;
@@ -66,6 +67,12 @@ function edit(
 // The caller supplies one authorized universe. Preview and commit use the same
 // pure operation, so failed validation leaves the current revision unchanged.
 export function apply(lore: Lore, input: Change): Lore {
+  return applyWithTargets(lore, input, lore.entries);
+}
+
+// Cross-collection descriptions must resolve against the authorized Lore entries,
+// independently of the records receiving the update.
+export function applyWithTargets(lore: Lore, input: Change, targets: Entry[]): Lore {
   const parsed =
     input.op === 'image' ? imageSchema.safeParse(input) : changeSchema.safeParse(input);
   if (!parsed.success) {
@@ -74,7 +81,7 @@ export function apply(lore: Lore, input: Change): Lore {
       'Check ' + (first?.path.join('.') || 'the requested change') + '. ' + (first?.message ?? ''),
     );
   }
-  return applyValidated(lore, parsed.data);
+  return applyValidated(lore, parsed.data, targets);
 }
 
 function attachImage(lore: Lore, record: Entry | LoreType, image: string | null): Lore {
@@ -82,10 +89,10 @@ function attachImage(lore: Lore, record: Entry | LoreType, image: string | null)
   return replace(lore, { ...record, image });
 }
 
-function applyValidated(lore: Lore, change: Change): Lore {
+function applyValidated(lore: Lore, change: Change, targets: Entry[]): Lore {
   const record =
     lore.types.find((t) => t.id === change.id) ?? lore.entries.find((e) => e.id === change.id);
-  if (change.op === 'type' || change.op === 'entry') return edit(lore, change, record);
+  if (change.op === 'type' || change.op === 'entry') return edit(lore, change, targets, record);
   if (!record) throw new Error('Record unavailable.');
   if (change.op === 'image') return attachImage(lore, record, change.image);
   if (change.op === 'trash') {

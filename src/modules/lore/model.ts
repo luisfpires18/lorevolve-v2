@@ -38,9 +38,9 @@ export type Entry = z.infer<typeof entry> & {
 export type Lore = { types: LoreType[]; entries: Entry[] };
 
 const create = z.boolean().optional();
-export const changeSchema = z.discriminatedUnion('op', [
+export const entryChangeSchema = entry.extend({ op: z.literal('entry'), create });
+export const collectionChanges = [
   loreType.extend({ op: z.literal('type'), create }),
-  entry.extend({ op: z.literal('entry'), create }),
   z.strictObject({ op: z.literal('trash'), id }),
   z.strictObject({
     op: z.literal('restore'),
@@ -50,7 +50,8 @@ export const changeSchema = z.discriminatedUnion('op', [
     mapping: z.record(id, id).optional(),
   }),
   z.strictObject({ op: z.literal('erase'), id }),
-]);
+] as const;
+export const changeSchema = z.discriminatedUnion('op', [entryChangeSchema, ...collectionChanges]);
 
 // Image IDs come exclusively from the private upload operation.
 export const imageSchema = z.strictObject({ op: z.literal('image'), id, image: id.nullable() });

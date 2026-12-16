@@ -26,7 +26,7 @@ export function assembleLore(rows: { id: string; payload: string | null }[]) {
 }
 
 // Only the operation that advanced this universe's revision can write in this D1 batch.
-export function storeRecords(
+export function guardedRows(
   ownerId: string,
   universeId: string,
   state: Lore,
@@ -35,12 +35,20 @@ export function storeRecords(
 ) {
   const items = new Map([...state.types, ...state.entries].map((item) => [item.id, item]));
   const changes = ids.map((id) => ({ id, payload: items.get(id) ?? null }));
+  return sql`select ${universeId},${ownerId},json_extract(value,'$.id'),
+ json_extract(value,'$.payload') from json_each(${JSON.stringify(changes)}) where ${guard}`;
+}
+
+export function storeRecords(
+  ownerId: string,
+  universeId: string,
+  state: Lore,
+  ids: string[],
+  guard: SQL,
+) {
   return db
     .insert(records)
-    .select(
-      sql`select ${universeId},${ownerId},json_extract(value,'$.id'),
- json_extract(value,'$.payload') from json_each(${JSON.stringify(changes)}) where ${guard}`,
-    )
+    .select(guardedRows(ownerId, universeId, state, ids, guard))
     .onConflictDoUpdate({
       target: [records.universeId, records.ownerId, records.id],
       set: { payload: sql`excluded.payload` },

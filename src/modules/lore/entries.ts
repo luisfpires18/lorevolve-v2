@@ -15,8 +15,8 @@ function existingMentions(old?: Entry) {
   return existing;
 }
 
-function checkMentions(lore: Lore, edit: Edit, old?: Entry) {
-  const targets = new Set(lore.entries.filter((e) => !e.trashed).map((e) => e.id));
+function checkMentions(entries: Entry[], edit: Edit, old?: Entry) {
+  const targets = new Set(entries.filter((e) => !e.trashed).map((e) => e.id));
   const existing = existingMentions(old);
   let size = 0;
   for (const span of edit.description) {
@@ -70,9 +70,14 @@ function remap(
   return moved;
 }
 
-export function saveEntry(lore: Lore, edit: Edit, old?: Entry): Entry {
+export function saveEntry(
+  lore: Lore,
+  edit: Edit,
+  old: Entry | undefined,
+  mentions: Entry[],
+): Entry {
   checkDefinitions(lore, edit.id, edit.fields);
-  checkMentions(lore, edit, old);
+  checkMentions(mentions, edit, old);
   const { id, name, typeId, description, fields } = edit;
   const targets = [...effectiveFields(lore, typeId), ...fields];
   let values = edit.values;
