@@ -65,3 +65,9 @@ it('writes nothing on invalid pictures, crops, missing originals or interrupted 
   await expect(stageLoreImage(id, null, { base64 }, bucket)).rejects.toThrow('interrupted');
   expect((await files.list({ prefix: 'lore/' + id + '/' })).objects).toHaveLength(0);
 });
+
+it('bounds private entry originals before transforming or storing them', async () => {
+  await expect(
+    stageLoreImage(crypto.randomUUID(), null, { bytes: new Uint8Array(6 * 1024 * 1024 + 1) }),
+  ).rejects.toThrow('upload limit');
+});

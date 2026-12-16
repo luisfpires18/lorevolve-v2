@@ -1,3 +1,4 @@
+import { ENTRY_MAX_BYTES } from '../../media/limits';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import { records } from './schema';
@@ -53,7 +54,7 @@ export async function stageLoreImage(
   bucket: R2Bucket = files,
 ) {
   let bytes = input.bytes;
-  if (input.base64 !== undefined) bytes = decodePicture(input.base64);
+  if (input.base64 !== undefined) bytes = decodePicture(input.base64, ENTRY_MAX_BYTES);
   if (!bytes) {
     if (!originalKey || input.crop === undefined) throw new Error('Provide an image or a crop.');
     const source = await bucket.get(prefix(id) + z.uuid().parse(originalKey) + '.original');

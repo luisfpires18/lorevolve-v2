@@ -288,3 +288,10 @@ private screen. The notification carries no account data.
 - Editing a submitted name retires its previous result. RenameForm and CreateUniverse keep the submitted value readable during a write and prevent repeated submits. SubmitButton keeps focus and announces the pending label.
 - Enable the rail and drawer buttons once their handlers are attached. A breakpoint change closes the mobile drawer only on entering desktop. Escape restores the opener. Keep the 44px targets through the 320px layout.
 - Keep the article readable on both sides of the layout change. Exercise the same linked record at phone and desktop sizes in both themes in the shared browser and MCP journey.
+
+### Character reviews and originals
+
+Difference shares operation titles, profile changes and private previews with the Lore review.
+Keep the extra human confirmation for permanent deletion across both collections. Accept entry
+pictures and portraits up to 6 MiB through the shared upload and MCP paths. Keep universe
+and account limits independent.

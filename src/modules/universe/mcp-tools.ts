@@ -1,3 +1,4 @@
+import { ENTRY_MAX_BYTES } from '../../media/limits';
 import {
   characterChangeSchema,
   characterQuerySchema,
@@ -35,7 +36,11 @@ const picture = z
   .strictObject({
     ...proposal,
     id: z.uuid(),
-    base64: z.string().min(1).max(2796204).optional(),
+    base64: z
+      .string()
+      .min(1)
+      .max(Math.ceil(ENTRY_MAX_BYTES / 3) * 4)
+      .optional(),
     crop: z
       .strictObject({ x: fraction, y: fraction, width: fraction, height: fraction })
       .optional(),
@@ -99,7 +104,7 @@ const descriptions = {
   propose_lore:
     'Use version from lore_types or lore_entries. Supply a new lowercase UUID and create:true for new records. Send complete fields and values on edits. Restore may map source field IDs to target IDs. Restore and erase require review. Reuse requestId on retry.',
   propose_lore_image:
-    'Use the Lore version and entry ID. Upload base64 up to 2 MiB, re-crop with a normalized square rectangle, or remove:true. Reuse requestId on retry.',
+    'Use the Lore version and entry ID. Upload base64 up to 6 MiB, re-crop with a normalized square rectangle, or remove:true. Reuse requestId on retry.',
   current_universe: 'Read the authorized universe and its current version.',
   propose_change:
     'Propose metadata changes against the current version. Reuse requestId on retry. Set accent to null to inherit.',
