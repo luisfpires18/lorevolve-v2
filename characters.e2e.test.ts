@@ -1,0 +1,109 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { register } from './e2e.helpers';
+import { rune } from './lore.helpers';
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+async function check(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name).toBe(
+    true,
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations, name).toEqual([]);
+  const folder = process.env.CHARACTER_EVIDENCE;
+  if (folder)
+    await page.screenshot({
+      path: folder + '/' + name + '.png',
+      fullPage: !name.includes('preview'),
+    });
+}
+async function create(page: Page) {
+  await register(page, 'Mira');
+  await page.goto('/workspace');
+  await page.getByLabel('Universe name').fill('The Estuary');
+  await button(page, 'Create universe').click();
+  await link(page, 'Characters').click();
+  await link(page, 'New type').click();
+  await page.getByLabel('Type name').fill('Archivist');
+  await button(page, 'Save type').click();
+  await expect(link(page, 'New type')).toBeVisible();
+  await link(page, 'Back to characters').click();
+  await link(page, 'New character').click();
+  await page.getByLabel('Character name').fill('Aster Reed');
+  await page.getByLabel('Type', { exact: true }).selectOption({ label: 'Archivist' });
+  await page.getByLabel('Aliases (one per line)').fill('Starling');
+  await page.getByLabel('Status', { exact: true }).selectOption('Canon');
+  await page.getByLabel('Description').fill('Aster keeps the tidal charts at the ferry house.');
+  await page.getByLabel('Birth', { exact: true }).fill('-14');
+  await page.getByLabel('Death', { exact: true }).fill('-15');
+  await expect(page.getByText('Death cannot precede birth.')).toBeVisible();
+  await page.getByLabel('Death', { exact: true }).clear();
+  await page.getByLabel('Manual age').fill('0');
+  await button(page, 'Save character').click();
+  await expect(page.getByRole('article')).toContainText('Starling');
+}
+async function portraits(page: Page) {
+  await link(page, 'Edit character').click();
+  await page.getByLabel('Manual age').fill('28');
+  await page.getByLabel('Add portrait').setInputFiles(await rune(page));
+  await check(page, 'crop-1440-dark');
+  await button(page, 'Save picture').click();
+  await button(page, 'Re-crop portrait').click();
+  await button(page, 'Reset').click();
+  await button(page, 'Save picture').click();
+  await button(page, 'Remove portrait').click();
+  await page.getByLabel('Add portrait').setInputFiles(await rune(page, 2));
+  await button(page, 'Save picture').click();
+  await page.getByLabel('Replace portrait').setInputFiles(await rune(page, 1));
+  await button(page, 'Save picture').click();
+  await expect(button(page, 'Re-crop portrait')).toBeEnabled();
+  await expect(page.getByLabel('Manual age')).toHaveValue('28');
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await check(page, 'edit-1440-dark');
+  await button(page, 'Save character').click();
+  await expect(page.getByRole('article')).toContainText('28');
+}
+test('author, frame and find a character by alias and status', async ({ page }) => {
+  test.setTimeout(150000);
+
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await create(page);
+  await portraits(page);
+  await check(page, 'profile-1440-dark');
+  await link(page, 'Back to characters').click();
+  const search = page.getByRole('searchbox', { name: 'Search characters' });
+  await search.fill('starling');
+  await button(page, 'Filters').click();
+  const status = page.getByLabel('Filter by status');
+  await status.selectOption('Idea');
+  const open = page.getByRole('button', { name: /Preview Aster Reed/ });
+  await expect(open).toHaveCount(0);
+  await status.selectOption('Canon');
+  await expect(open).toBeVisible();
+  await check(page, 'filters-1440-dark');
+  await button(page, 'Reset filters').click();
+  await button(page, 'List').click();
+  await open.press('Enter');
+  await check(page, 'preview-1440-dark');
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await button(page, 'Grid').click();
+  for (const width of [1440, 768, 390, 320]) {
+    const theme = width === 1440 ? 'dark' : 'light';
+    await page.emulateMedia({ colorScheme: theme });
+    await page.setViewportSize({ width, height: 860 });
+    await check(page, 'characters-' + String(width) + '-' + theme);
+  }
+  await open.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await check(page, 'preview-320-light');
+  await link(page, 'Open character').click();
+  await link(page, 'Edit character').click();
+  await expect(page.getByLabel('Manual age')).toHaveValue('28');
+  await check(page, 'edit-320-light');
+});

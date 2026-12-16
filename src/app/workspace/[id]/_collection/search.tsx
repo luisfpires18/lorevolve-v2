@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import type { Query } from '../../../../modules/lore';
+import { StatusPicker } from './character';
 import { Icon } from '../../../../ui/icon';
 import { Button } from '../../../../ui/button';
 import { CollectionTools, SearchField, NameOrder } from '../../../../ui/collection';
 import { Select } from '../../../../ui/select';
 import { TypePicker, ValueInput, withValue } from './fields';
-import { typePath, useLore } from './context';
+import { type Criteria, typePath, useCollection } from './context';
 function filteredLabel(count: number) {
   return count ? 'Filters (' + String(count) + ')' : 'Filters';
 }
@@ -13,12 +13,12 @@ function canReset(q: string, count: number, sort: string, extra: string[]) {
   return !!q || count > 0 || sort === 'desc' || extra.length > 0;
 }
 export interface SearchProps {
-  criteria: Query;
-  update: (next: Query) => void;
+  criteria: Criteria;
+  update: (next: Criteria) => void;
 }
 
 export function Search({ criteria, update, children }: SearchProps & { children: ReactNode }) {
-  const { state } = useLore();
+  const { state, domain, labels } = useCollection();
   const [expanded, setExpanded] = useState(false);
   const { q = '', sort = 'asc', typeId = '', filters = {} } = criteria;
   const [extra, setExtra] = useState<string[]>([]);
@@ -48,13 +48,13 @@ export function Search({ criteria, update, children }: SearchProps & { children:
       }}
     />
   );
-  const count = Object.keys(filters).length + Number(!!typeId);
+  const count = Object.keys(filters).length + Number(!!typeId) + Number(!!criteria.status);
 
   return (
     <div className="grid gap-3 max-md:has-[button[aria-expanded=false]]:sticky max-md:top-0 max-md:z-10 max-md:bg-background">
       <CollectionTools>
         <SearchField
-          label="Search lore"
+          label={'Search ' + labels.catalogue.toLowerCase()}
           value={q}
           update={(value) => {
             update({ ...criteria, q: value });
@@ -75,7 +75,7 @@ export function Search({ criteria, update, children }: SearchProps & { children:
           </span>
         </Button>
         <NameOrder
-          value={sort === 'desc' ? 'desc' : 'asc'}
+          value={sort}
           update={(value) => {
             update({ ...criteria, sort: value });
           }}
@@ -90,6 +90,15 @@ export function Search({ criteria, update, children }: SearchProps & { children:
       {expanded && (
         <div className="grid gap-3 rounded-control bg-surface p-4 sm:grid-cols-2">
           {typePicker}
+          {domain === 'character' && (
+            <StatusPicker
+              filter
+              value={criteria.status}
+              update={(status) => {
+                update({ ...criteria, status });
+              }}
+            />
+          )}
           {fields.length > 0 && (
             <Select
               label="Add field filter"

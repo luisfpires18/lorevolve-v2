@@ -1,12 +1,17 @@
+import { useCollection } from './context';
 import type { ReactNode } from 'react';
 import { CollectionHeader } from '../../../../ui/collection';
 import { Icon } from '../../../../ui/icon';
 import { Button, buttonClasses } from '../../../../ui/button';
 
 export function Tabs({ route }: { route: string }) {
+  const { labels } = useCollection();
   const current = route.split('/')[0];
   return (
-    <nav className="flex flex-wrap items-center text-sm font-medium sm:gap-1" aria-label="Lore">
+    <nav
+      className="flex flex-wrap items-center text-sm font-medium sm:gap-1"
+      aria-label={labels.catalogue}
+    >
       {['catalogue', 'types', 'trash'].map((view) => (
         <a
           key={view}
@@ -16,7 +21,7 @@ export function Tabs({ route }: { route: string }) {
           aria-current={view === current ? 'page' : undefined}
         >
           {view === 'catalogue' && route !== 'catalogue'
-            ? 'Back to lore'
+            ? 'Back to ' + labels.catalogue.toLowerCase()
             : view.charAt(0).toUpperCase() + view.slice(1)}
         </a>
       ))}
@@ -24,27 +29,30 @@ export function Tabs({ route }: { route: string }) {
   );
 }
 
-const titles = { catalogue: 'Lore', types: 'Lore types', trash: 'Trash' };
-export function LoreHeader({
+export function CatalogueTitle({
   route,
   total,
   children,
 }: {
-  route: keyof typeof titles;
+  route: 'catalogue' | 'types' | 'trash';
   total: number;
   children?: ReactNode;
 }) {
+  const { labels } = useCollection();
+  const back = 'Back to ' + labels.catalogue.toLowerCase();
+  const refresh = 'Refresh ' + labels.catalogue.toLowerCase();
   const count =
     route === 'catalogue' ? (
       <>
-        {total} <span className="max-sm:sr-only">{total === 1 ? 'entry' : 'entries'}</span>
+        {total}{' '}
+        <span className="max-sm:sr-only">{total === 1 ? labels.single : labels.plural}</span>
       </>
     ) : (
       total
     );
   return (
     <CollectionHeader
-      title={titles[route]}
+      title={labels[route]}
       count={count}
       tools={
         <>
@@ -53,8 +61,8 @@ export function LoreHeader({
           </div>
           <Button
             variant="swatch"
-            aria-label="Refresh lore"
-            title="Refresh lore"
+            aria-label={refresh}
+            title={refresh}
             onClick={() => {
               location.reload();
             }}
@@ -65,13 +73,9 @@ export function LoreHeader({
       }
     >
       {route !== 'catalogue' && (
-        <a
-          className={buttonClasses('quiet') + ' no-underline'}
-          href="#catalogue"
-          title="Back to lore"
-        >
+        <a className={buttonClasses('quiet') + ' no-underline'} href="#catalogue" title={back}>
           <Icon path="M19 12H5m7-7-7 7 7 7" />
-          <span className="max-lg:sr-only lg:ml-2">Back to lore</span>
+          <span className="max-lg:sr-only lg:ml-2">{back}</span>
         </a>
       )}
       {children}

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PICTURE_MAX_BYTES } from '../media/limits';
+import { PICTURE_MAX_BYTES, ENTRY_MAX_BYTES } from '../media/limits';
 import type { Crop } from '../media/crop';
 import { ImageCropDialog, openPicture } from './image-crop.client';
 import { Button } from './button';
@@ -8,7 +8,7 @@ import { Field } from './field';
 import { Notice } from './notice';
 
 interface Props {
-  kind: 'picture' | 'icon' | 'cover';
+  kind: 'picture' | 'portrait' | 'icon' | 'cover';
   url: string | null;
   endpoint: string;
   version: number;
@@ -16,9 +16,18 @@ interface Props {
   onSaved: (response: Response) => Promise<void> | void;
 }
 
-async function openDraft(url: string, file?: File) {
+function limit(kind: Props['kind']) {
+  return kind === 'picture' || kind === 'portrait' ? ENTRY_MAX_BYTES : PICTURE_MAX_BYTES;
+}
+function formats(kind: Props['kind']) {
+  return 'PNG, JPEG or WebP up to ' + String(limit(kind) / (1024 * 1024)) + ' MiB';
+}
+export function PictureHint({ kind }: { kind: Props['kind'] }) {
+  return <p className="text-sm text-muted">{formats(kind)}. Image changes save immediately.</p>;
+}
+async function openDraft(url: string, kind: Props['kind'], file?: File) {
   if (file) {
-    if (file.size > PICTURE_MAX_BYTES) throw new Error('Image exceeds 2 MiB.');
+    if (file.size > limit(kind)) throw new Error('Image exceeds upload limit.');
     return { picture: await openPicture(file), file, initial: null };
   }
   const source = new URL(url, window.location.origin);
@@ -69,11 +78,11 @@ export function PictureEditor({ kind, url, endpoint, version, children, onSaved 
     setBusy(true);
     setError(null);
     try {
-      setDraft(await openDraft(url ?? '', file));
+      setDraft(await openDraft(url ?? '', kind, file));
     } catch {
       setError(
         file
-          ? 'Could not open this image. Use PNG, JPEG or WebP up to 2 MB.'
+          ? 'Could not open this image. Use ' + formats(kind) + '.'
           : 'Could not load the original. Try again or choose a replacement.',
       );
     } finally {

@@ -1,3 +1,4 @@
+import { useCollection } from './context';
 import { useEffect, useRef } from 'react';
 import { Icon } from '../../../../ui/icon';
 import { Button } from '../../../../ui/button';
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export function Preview({ entry, close, step }: Props) {
+  const { labels } = useCollection();
   const ref = useRef<HTMLDialogElement>(null);
   const dismiss = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -74,8 +76,8 @@ export function Preview({ entry, close, step }: Props) {
             <>
               <Button
                 variant="swatch"
-                aria-label="Previous entry"
-                title="Previous entry"
+                aria-label={'Previous ' + labels.single}
+                title={'Previous ' + labels.single}
                 onClick={() => {
                   step(-1);
                 }}
@@ -84,8 +86,8 @@ export function Preview({ entry, close, step }: Props) {
               </Button>
               <Button
                 variant="swatch"
-                aria-label="Next entry"
-                title="Next entry"
+                aria-label={'Next ' + labels.single}
+                title={'Next ' + labels.single}
                 onClick={() => {
                   step(1);
                 }}

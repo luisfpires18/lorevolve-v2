@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { query, type Entry, type Query } from '../../../../modules/lore';
+import { type Entry } from '../../../../modules/lore';
 import { Icon } from '../../../../ui/icon';
 import { NewLink, ViewSwitch } from '../../../../ui/collection';
 import { usePreference } from '../../../../ui/use-preference';
 import { Button } from '../../../../ui/button';
-import { Checkbox } from '../../../../ui/checkbox';
+import { SelectRow } from '../../../../ui/checkbox';
 import { Results } from '../../../../ui/results';
 import { Notice } from '../../../../ui/notice';
-import { useLore } from './context';
+import { type Criteria, useCollection } from './context';
 import { Summary } from './summary';
 import { Preview, reveal } from './preview';
 import { Removal } from './removal';
-import { LoreHeader } from './tabs';
+import { CatalogueTitle } from './tabs';
 import { Search, type SearchProps } from './search';
 
 function Matches({
@@ -23,7 +23,7 @@ function Matches({
   list: boolean;
   selecting: boolean;
 }) {
-  const { remember } = useLore();
+  const { remember } = useCollection();
   const [active, setActive] = useState('');
   const [recent, setRecent] = useState('');
   const position = entries.findIndex((item) => item.id === active);
@@ -66,16 +66,9 @@ function Matches({
               ].join(' ')}
             >
               {selecting && (
-                <Checkbox
-                  checked={selected.includes(entry.id)}
-                  onChange={(checked) => {
-                    setSelected(
-                      checked ? [...selected, entry.id] : selected.filter((id) => id !== entry.id),
-                    );
-                  }}
-                >
-                  <span className="sr-only">Select {entry.name}</span>
-                </Checkbox>
+                <SelectRow id={entry.id} selected={selected} update={setSelected}>
+                  {entry.name}
+                </SelectRow>
               )}
               <Button
                 variant="result"
@@ -113,9 +106,10 @@ function Matches({
 }
 
 const size = 24;
-function matches(state: Parameters<typeof query>[0], options: Query) {
+type Collection = ReturnType<typeof useCollection>;
+function matches({ state, labels }: Collection, options: Criteria) {
   try {
-    return { ...query(state, options), error: '' };
+    return { ...labels.find(state, options), error: '' };
   } catch {
     return {
       items: [],
@@ -136,13 +130,15 @@ function CatalogueHeader({
   selecting: boolean;
   setSelecting: (value: boolean) => void;
 }) {
+  const { labels } = useCollection();
+  const select = selecting ? 'Cancel selection' : 'Select ' + labels.plural;
   return (
-    <LoreHeader route="catalogue" total={total}>
+    <CatalogueTitle route="catalogue" total={total}>
       {total > 0 && (
         <Button
           variant="quiet"
           aria-pressed={selecting}
-          title={selecting ? 'Cancel selection' : 'Select entries'}
+          title={select}
           onClick={() => {
             setSelecting(!selecting);
           }}
@@ -150,29 +146,28 @@ function CatalogueHeader({
           <span className="sm:hidden">
             <Icon path="M4 5h16v15H4zM8 12l3 3 6-7" />
           </span>
-          <span className="max-sm:sr-only">
-            {selecting ? 'Cancel selection' : 'Select entries'}
-          </span>
+          <span className="max-sm:sr-only">{select}</span>
         </Button>
       )}
       <NewLink href={hasTypes ? '#new-entry' : '#new-type'}>
-        {hasTypes ? 'New entry' : 'New type'}
+        {hasTypes ? 'New ' + labels.single : 'New type'}
       </NewLink>
-    </LoreHeader>
+    </CatalogueTitle>
   );
 }
-function emptyMessage(hasTypes: boolean, entries: Entry[]) {
-  if (!hasTypes) return 'Create a type such as Rune or Profession to start your collection.';
+function emptyMessage(hasTypes: boolean, entries: Entry[], labels: Collection['labels']) {
+  if (!hasTypes) return 'Create a type such as ' + labels.examples + ' to start your collection.';
   if (!entries.some((entry) => !entry.trashed))
-    return 'No entries yet. Choose New entry to start writing.';
-  return 'No matching entries. Try another search or reset your filters.';
+    return 'No ' + labels.plural + ' yet. Choose New ' + labels.single + ' to start writing.';
+  return 'No matching ' + labels.plural + '. Try another search or reset your filters.';
 }
 
 export function Catalogue({ criteria, update }: SearchProps) {
-  const { state } = useLore();
+  const collection = useCollection();
+  const { state, domain, labels } = collection;
   const [selecting, setSelecting] = useState(false);
-  const [view, setView] = usePreference('lore:layout');
-  const { items, total, error } = matches(state, { ...criteria, limit: size });
+  const [view, setView] = usePreference(domain + ':layout');
+  const { items, total, error } = matches(collection, { ...criteria, limit: size });
   const offset = criteria.offset ?? 0;
   const hasTypes = state.types.some((t) => !t.trashed);
   return (
@@ -207,7 +202,7 @@ export function Catalogue({ criteria, update }: SearchProps) {
           list={view === 'list'}
         />
       ) : (
-        <p className="text-muted">{emptyMessage(hasTypes, state.entries)}</p>
+        <p className="text-muted">{emptyMessage(hasTypes, state.entries, labels)}</p>
       )}
       {(total > size || offset > 0) && (
         <div className="flex flex-wrap items-center justify-center gap-3">

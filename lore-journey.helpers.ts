@@ -47,16 +47,33 @@ function samples() {
   return { rank, bound, root, sword, great, rune, profession, seal, keeper, blade };
 }
 
-function journey(page: Page, path: string, call: Client, out: string) {
-  const version = async () => Number((await call('lore_types', {})).version);
+function captures(page: Page, out: string, prefix: string) {
   const shot = (name: string) =>
-    page.screenshot({ path: out + '/' + name + '.png', fullPage: false });
+    page.screenshot({ path: out + '/' + prefix + name + '.png', fullPage: false });
+  return { shot, article: () => articleViews(page, shot) };
+}
+
+async function replay(call: Client, tool: string, args: object, status: string) {
+  const result = await call(tool, args);
+  expect(result.status).toBe(status);
+  expect(await call(tool, args)).toEqual(result);
+  return result.id;
+}
+
+export function journey(
+  page: Page,
+  path: string,
+  call: Client,
+  out: string,
+  domain: 'lore' | 'character' = 'lore',
+) {
+  const operation = 'propose_' + domain;
+  const prefix = domain === 'lore' ? '' : 'character-';
+  const version = async () => Number((await call(domain + '_types', {})).version);
+  const { shot, article } = captures(page, out, prefix);
   const propose = async (change: object, status = 'automatic', revision?: number) => {
     const input = { requestId: uuid(), version: revision ?? (await version()), change };
-    const result = await call('propose_lore', input);
-    expect(result.status).toBe(status);
-    expect(await call('propose_lore', input)).toEqual(result);
-    return result.id;
+    return replay(call, operation, input, status);
   };
   async function decide(id: unknown, choice: 'Approve' | 'Reject', erase = false) {
     await page.goto(path + '/changes');
@@ -77,11 +94,19 @@ function journey(page: Page, path: string, call: Client, out: string) {
   }
   const picture = async (options: object) => {
     const args = { requestId: uuid(), version: await version(), ...options };
-    const result = await call('propose_lore_image', args);
-    expect(result.status).toBe('automatic');
-    expect(await call('propose_lore_image', args)).toEqual(result);
+    await replay(call, operation + '_image', args, 'automatic');
   };
-  return { version, shot, propose, decide, picture, call, page, path };
+  return {
+    version,
+    shot,
+    propose,
+    decide,
+    picture,
+    call,
+    page,
+    path,
+    article,
+  };
 }
 type Journey = ReturnType<typeof journey>;
 type Samples = ReturnType<typeof samples>;
@@ -116,7 +141,7 @@ async function populate(j: Journey, s: Samples) {
   );
 }
 
-async function articleViews({ page, shot }: Journey) {
+async function articleViews(page: Page, shot: (name: string) => Promise<Buffer>) {
   const initial = page.viewportSize();
   if (!initial) throw new Error('Article checks need a viewport.');
   for (const width of [1440, 390]) {
@@ -173,7 +198,7 @@ async function browser(j: Journey, s: Samples) {
   await btn('Save entry').click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 15000 });
   expect((await call('lore_detail', { id: s.blade.id })).name).toBe(name);
-  await articleViews(j);
+  await j.article();
   await page.getByRole('link', { name: 'Back to lore' }).click();
   await expect(page.getByLabel('Search lore')).toHaveValue('watch');
   await expect(btn('Preview ' + name)).toBeVisible();

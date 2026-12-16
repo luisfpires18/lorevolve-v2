@@ -1,0 +1,26 @@
+import { notFound } from 'next/navigation';
+import { requireActor } from '@/app/actor';
+import { SessionCheck } from '@/app/session-check.client';
+import { readUniverse, readLore } from '@/modules/universe/server';
+import type { Domain } from './context';
+import { CollectionWorkspace } from './workspace.client';
+import { save } from './actions';
+
+export async function CollectionPage({ id, domain }: { id: string; domain: Domain }) {
+  const section = domain === 'character' ? '/characters' : '/lore';
+  const actor = await requireActor('/workspace/' + id + section);
+  if (!(await readUniverse(actor, id))) notFound();
+  const data = await readLore(actor, id, domain);
+  return (
+    <>
+      <SessionCheck actor={actor.id} />
+      <CollectionWorkspace
+        key={id + domain}
+        domain={domain}
+        universeId={id}
+        {...data}
+        save={save.bind(null, id, domain)}
+      />
+    </>
+  );
+}

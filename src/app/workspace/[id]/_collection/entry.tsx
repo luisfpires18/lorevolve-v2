@@ -1,3 +1,4 @@
+import { useProfile } from './character';
 import { useEffect, useState } from 'react';
 import {
   effectiveFields,
@@ -9,10 +10,10 @@ import { Button, buttonClasses } from '../../../../ui/button';
 import { Field } from '../../../../ui/field';
 import { Notice } from '../../../../ui/notice';
 import { RichTextEditor } from '../../../../ui/rich-text.client';
-import { preview, useLore } from './context';
+import { preview, useCollection } from './context';
 import { Definitions } from './definitions';
 import { fieldSources, TypePicker, ValueInput, withValue } from './fields';
-import { LorePictureEditor } from './images.client';
+import { EntryPictureEditor } from './images.client';
 
 const link = (id: string) => '#entry/' + id;
 function ValueFields({
@@ -26,7 +27,7 @@ function ValueFields({
   setValues: (next: Entry['values']) => void;
   previous: Definition[];
 }) {
-  const { state } = useLore();
+  const { state } = useCollection();
   const sources = fieldSources(state.types);
   return (
     <div className="grid min-w-0 gap-4">
@@ -99,11 +100,11 @@ function inheritedFields(state: Parameters<typeof effectiveFields>[0], typeId: s
 }
 
 // No draft content leaves the tab. Guard links and browser reload while editing.
-function useDraftWarning(dirty: boolean) {
+function useDraftWarning(dirty: boolean, single: string) {
   useEffect(() => {
     if (!dirty) return;
     const editor = location.href;
-    const discard = () => window.confirm('Discard unsaved changes to this entry?');
+    const discard = () => window.confirm('Discard unsaved changes to this ' + single + '?');
     let leaving = false;
     function leave(event: BeforeUnloadEvent) {
       if (!leaving) event.preventDefault();
@@ -132,11 +133,66 @@ function useDraftWarning(dirty: boolean) {
       window.removeEventListener('popstate', back, true);
       document.removeEventListener('click', follow, true);
     };
-  }, [dirty]);
+  }, [dirty, single]);
+}
+
+function EditActions({
+  id,
+  creating,
+  dirty,
+  disabled,
+}: {
+  id: string;
+  creating: boolean;
+  dirty: boolean;
+  disabled: boolean;
+}) {
+  const { labels } = useCollection();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h1>
+        {creating ? 'New' : 'Edit'} {labels.single}
+      </h1>
+      {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
+      <div className="ml-auto flex items-center gap-4">
+        <a
+          href={creating ? '#catalogue' : link(id)}
+          className={buttonClasses('quiet') + ' no-underline'}
+        >
+          Cancel
+        </a>
+        <Button type="submit" disabled={disabled}>
+          Save {labels.single}
+        </Button>
+      </div>
+    </div>
+  );
+}
+function PictureSection({ entry }: { entry?: Entry }) {
+  const { labels, universeId, version, onSaved } = useCollection();
+  return (
+    <section className="grid min-w-0 gap-3 border-t border-border pt-4">
+      <h2 className="text-lg">{labels.picture === 'picture' ? 'Picture' : 'Portrait'}</h2>
+      {entry ? (
+        <EntryPictureEditor
+          entry={entry}
+          universeId={universeId}
+          version={version}
+          onSaved={onSaved}
+        />
+      ) : (
+        <p className="text-sm text-muted">
+          Save your {labels.single} before adding a {labels.picture}.
+        </p>
+      )}
+    </section>
+  );
 }
 
 export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?: string }) {
-  const { state, universeId, version, save, onSaved, busy } = useLore();
+  const collection = useCollection();
+  const { state, targets, domain, labels, save, busy } = collection;
+  const profile = useProfile(entry, domain === 'character');
   const [initial] = useState(() => initialEntry(entry, initialType));
   const { id } = initial;
   const [name, setName] = useState(initial.name);
@@ -145,6 +201,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
   const [values, setValues] = useState<Entry['values']>(initial.values);
   const [fields, setFields] = useState<Entry['fields']>(initial.fields);
   const change: Change = {
+    ...profile.data,
     op: 'entry',
     create: !entry,
     id,
@@ -156,7 +213,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
   };
   const inherited = inheritedFields(state, typeId);
   const previous = previousSchema(entry, typeId, state);
-  const warning = checkEdit(change, state);
+  const warning = profile.invalid ? '' : checkEdit(change, collection);
   const shared = { values, setValues, previous };
   function update(next: Definition[]) {
     const kept = new Set(next.map((f) => f.id));
@@ -169,36 +226,27 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
     );
     setFields(next);
   }
-  const dirty = hasEdits(change, initial);
-  useDraftWarning(dirty && !busy);
+  const dirty = profile.dirty || hasEdits(change, initial);
+  useDraftWarning(dirty && !busy, labels.single);
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        save([change], 'entry/' + id);
+        if (!profile.invalid) save([change], 'entry/' + id);
       }}
       className="grid min-w-0 gap-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1>{entry ? 'Edit entry' : 'New entry'}</h1>
-        {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
-        <div className="ml-auto flex items-center gap-4">
-          <a
-            href={entry ? link(id) : '#catalogue'}
-            className={buttonClasses('quiet') + ' no-underline'}
-          >
-            Cancel
-          </a>
-          <Button type="submit" disabled={busy || !!warning || !typeId}>
-            Save entry
-          </Button>
-        </div>
-      </div>
+      <EditActions
+        id={id}
+        creating={!entry}
+        dirty={dirty}
+        disabled={busy || !!warning || !typeId || profile.invalid}
+      />
       {warning && <Notice tone="error">{warning}</Notice>}
       <div className="grid min-w-0 items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)] xl:gap-10">
         <div className="entry-writing grid min-w-0 gap-5">
           <Field
-            label="Entry name"
+            label={labels.label + ' name'}
             name="name"
             required
             maxLength={160}
@@ -207,14 +255,11 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
               setName(event.target.value);
             }}
           />
-          <RichTextEditor
-            value={description}
-            onChange={setDescription}
-            targets={state.entries.filter((e) => !e.trashed)}
-          />
+          <RichTextEditor value={description} onChange={setDescription} targets={targets} />
         </div>
         <div className="grid min-w-0 gap-6">
           <TypePicker label="Type" empty="Choose a type" value={typeId} onChange={setType} />
+          {profile.fields}
           {inherited.length > 0 && (
             <section className="grid min-w-0 gap-3">
               <h2 className="text-lg">Type fields</h2>
@@ -222,23 +267,11 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
             </section>
           )}
           <section className="grid min-w-0 gap-3">
-            <h2 className="text-lg">Entry-only fields</h2>
+            <h2 className="text-lg">{labels.label}-only fields</h2>
             <ValueFields {...shared} fields={fields} />
             <Definitions fields={fields} onChange={update} compact />
           </section>
-          <section className="grid min-w-0 gap-3 border-t border-border pt-4">
-            <h2 className="text-lg">Picture</h2>
-            {entry ? (
-              <LorePictureEditor
-                entry={entry}
-                universeId={universeId}
-                version={version}
-                onSaved={onSaved}
-              />
-            ) : (
-              <p className="text-sm text-muted">Save your entry before adding a picture.</p>
-            )}
-          </section>
+          <PictureSection entry={entry} />
         </div>
       </div>
     </form>

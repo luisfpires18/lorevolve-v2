@@ -1,10 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
-import type { Change, Lore, Query } from '../../../../modules/lore';
+import type { Change, Lore, Entry } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
-import { Context, useLocation, useLore, type Snapshot } from './context';
+import {
+  Context,
+  useLocation,
+  useCollection,
+  type Snapshot,
+  type Domain,
+  type Criteria,
+} from './context';
 import { Tabs } from './tabs';
 import { Catalogue } from './catalogue';
 import { EditEntry } from './entry';
@@ -13,6 +20,8 @@ import { Restore, Trash } from './trash';
 import { EditType, Types } from './types';
 
 interface Props {
+  domain: Domain;
+  targets: Entry[];
   state: Lore;
   version: number;
   universeId: string;
@@ -20,7 +29,7 @@ interface Props {
 }
 
 function DetailPage({ view, id }: { view: string; id?: string }) {
-  const { state } = useLore();
+  const { state } = useCollection();
   const entry = state.entries.find((item) => item.id === id);
   const type = state.types.find((item) => item.id === id);
   const item = entry ?? type;
@@ -39,11 +48,12 @@ function Pages({
   update,
 }: {
   route: string;
-  criteria: Query;
-  update: (criteria: Query) => void;
+  criteria: Criteria;
+  update: (criteria: Criteria) => void;
 }) {
   const [view, id] = route.split('/');
-  if (!route) return <p role="status">Loading lore…</p>;
+  const { labels } = useCollection();
+  if (!route) return <p role="status">Loading {labels.catalogue.toLowerCase()}…</p>;
   if (view === 'catalogue') return <Catalogue criteria={criteria} update={update} />;
   if (view === 'trash') return <Trash />;
   if (view === 'types') return <Types />;
@@ -95,7 +105,7 @@ function useRestorePosition(route: string) {
 function useCatalogueQuery() {
   const hash = useLocation();
   const type = hash.startsWith('catalogue/') ? hash.slice(10) : '';
-  const [criteria, update] = useState<Query>({});
+  const [criteria, update] = useState<Criteria>({});
   const [previous, setPrevious] = useState('');
   if (type !== previous) {
     setPrevious(type);
@@ -104,7 +114,7 @@ function useCatalogueQuery() {
   return { route: type ? 'catalogue' : hash, criteria, update };
 }
 
-export function LoreWorkspace({ state, version, universeId, save }: Props) {
+export function CollectionWorkspace({ state, version, universeId, save, domain, targets }: Props) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ state, version, errors: [] });
   const { route, criteria, update } = useCatalogueQuery();
   const [busy, start] = useTransition();
@@ -142,6 +152,9 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
     <Context.Provider
       value={{
         ...snapshot,
+        domain,
+        targets:
+          domain === 'character' ? targets : snapshot.state.entries.filter((item) => !item.trashed),
         universeId,
         remember,
         busy: busy || conflict,

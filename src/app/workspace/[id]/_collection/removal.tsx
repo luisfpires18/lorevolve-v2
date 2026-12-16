@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { apply, type Change, type Entry, type LoreType } from '../../../../modules/lore';
+import { type Change, type Entry, type LoreType } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
-import { useLore } from './context';
+import { useCollection, preview } from './context';
 
 type Item = Entry | LoreType;
 function Impact({ item }: { item: Item }) {
-  const { state } = useLore();
-  const mentions = state.entries.filter((entry) =>
-    entry.description.some((span) => 'mention' in span && span.mention === item.id),
-  );
+  const { state, domain, labels } = useCollection();
+  const mentions =
+    domain === 'character'
+      ? []
+      : state.entries.filter((entry) =>
+          entry.description.some((span) => 'mention' in span && span.mention === item.id),
+        );
   const children = state.types.filter((type) => type.parentId === item.id);
   const entries = state.entries.filter((entry) => entry.typeId === item.id);
   return (
     <li className="border-b border-border py-2">
-      <strong>{item.name}</strong> · {'parentId' in item ? 'Type' : 'Entry'}
-      {'image' in item && item.image && ' with picture'}
+      <strong>{item.name}</strong> · {'parentId' in item ? 'Type' : labels.label}
+      {'image' in item && item.image && ' with ' + labels.picture}
       {mentions.length > 0 && (
         <p>Links will be unavailable in {mentions.map((e) => e.name).join(', ')}.</p>
       )}
@@ -43,22 +46,19 @@ function Confirm({
   cancel: () => void;
   destination: string;
 }) {
-  const { state, busy, save } = useLore();
+  const collection = useCollection();
+  const { busy, save } = collection;
   const safeAction = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     safeAction.current?.focus();
   }, []);
   const changes = items.map((item): Change => ({ op: erase ? 'erase' : 'trash', id: item.id }));
   function failure(item: Item) {
-    try {
-      const before = erase && !item.trashed ? apply(state, { op: 'trash', id: item.id }) : state;
-      apply(before, { op: erase ? 'erase' : 'trash', id: item.id });
-      return '';
-    } catch (error) {
-      return (
-        item.name + ' · ' + (error instanceof Error ? error.message : 'Cannot remove this item.')
-      );
-    }
+    const trash: Change = { op: 'trash', id: item.id };
+    const steps: Change[] = erase && !item.trashed ? [trash] : [];
+    steps.push({ op: erase ? 'erase' : 'trash', id: item.id });
+    const { error } = preview(collection, steps);
+    return error ? item.name + ' · ' + error : '';
   }
   const errors = items.map(failure).filter(Boolean);
   return (

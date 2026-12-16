@@ -96,6 +96,8 @@ Shared controls live in `src/ui`. Route compositions stay with the screens that 
 | `Button`           | Shared actions, selection, result rows and explicit destruction                                                                       | `primary`, `secondary`, `quiet`, `result`, `danger`, `swatch`, `disclosure`, `menu` | `src/ui/button.tsx`                          |
 | `ButtonLink`       | Navigation actions that match their corresponding Button variant                                                                      | `primary`, `secondary`                                                              | `src/ui/button.tsx`                          |
 | `SubmitButton`     | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary`                                                              | `src/ui/submit-button.client.tsx`            |
+| `SelectRow`        | Toggle an identified row in results, Trash or AI Changes with a 44px target.                                                          | Controlled                                                                          | `src/ui/checkbox.tsx`                        |
+| `PictureHint`      | Show the file formats, size limit and immediate save behavior of PictureEditor.                                                       | Universe artwork, entry pictures and portraits                                      | `src/ui/picture-editor.client.tsx`           |
 | `Checkbox`         | Labelled boolean setting with a 44px target                                                                                           | controlled                                                                          | `src/ui/checkbox.tsx`                        |
 | `AccentPicker`     | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled                                                                          | `src/ui/accent-picker.client.tsx`            |
 | `Field`            | Labelled input, including text and icon file actions; hint and error under the field and announced                                    | hint, error                                                                         | `src/ui/field.tsx`                           |
@@ -223,12 +225,24 @@ only for a signed-in user. Installation uses the browser's own controls. There i
 worker or offline cache. Sign-out in one window tells the other signed-in windows to leave the
 private screen. The notification carries no account data.
 
+## Shared collections
+
+| Component                                                        | Responsibility                                                                              | Variants            | Location                                                       |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
+| `CollectionWorkspace`                                            | Keep one authorized snapshot, focus, history, labels and save behavior for each collection. | Lore and Characters | `workspace/[id]/_collection/workspace.client.tsx`              |
+| `Catalogue` and `Summary`                                        | One results layout with search, typed filters, selection, pages, thumbnails and previews.   | Cards or list       | `workspace/[id]/_collection/catalogue.tsx` and `summary.tsx`   |
+| `EntryDetails` and `FactList`                                    | Share the reading layout, typed values and chronology.                                      | Preview and profile | `workspace/[id]/_collection/profile.tsx` and `fields.tsx`      |
+| `EditEntry` and `EntryPictureEditor`                             | Compose writing, field definitions and private image controls.                              | Picture or portrait | `workspace/[id]/_collection/entry.tsx` and `images.client.tsx` |
+| `ProfileFields`, `StatusPicker`, `Identity` and `CharacterFacts` | Add aliases, canon status and chronology to shared surfaces.                                | Characters          | `workspace/[id]/_collection/character.tsx`                     |
+
+The rail and drawer route Types and Trash to the open collection. Keep the two catalogues' layout preferences separate. A character can mention active Lore entries in its universe. Resolve those links in the catalogue, preview, profile and editor through the same targets. Display the saved status with the type, aliases below the name and known dates and age beside other facts. Preserve signed years. Keep an empty date empty. Use the same error announcement on Field and TextArea.
+
 ## Universe workspace
 
 - `TextArea` in `src/ui/field.tsx` uses the Field label and error pattern for multiline descriptions.
 - `CreateUniverse` preserves the typed name on failure. The private `EmptyWorkspace` includes the form, while the public illustration stays read-only.
 - `Chooser` opens CreateUniverse in Dialog after the first universe. Its labelled search covers names and descriptions. Grid and List preserve the search and use an independent layout preference.
-- Use CollectionHeader above CollectionTools on My Universes, Lore and Types. Keep the same fluid width, title scale and action alignment. LoreHeader also serves Trash. Bound reading and editing forms inside the shared workspace. Standalone actions use a Button or its link variant. Reserve underlined links for inline references.
+- Use CollectionHeader above CollectionTools on My Universes, Lore, Characters and Types. Keep the same fluid width, title scale and action alignment. CatalogueTitle also serves Trash. Bound reading and editing forms inside the shared workspace. Standalone actions use a Button or its link variant. Reserve underlined links for inline references.
 - `UniverseList` pairs names with saved artwork. If no world has a cover, use compact identities with icons or initials. Otherwise show covers with a monogram fallback. A short ID distinguishes worlds with the same name.
 - The selected universe occupies the viewport. The root header retains its account menu and session marker, with space reserved in the desktop rail footer or the mobile bar. My Universes and Account share the full-width outer column. Bound the editable fields inside it.
 - `WorkspaceNavigation` uses a 14.75rem rail and a native drawer below 64rem. The universe identity switches worlds. The rail follows Lore fragments and replaces duplicate Types and Trash links while expanded. `SkipLink` bypasses the rail without changing a Lore fragment. Pending scroll and heading restoration must respect focus on the skip link, its destination or a control in the newly opened page.
@@ -241,20 +255,20 @@ private screen. The notification carries no account data.
 ### Universe overview
 
 - `UniverseTitle` places the name and short description over the saved private cover with a scrim. Without a usable cover, keep the heading on the page surface. Descriptions over 220 characters move below the actions and remain readable in full.
-- `WorldBuilding` uses the same destinations, titles and symbols as the rail. Six equal links sit under a ruled heading, with one column on phones and up to three on desktop. Keep the private cover banner and use ButtonLink for all creation actions.
-- `LoreIndex` uses the authorized server read to link to the first five entries by name. Snippets resolve mentions and pair saved `LoreImage` thumbnails or a `TypeIcon` with the title. Empty indexes point to the next creation step.
+- `WorldBuilding` uses the same destinations, titles and symbols as the rail. Seven equal links sit under a ruled heading, with one column on phones and up to three on desktop. Keep the private cover banner and use ButtonLink for all creation actions.
+- `LoreIndex` uses the authorized server read to link to the first five entries by name. Snippets resolve mentions and pair saved `EntryImage` thumbnails or a `TypeIcon` with the title. Empty indexes point to the next creation step.
 - Browse by type lists up to ten types by entry count. Totals include descendants, matching the filtered catalogue at `#catalogue/<typeId>`. Additional types are reachable through All types.
 
 ### Lore pictures and review
 
 - PictureEditor shares file selection, crop restoration and removal between universe settings
-  and Lore. LorePictureEditor binds the entry revision and returns the saved record. LoreImage
+  and Lore. EntryPictureEditor binds the entry revision and returns the saved record. EntryImage
   uses the private crop in results and the original in preview and details. With no art, use TypeIcon in the catalogue and retain a readable name everywhere.
 - AI Changes uses Difference to name each record, affected records and operation. Changed fields show labelled before and after values, stacked on phones. Restores and erasures explicitly require human approval. Permanent deletion adds a separate confirmation for both single and batch approval.
 
 ### Lore workspace
 
-- LoreWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
+- CollectionWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
 - The catalogue groups its title, count, refresh and actions above search. Grid cards fill the remaining width with a 15rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Keep the reading measure independent of the catalogue width.
 - Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button opens a quick preview. Preserve the client-side view preference and query across navigation.
 - Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.

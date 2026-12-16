@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PictureEditor } from '../../../../ui/picture-editor.client';
+import { PictureEditor, PictureHint } from '../../../../ui/picture-editor.client';
 
 interface Props {
   id: string;
@@ -41,9 +41,7 @@ function Editor({ props, kind }: { props: Props; kind: Kind }) {
 export function UniverseImages(props: Props) {
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted">
-        PNG, JPEG or WebP up to 2 MB. Image changes save immediately.
-      </p>
+      <PictureHint kind="cover" />
       <div className="grid min-w-0 gap-6 sm:grid-cols-2 xl:grid-cols-1">
         <div className="min-w-0">
           <h3 className="mb-2 font-semibold">Cover</h3>
