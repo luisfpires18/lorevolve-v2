@@ -60,6 +60,7 @@
   --color-*: initial;
   --color-background: var(--background);
   --color-rail: var(--rail);
+  --color-scrim: rgb(var(--cover-shadow) / 58%);
   --color-action-foreground: #fff;
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
@@ -195,6 +196,12 @@
   }
 }
 
+.menu-disclosure > button[aria-expanded='true'] {
+  background: var(--highlight);
+}
+body:has(dialog:modal) {
+  overflow: hidden;
+}
 /* Keep account pages bounded. Collections use the available width. The
    selected universe owns its gutters and the rail fills the viewport. */
 body:has(.universe-workspace, .universe-chooser) .page-column {

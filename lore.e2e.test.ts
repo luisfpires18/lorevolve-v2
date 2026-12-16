@@ -59,6 +59,15 @@ async function types(page: Page) {
   }
   await button(page, 'Collapse Weapon').click();
   await page.reload();
+  const findType = page.getByRole('searchbox', { name: 'Search types' });
+  await findType.fill('great');
+  await expect(page.getByRole('link', { name: /^Greatsword.*here/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Weapon.*here/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Rune.*here/ })).toHaveCount(0);
+  await button(page, 'Grid').click();
+  await expect(findType).toHaveValue('great');
+  await button(page, 'List').click();
+  await findType.clear();
   await button(page, 'Expand Weapon').click();
   await shot(page, 'types');
   await link(page, 'Back to lore').click();

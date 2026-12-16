@@ -80,30 +80,33 @@ browser save queue so the last choice wins. Text and fills change together to re
 
 ## Components
 
-Field, Select and TextArea share fieldClasses for boundaries, focus, errors and disabled states. SubmitButton keeps focus while busy. The theme radio has a visible underline when selected. The shared workspace Icon uses a 24-unit viewBox with 1.7 stroke, round caps and no independent accessible name. Name the containing action. Reserve shadow-overlay for Menu and dialogs.
+Field, Select and TextArea share fieldClasses for boundaries, focus, errors and disabled states. SubmitButton keeps focus while busy. Signed-in theme choices use icons and a filled selection. The compact public switch keeps its underline. The shared Icon uses a 24-unit viewBox with 1.7 stroke, round caps and no independent accessible name. Name the containing action. Reserve shadow-overlay for Menu and dialogs.
 
 Shared controls live in `src/ui`. Route compositions stay with the screens that use them. Each UI PR updates this table.
 
-| Component         | Responsibility                                                                                                                        | Variants                                                             | Location                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------- |
-| `Button`          | Shared actions, selection, result rows and explicit destruction                                                                       | `primary`, `secondary`, `quiet`, `result`, `danger`, `swatch`, `tab` | `src/ui/button.tsx`               |
-| `ButtonLink`      | A link that looks like the button: the main way forward on a page                                                                     | `primary`, `secondary`                                               | `src/ui/button.tsx`               |
-| `SubmitButton`    | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary`                                               | `src/ui/submit-button.client.tsx` |
-| `Checkbox`        | Labelled boolean setting with a 44px target                                                                                           | controlled                                                           | `src/ui/checkbox.tsx`             |
-| `AccentPicker`    | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled                                                           | `src/ui/accent-picker.client.tsx` |
-| `Field`           | Labelled input, including a file action; hint and error under the field and announced                                                 | hint, error                                                          | `src/ui/field.tsx`                |
-| `ThemeSwitch`     | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                                                                 | `src/ui/theme-switch.client.tsx`  |
-| `Notice`          | A message about the whole form or page; errors are alerts, the rest status                                                            | `info`, `error`                                                      | `src/ui/notice.tsx`               |
-| `Turnstile`       | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                        | none                                                                 | `src/ui/turnstile.client.tsx`     |
-| `LinkRequest`     | Verification and recovery link requests. Recovery requires Turnstile.                                                                 | route-local                                                          | `(auth)/request-link.client.tsx`  |
-| `AuthForm`        | Access and recovery form composition with pending, retry and error focus                                                              | route-local                                                          | `src/app/(auth)/auth-form.tsx`    |
-| `Menu`            | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor      | none                                                                 | `src/ui/menu.client.tsx`          |
-| `ImageCropDialog` | Choose fractional image bounds with pointer, touch or keyboard and preview the result. Shared fields and buttons handle the controls. | aspect ratio                                                         | `src/ui/image-crop.client.tsx`    |
+| Component          | Responsibility                                                                                                                        | Variants                                                                     | Location                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------- |
+| `Button`           | Shared actions, selection, result rows and explicit destruction                                                                       | `primary`, `secondary`, `quiet`, `result`, `danger`, `swatch`, `tab`, `menu` | `src/ui/button.tsx`               |
+| `ButtonLink`       | Navigation actions that match their corresponding Button variant                                                                      | `primary`, `secondary`                                                       | `src/ui/button.tsx`               |
+| `SubmitButton`     | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary`                                                       | `src/ui/submit-button.client.tsx` |
+| `Checkbox`         | Labelled boolean setting with a 44px target                                                                                           | controlled                                                                   | `src/ui/checkbox.tsx`             |
+| `AccentPicker`     | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled                                                                   | `src/ui/accent-picker.client.tsx` |
+| `Field`            | Labelled input, including a file action; hint and error under the field and announced                                                 | hint, error                                                                  | `src/ui/field.tsx`                |
+| `ThemeSwitch`      | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                                                                         | `src/ui/theme-switch.client.tsx`  |
+| `Notice`           | A message about the whole form or page; errors are alerts, the rest status                                                            | `info`, `error`                                                              | `src/ui/notice.tsx`               |
+| `Turnstile`        | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                        | none                                                                         | `src/ui/turnstile.client.tsx`     |
+| `LinkRequest`      | Verification and recovery link requests. Recovery requires Turnstile.                                                                 | route-local                                                                  | `(auth)/request-link.client.tsx`  |
+| `AuthForm`         | Access and recovery form composition with pending, retry and error focus                                                              | route-local                                                                  | `src/app/(auth)/auth-form.tsx`    |
+| `Menu`             | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor      | none                                                                         | `src/ui/menu.client.tsx`          |
+| `Dialog`           | Native modal with a heading, close control, focus containment and Escape                                                              | Settings and new universe                                                    | `src/ui/dialog.client.tsx`        |
+| `CollectionHeader` | Title, count, tools and actions for a collection                                                                                      | Optional count, tools and actions                                            | `src/ui/collection.tsx`           |
+| `CollectionTools`  | Shared row for SearchField, NameOrder, ViewSwitch and surface filters                                                                 | Composed controls                                                            | `src/ui/collection.tsx`           |
+| `NewLink`          | Primary creation action for hash navigation                                                                                           | Uses buttonClasses and Icon                                                  | `src/ui/collection.tsx`           |
+| `Results`          | The responsive grid or compact list                                                                                                   | Default or wide grid                                                         | `src/ui/results.tsx`              |
+| `Icon`             | Shared line icon for labelled controls                                                                                                | Decorative                                                                   | `src/ui/icon.tsx`                 |
+| `ImageCropDialog`  | Choose fractional image bounds with pointer, touch or keyboard and preview the result. Shared fields and buttons handle the controls. | aspect ratio                                                                 | `src/ui/image-crop.client.tsx`    |
 
-The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No Radix or shadcn/ui primitive is installed yet: none of these needs one. `Menu` is a plain
-disclosure (a button and a panel), which needs no focus management beyond Escape. Add a primitive
-when a screen needs a dialog, a listbox or a menu with roving focus. The image cropper uses native modal dialog keyboard and focus handling. `Menu` does nothing before
-hydration; the panel's links are also reachable from the workspace page.
+The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. AccountMenu composes Menu, ButtonLink, SignOutButton and Dialog. Show the private avatar or initials, the name and a compact chevron. Keep identity above the account profile and settings rows. Separate sign-out with a rule. The Settings dialog shares ThemeSwitch, AccentSettings and AccountProvider with the tabbed account page. Escape returns focus to the disclosure. Use the same scrim over either theme. Keep profile and account actions out of collection headings.
 
 Shared components take no `className` or `style`: their look comes from variants only, and a
 passed class cannot override it. Field ids and the theme group name are generated, so two instances
@@ -147,7 +150,7 @@ do not.
 
 Deferred until a screen needs them (from the #3 critique): full-width buttons, a
 show-password control, a visible required marker. A signed-in user finds the theme switch in the
-account menu and under Appearance in account settings; a signed-out visitor finds it in the header.
+Settings dialog and under Appearance in account settings; a signed-out visitor finds it in the header.
 
 Browser checks: `pnpm exec playwright test` runs every `*.e2e.test.ts` against the local dev server
 (axe-core in both themes at 320, 390, 768 and 1440, keyboard order, focus ring, 44px controls,
@@ -218,7 +221,9 @@ private screen. The notification carries no account data.
 
 - `TextArea` in `src/ui/field.tsx` uses the Field label and error pattern for multiline descriptions.
 - `CreateUniverse` preserves the typed name on failure. The private `EmptyWorkspace` includes the form, while the public illustration stays read-only.
-- `UniverseList` pairs names with saved artwork. If no world has a cover, use compact rows with icons or initials. Otherwise show covers with a monogram fallback. A short ID distinguishes worlds with the same name.
+- `Chooser` opens CreateUniverse in Dialog after the first universe. Its labelled search covers names and descriptions. Grid and List preserve the search and use an independent layout preference.
+- Use CollectionHeader above CollectionTools on My Universes, Lore and Types. Keep the same fluid width, title scale and action alignment. LoreHeader also serves Trash. Bound reading and editing forms inside the shared workspace. Standalone actions use a Button or its link variant. Reserve underlined links for inline references.
+- `UniverseList` pairs names with saved artwork. If no world has a cover, use compact identities with icons or initials. Otherwise show covers with a monogram fallback. A short ID distinguishes worlds with the same name.
 - The selected universe occupies the viewport. The root header retains its account menu and session marker, with space reserved in the desktop rail footer or the mobile bar. Other account pages keep their bounded column.
 - `WorkspaceNavigation` uses a 14.75rem rail and a native drawer below 64rem. The universe identity switches worlds. The rail follows Lore fragments and replaces duplicate Types and Trash links while expanded. `SkipLink` bypasses the rail without changing a Lore fragment. Pending scroll and heading restoration must respect focus on the skip link, its destination or a control in the newly opened page.
 - `UniversePicture` uses the private icon, then cover, then initial. The page backdrop uses only the saved cover. Navigation, filters and layout controls share a decorative `Icon` with visible labels or named buttons. The quiet Button variant keeps secondary toolbar actions distinct from outlined inputs.
@@ -230,6 +235,7 @@ private screen. The notification carries no account data.
 ### Universe overview
 
 - `UniverseTitle` places the name and short description over the saved private cover with a scrim. Without a usable cover, keep the heading on the page surface. Descriptions over 220 characters move below the actions and remain readable in full.
+- `WorldBuilding` uses the same destinations, titles and symbols as the rail. Six equal links sit under a ruled heading, with one column on phones and up to three on desktop. Keep the private cover banner and use ButtonLink for all creation actions.
 - `LoreIndex` uses the authorized server read to link to the first five entries by name. Snippets resolve mentions and pair saved `LoreImage` thumbnails or a `TypeIcon` with the title. Empty indexes point to the next creation step.
 - Browse by type lists up to ten types by entry count. Totals include descendants, matching the filtered catalogue at `#catalogue/<typeId>`. Additional types are reachable through All types.
 
@@ -243,7 +249,7 @@ private screen. The notification carries no account data.
 ### Lore workspace
 
 - LoreWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
-- The catalogue groups its title, Tabs and actions above search. Grid cards fill the remaining width with a 15rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Keep the reading measure independent of the catalogue width.
+- The catalogue groups its title, count, refresh and actions above search. Grid cards fill the remaining width with a 15rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Keep the reading measure independent of the catalogue width.
 - Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button opens a quick preview. Preserve the client-side view preference and query across navigation.
 - Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.
 - RichTextEditor adds selection formatting and @ search to TextArea. RichText renders structured spans in the preview and article as text, emphasis and accessible links. Unavailable entries keep their IDs and show a neutral label.
@@ -267,6 +273,7 @@ private screen. The notification carries no account data.
 
 - EditEntry pairs a bounded writing column and supporting type, values and picture controls. Keep the title and writing surface in Literata. Show the action row before the editor. Picture changes save immediately and preserve the local draft.
 - RichTextEditor retains the existing span format. Select text for bold and italic, use @ to find an entry and switch to Preview to read the result. Plain text, formatting and references use the same editor in both layouts.
+- Types uses the shared search, ordering and layout controls. Grid groups each root with its descendants. List preserves the same tree. Searching opens the path to matching types without changing the saved expansion preference. `usePreference` stores each view choice separately and tolerates disabled browser storage.
 - TypeBranch preserves the expansion preference per universe and separates local and inherited counts. TypeImpact counts active descendants and entries. Facts and ValueFields identify the declaring type. Use the same change preview as the save operation to flag incompatible edits.
 - DefinitionEditor groups a single field's schema. Existing entry-only definitions start closed beside their values. New definitions open for keyboard input and invalid controls reopen their disclosure. Never silently convert or drop a populated inherited value.
 

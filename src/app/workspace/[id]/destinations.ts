@@ -1,0 +1,40 @@
+// The rail and the overview share the same destinations, titles and symbols.
+export const destinations = [
+  ['', 'Overview', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 8l-2.5 5.5L8 16l2.5-5.5Z'],
+  [
+    '/lore',
+    'Lore',
+    'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    'Browse the people, places and ideas in this world.',
+  ],
+  [
+    '/lore#types',
+    'Types',
+    'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
+    'Define the fields shared by a group of entries.',
+  ],
+  [
+    '/lore#trash',
+    'Trash',
+    'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+    'Restore entries and types or delete them forever.',
+  ],
+  [
+    '/changes',
+    'AI Changes',
+    'M4 5h16M4 12h8M4 19h6m4-2 2 2 5-6',
+    'Review edits proposed by your AI tools.',
+  ],
+  [
+    '/connections',
+    'MCP connections',
+    'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+    'Choose which tools can access this universe.',
+  ],
+  [
+    '/settings',
+    'Universe settings',
+    'M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m7 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+    'Edit the name, description, artwork and accent.',
+  ],
+] as const;

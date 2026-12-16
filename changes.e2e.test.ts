@@ -125,6 +125,8 @@ test('review proposals individually and in a batch before changing the policy', 
   await page.getByLabel('Name', { exact: true }).fill('Winter Isles');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect.poll(current).toMatchObject({ name: 'Winter Isles', accent: '#147d60' });
+  // Wait for the settings page's post-save reload, as well as the MCP read.
+  await expect(page.getByRole('link', { name: 'Switch universe, Winter Isles' })).toBeVisible();
   await page.goto(base + '/connections');
   await expect(page.getByLabel('URL', { exact: true })).toHaveValue(/winter-isles-/);
   await page.getByRole('button', { name: 'Revoke access' }).click();

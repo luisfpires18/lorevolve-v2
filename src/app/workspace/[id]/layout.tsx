@@ -19,7 +19,7 @@ export default async function SelectedLayout({
   if (!universe) notFound();
   return (
     <>
-      <style id="universe-accent">
+      <style id="universe-accent" data-accent={universe.accent ?? undefined}>
         {accentRule(effectiveAccent(actor, universe.accent ?? undefined), true)}
       </style>
       <WorkspaceNavigation

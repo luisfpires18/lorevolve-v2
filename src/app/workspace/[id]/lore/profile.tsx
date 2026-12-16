@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { backlinks, effectiveFields, type Entry } from '../../../../modules/lore';
 import { Button, buttonClasses } from '../../../../ui/button';
 import { RichText } from '../../../../ui/rich-text.client';
-import { Icon } from '../icon';
+import { Icon } from '../../../../ui/icon';
 import { typePath, useLore } from './context';
 import { Facts, fieldSources } from './fields';
 import { LoreImage } from './images.client';
@@ -149,7 +149,7 @@ function QuickDetails({ entry }: { entry: Entry }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-primary">{typePath(state.types, entry.typeId)}</p>
         <div className="flex flex-wrap items-center gap-3">
-          <a href={link(entry.id)} className="link-row">
+          <a href={link(entry.id)} className={buttonClasses('primary') + ' no-underline'}>
             Open entry
           </a>
           <a href={'#edit/' + entry.id} className={buttonClasses('secondary') + ' no-underline'}>

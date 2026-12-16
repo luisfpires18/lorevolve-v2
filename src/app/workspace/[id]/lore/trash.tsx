@@ -1,3 +1,4 @@
+import { LoreHeader } from './tabs';
 import { useState } from 'react';
 import {
   effectiveFields,
@@ -32,7 +33,7 @@ function RestoreAction({ changes }: { changes: Change[] }) {
         >
           Confirm restore
         </Button>
-        <a href="#trash" className="link-row">
+        <a href="#trash" className={buttonClasses('quiet') + ' no-underline'}>
           Cancel
         </a>
       </div>
@@ -193,7 +194,7 @@ function RestoreEntry({ entry }: { entry: Entry }) {
                 Choose a compatible type, restore the original or create a new type with the saved
                 fields.
               </Notice>
-              <a href="#trash" className="link-row">
+              <a href="#trash" className={buttonClasses('quiet') + ' no-underline'}>
                 Cancel
               </a>
             </div>
@@ -213,7 +214,7 @@ export function Trash() {
   const items = records.filter((r) => selected.includes(r.id));
   return (
     <>
-      <h1>Trash</h1>
+      <LoreHeader route="trash" total={records.length} />
       {records.length > 0 && (
         <p className="text-muted">
           Choose Restore to review saved details. Restoring a selection uses the original types and

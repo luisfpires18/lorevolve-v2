@@ -22,8 +22,6 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
       <UniverseSettings
         key={id}
         initial={{ name, description, accent }}
-        accountAccent={actor.accent}
-        enabled={actor.useUniverseAccent}
         save={saveSettings.bind(null, id, version)}
       >
         <UniverseImages id={id} version={version} coverKey={coverKey} iconKey={iconKey} />

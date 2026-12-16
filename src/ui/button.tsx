@@ -9,6 +9,7 @@ const BASE =
 
 const VARIANTS = {
   tab: '-mb-px inline-flex min-h-11 items-center justify-center border-b-2 border-transparent px-2 text-sm font-medium text-muted hover:text-foreground aria-selected:border-primary aria-selected:font-semibold aria-selected:text-foreground sm:px-4',
+  menu: 'w-full justify-start! gap-3 px-3 text-foreground hover:bg-highlight hover:text-primary',
   quiet: 'px-3 text-foreground hover:bg-highlight hover:text-primary',
   danger: 'gap-2 px-3 text-danger hover:bg-surface hover:underline',
   result: 'min-w-0 flex-1 gap-3 text-left hover:text-primary',

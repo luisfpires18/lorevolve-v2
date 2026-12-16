@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { postAuth } from '../modules/account';
+import { Icon } from '../ui/icon';
 import { Button } from '../ui/button';
 import { Notice } from '../ui/notice';
 
@@ -39,7 +40,7 @@ export function SignOutButton() {
         </Notice>
       ) : null}
       <Button
-        variant="secondary"
+        variant="menu"
         aria-disabled={pending}
         onClick={() => {
           if (pending) return;
@@ -54,6 +55,7 @@ export function SignOutButton() {
           });
         }}
       >
+        <Icon path="M10 4H4v16h6M10 12h11m-4-4 4 4-4 4" />
         {pending ? 'Signing out' : 'Sign out'}
       </Button>
     </div>

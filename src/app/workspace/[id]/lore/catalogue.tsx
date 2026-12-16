@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { query, type Entry, type Query } from '../../../../modules/lore';
-import { Icon } from '../icon';
-import { Button, buttonClasses } from '../../../../ui/button';
+import { Icon } from '../../../../ui/icon';
+import { NewLink, ViewSwitch } from '../../../../ui/collection';
+import { usePreference } from '../../../../ui/use-preference';
+import { Button } from '../../../../ui/button';
 import { Checkbox } from '../../../../ui/checkbox';
 import { Results } from '../../../../ui/results';
 import { Notice } from '../../../../ui/notice';
-import { useLore, usePreference } from './context';
+import { useLore } from './context';
 import { Summary } from './summary';
 import { Preview, reveal } from './preview';
 import { Removal } from './removal';
-import { Tabs } from './tabs';
+import { LoreHeader } from './tabs';
 import { Search, type SearchProps } from './search';
 
 function Matches({
@@ -135,45 +137,28 @@ function CatalogueHeader({
   setSelecting: (value: boolean) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-1 sm:justify-start sm:gap-x-5">
-      <h1 className="text-2xl tracking-tight sm:text-3xl">
-        Lore{' '}
-        <span
-          className="ml-1 font-sans text-base font-normal tracking-normal text-muted"
-          role="status"
+    <LoreHeader route="catalogue" total={total}>
+      {total > 0 && (
+        <Button
+          variant="quiet"
+          aria-pressed={selecting}
+          title={selecting ? 'Cancel selection' : 'Select entries'}
+          onClick={() => {
+            setSelecting(!selecting);
+          }}
         >
-          {total} <span className="max-sm:sr-only">{total === 1 ? 'entry' : 'entries'}</span>
-        </span>
-      </h1>
-      <div className="max-lg:[&_a]:hidden [&_a[aria-current=page]]:hidden">
-        <Tabs route="catalogue" />
-      </div>
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        {total > 0 && (
-          <Button
-            variant="quiet"
-            aria-pressed={selecting}
-            title={selecting ? 'Cancel selection' : 'Select entries'}
-            onClick={() => {
-              setSelecting(!selecting);
-            }}
-          >
-            <span className="sm:hidden">
-              <Icon path="M4 5h16v15H4zM8 12l3 3 6-7" />
-            </span>
-            <span className="max-sm:sr-only">
-              {selecting ? 'Cancel selection' : 'Select entries'}
-            </span>
-          </Button>
-        )}
-        <a
-          href={hasTypes ? '#new-entry' : '#new-type'}
-          className={buttonClasses('primary') + ' no-underline'}
-        >
-          {hasTypes ? 'New entry' : 'New type'}
-        </a>
-      </div>
-    </div>
+          <span className="sm:hidden">
+            <Icon path="M4 5h16v15H4zM8 12l3 3 6-7" />
+          </span>
+          <span className="max-sm:sr-only">
+            {selecting ? 'Cancel selection' : 'Select entries'}
+          </span>
+        </Button>
+      )}
+      <NewLink href={hasTypes ? '#new-entry' : '#new-type'}>
+        {hasTypes ? 'New entry' : 'New type'}
+      </NewLink>
+    </LoreHeader>
   );
 }
 function emptyMessage(hasTypes: boolean, entries: Entry[]) {
@@ -205,36 +190,12 @@ export function Catalogue({ criteria, update }: SearchProps) {
             update({ ...next, offset: 0 });
           }}
         >
-          <div
-            role="group"
-            aria-label="Catalogue layout"
-            className="flex items-center rounded-control bg-rail p-0.5 [&_button[aria-pressed=true]]:bg-highlight [&_button[aria-pressed=true]]:text-primary"
-          >
-            <Button
-              variant="quiet"
-              aria-label="Grid"
-              title="Grid"
-              aria-pressed={view !== 'list'}
-              onClick={() => {
-                setView('cards');
-              }}
-            >
-              <Icon path="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
-              <span className="hidden pl-2 xl:inline">Grid</span>
-            </Button>
-            <Button
-              variant="quiet"
-              aria-label="List"
-              title="List"
-              aria-pressed={view === 'list'}
-              onClick={() => {
-                setView('list');
-              }}
-            >
-              <Icon path="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12" />
-              <span className="hidden pl-2 xl:inline">List</span>
-            </Button>
-          </div>
+          <ViewSwitch
+            list={view === 'list'}
+            change={(list) => {
+              setView(list ? 'list' : 'cards');
+            }}
+          />
         </Search>
       )}
       {error ? <Notice tone="error">{error}</Notice> : null}

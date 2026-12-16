@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Icon } from './icon';
 import { Button } from './button';
 
 // A button that shows and hides a panel of links and controls (a disclosure, not an
@@ -8,10 +9,18 @@ import { Button } from './button';
 // focus leaving, or following a link closes it. The panel hangs from the bottom right of the
 // nearest positioned ancestor, not from the button: the button may wrap to the left on a narrow
 // screen, and the panel must stay on screen.
-export function Menu({ label, children }: { label: ReactNode; children: ReactNode }) {
+export function Menu({
+  label,
+  children,
+  trigger,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+  trigger: RefObject<HTMLButtonElement | null>;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+
   const panel = useId();
   useEffect(() => {
     if (!open) return;
@@ -31,27 +40,21 @@ export function Menu({ label, children }: { label: ReactNode; children: ReactNod
       document.removeEventListener('focusin', outside);
       document.removeEventListener('keydown', escape);
     };
-  }, [open]);
+  }, [open, trigger]);
   return (
     <div ref={root} className="menu-disclosure">
       <Button
         ref={trigger}
-        variant="quiet"
+        variant="menu"
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => {
           setOpen(!open);
         }}
       >
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           {label}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className={`size-4 shrink-0 fill-none stroke-current ${open ? 'rotate-180' : ''}`}
-          >
-            <path d="M4 6l4 4 4-4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <Icon path="m8 9 4-4 4 4m-8 6 4 4 4-4" />
         </span>
       </Button>
       <div
@@ -62,7 +65,7 @@ export function Menu({ label, children }: { label: ReactNode; children: ReactNod
           setOpen(false);
           trigger.current?.focus();
         }}
-        className="menu-panel absolute top-full right-0 z-10 mt-1 flex max-h-[75dvh] w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-control border border-border bg-surface p-4 shadow-overlay"
+        className="menu-panel absolute top-full right-0 z-10 mt-1 flex max-h-[75dvh] w-64 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-control border border-border bg-surface p-1.5 shadow-overlay"
       >
         {children}
       </div>

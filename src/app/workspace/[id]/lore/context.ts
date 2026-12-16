@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import { apply, type Change, type Lore, type LoreType } from '../../../../modules/lore';
 
 export interface Snapshot {
@@ -51,28 +51,4 @@ export function useLocation() {
     () => location.hash.slice(1) || 'catalogue',
     () => '',
   );
-}
-
-export function usePreference(key: string) {
-  const [temporary, setTemporary] = useState<string>();
-  const initial = useSyncExternalStore(
-    subscribe,
-    () => {
-      try {
-        return localStorage.getItem(key) ?? '';
-      } catch {
-        return '';
-      }
-    },
-    () => '',
-  );
-  function store(value: string) {
-    setTemporary(value);
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      // Storage may be disabled.
-    }
-  }
-  return [temporary ?? initial, store] as const;
 }

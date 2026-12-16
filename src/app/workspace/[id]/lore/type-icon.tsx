@@ -1,4 +1,4 @@
-import { Icon } from '../icon';
+import { Icon } from '../../../../ui/icon';
 
 const paths = new Map([
   ['profession', 'M5 19v-7l9-9a5 5 0 0 1 7 7l-9 9H5Zm-3 3L16 8m-8 9h6'],

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { query, type Entry, type Lore } from '../../../modules/lore';
-import { Icon } from './icon';
+import { ButtonLink } from '../../../ui/button';
+import { Icon } from '../../../ui/icon';
 import { LoreImage } from './lore/images.client';
 import { TypeIcon } from './lore/type-icon';
 
@@ -88,30 +89,25 @@ export function LoreIndex({ state, universeId }: { state: Lore; universeId: stri
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2>Lore</h2>
           {total > 0 && (
-            <Link
-              href={base}
-              className="link-row gap-2 px-2 font-semibold text-foreground no-underline hover:text-primary"
-            >
+            <ButtonLink href={base} variant="secondary">
               <Icon path="M6 18 18 6M6 6h12v12" />
               {total === 1 ? 'All entries' : 'All ' + String(total) + ' entries'}
-            </Link>
+            </ButtonLink>
           )}
         </div>
         {total > 0 ? (
           <EntryLinks state={state} items={items} universeId={universeId} />
         ) : (
-          <div className="mt-3 max-w-prose">
+          <div className="mt-3 flex max-w-prose flex-col items-start gap-4">
             <p className="text-muted">
               {types.length
                 ? 'Add your first entry to give a character, place or idea a home.'
                 : 'Start with a type, such as Rune or Profession. Then add entries that share its fields.'}
             </p>
-            <Link
-              href={base + (types.length ? '#new-entry' : '#new-type')}
-              className="link-row mt-2 font-semibold"
-            >
+            <ButtonLink href={base + (types.length ? '#new-entry' : '#new-type')}>
+              <Icon path="M12 5v14M5 12h14" />
               {types.length ? 'Create an entry' : 'Create a type'}
-            </Link>
+            </ButtonLink>
           </div>
         )}
       </div>
@@ -133,9 +129,12 @@ export function LoreIndex({ state, universeId }: { state: Lore; universeId: stri
             ))}
           </ul>
           {types.length > 10 && (
-            <Link href={base + '#types'} className="link-row mt-2">
-              All types
-            </Link>
+            <div className="mt-3">
+              <ButtonLink href={base + '#types'} variant="secondary">
+                <Icon path="M6 18 18 6M6 6h12v12" />
+                All types
+              </ButtonLink>
+            </div>
           )}
         </div>
       )}

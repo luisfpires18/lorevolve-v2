@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { AccountTabs } from './account-tabs.client';
 import { ThemeSwitch } from '../../ui/theme-switch.client';
 import { AccentSettings } from './accent-settings.client';
-import { saveAccentAction, saveThemeAction } from '../actions';
+import { saveThemeAction } from '../actions';
 import { requireActor } from '../actor';
 import { SessionCheck } from '../session-check.client';
 import { renameAction } from './actions';
@@ -26,7 +26,7 @@ export default async function AccountPage() {
             Profile: (
               <>
                 <h2 className="mb-4 font-sans text-base font-semibold">Profile details</h2>
-                <AvatarForm version={actor.avatar} initial={actor.name} />
+                <AvatarForm initial={actor.name} />
                 <RenameForm action={renameAction} name={actor.name} />
               </>
             ),
@@ -48,11 +48,7 @@ export default async function AccountPage() {
                 <div className="flex flex-col items-start gap-2">
                   <ThemeSwitch save={saveThemeAction.bind(null, actor.id)} />
                 </div>
-                <AccentSettings
-                  initial={actor.accent}
-                  follow={actor.useUniverseAccent}
-                  save={saveAccentAction.bind(null, actor.id)}
-                />
+                <AccentSettings />
               </>
             ),
           }}
