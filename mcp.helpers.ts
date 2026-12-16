@@ -34,13 +34,19 @@ async function initializeClient(page: Page, id: string, url: string, token: stri
   const headers = {
     Authorization: 'Bearer ' + token,
     Accept: 'application/json, text/event-stream',
+    Cookie: '',
   };
+  // Replay the same request ID on a reset. Never print Playwright's raw request headers.
+  async function send(target: string, data: object) {
+    try {
+      return await page.request.post(target, { headers, data, maxRetries: 2 });
+    } catch {
+      throw new Error('MCP transport failed before receiving a response');
+    }
+  }
   let sequence = 0;
   async function rpc(method: string, params: object) {
-    const response = await page.request.post(url, {
-      headers,
-      data: { jsonrpc: '2.0', id: ++sequence, method, params },
-    });
+    const response = await send(url, { jsonrpc: '2.0', id: ++sequence, method, params });
     expect(response.status()).toBe(200);
     const body = (await response.json()) as {
       error?: unknown;
@@ -55,10 +61,7 @@ async function initializeClient(page: Page, id: string, url: string, token: stri
     capabilities: {},
     clientInfo: { name: 'Integration client', version: '1' },
   });
-  const response = await page.request.post(url, {
-    headers,
-    data: { jsonrpc: '2.0', method: 'notifications/initialized' },
-  });
+  const response = await send(url, { jsonrpc: '2.0', method: 'notifications/initialized' });
   expect(response.status()).toBe(202);
   expect((await rpc('tools/list', {})).tools.map((tool) => tool.name)).toEqual(advertised);
   async function invoke(name: string, args: object) {
@@ -66,9 +69,10 @@ async function initializeClient(page: Page, id: string, url: string, token: stri
     return JSON.parse(result.content[0]?.text ?? 'null') as Record<string, unknown>;
   }
   async function expectDenied(target = id) {
-    const reply = await page.request.post(url.replace(id, target), {
-      headers,
-      data: { jsonrpc: '2.0', id: ++sequence, method: 'tools/list' },
+    const reply = await send(url.replace(id, target), {
+      jsonrpc: '2.0',
+      id: ++sequence,
+      method: 'tools/list',
     });
     expect(reply.status()).toBe(401);
   }
