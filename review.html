@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LorEvolve · M4 Lore review</title>
+<link rel="icon" href="assets/brand-mark.png">
+<style>
+@font-face{font-family:Literata;src:url(assets/fonts/literata-roman.woff2) format('woff2');font-weight:200 900;font-display:swap}
+:root{color-scheme:dark;--paper:#171819;--panel:#222425;--text:#f4ece2;--muted:#c0b9b1;--line:#444445;--accent:#ff8997;--tint:#40292f;--control:#88827c}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--paper:#f9f6f0;--panel:#eee9e1;--text:#252322;--muted:#655f59;--line:#d5cfc4;--accent:#9e0a2b;--tint:#f5e1e3;--control:#867e74}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:var(--paper);font:16px/1.5 system-ui,sans-serif}
+header,main{max-width:1800px;margin:auto;padding-inline:clamp(16px,3vw,60px)}
+header,.toolbar,.foot,nav,.identity,.links,.steps{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.toolbar,.foot{justify-content:space-between}
+header{padding-block:14px;border-bottom:1px solid var(--line)}
+.identity{font:650 21px Literata,Georgia,serif;gap:9px}
+.identity span{font:500 15px system-ui;color:var(--muted);border-left:1px solid var(--line);padding-left:16px;margin-left:8px}
+a{color:var(--accent);text-underline-offset:.2em}
+.links a,.foot a{font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+.links{gap:20px}
+nav{gap:6px;border-bottom:1px solid var(--line);padding-block:12px}
+button,select{cursor:pointer;min-height:44px;font:600 14px system-ui;color:var(--text);background:transparent;border:1px solid var(--control);border-radius:8px;padding:8px 14px;transition:border-color .15s}
+select{max-width:100%;background:var(--paper);padding-right:8px}
+button:hover,select:hover{border-color:var(--accent);background:var(--panel)}
+button:active{transform:translateY(1px)}
+button[aria-pressed=true],button[aria-current=page]{background:var(--tint);color:var(--accent)}
+button[aria-current=page]{border-color:var(--accent)}
+nav button{border-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1{font:600 30px/1.28 Literata,Georgia,serif;margin:0}
+.toolbar{margin-top:22px}
+p{margin:8px 0 20px;color:var(--muted);max-width:82ch}
+.steps{gap:8px;max-width:100%}
+.steps button{display:grid;place-items:center;min-width:44px;padding:0}
+#scene{display:grid;gap:24px;align-items:start}
+#scene.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+figure{margin:0;min-width:0}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:15px;font-weight:600}
+.dim{color:var(--muted);font:14px system-ui}
+.shot{display:grid;place-items:center;width:100%;padding:0;min-height:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);cursor:zoom-in}
+.shot img,video{display:block;width:auto;max-width:100%;max-height:70vh;object-fit:contain}
+.pair .shot img{max-height:none}
+video{margin:auto}
+.foot{margin-block:24px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+dialog{background:var(--paper);color:var(--text);padding:0;border:none;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0}
+dialog::backdrop{background:var(--paper)}
+.zoomtools{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;padding:10px}
+#view{display:flex;overflow:auto;height:calc(100dvh - 66px);align-items:flex-start}
+#view img{margin:auto;max-height:100%;max-width:100%;cursor:zoom-in}
+#view.large img{max-height:none;max-width:none;cursor:zoom-out}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:850px){#scene.pair{grid-template-columns:1fr}#scene{gap:28px}.toolbar{margin-top:18px}nav{gap:4px}nav button{padding-inline:9px}.steps{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) 44px}h1{font-size:25px}.identity span{font-size:14px;margin:0;padding-left:9px}.links{gap:15px}header{gap:4px}p{font-size:15px}.dim{font-size:12px}.foot{justify-content:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
+</style></head>
+<body><header><div class="identity"><img width="34" height="34" src="assets/brand-mark.png" alt="">LorEvolve <span>M4 Lore review</span></div>
+<div class="links"><a href="report.html">Delivery report</a><a href="https://github.com/luisfpires18/lorevolve-v2/milestone/4">GitHub milestone</a></div></header>
+<main><nav aria-label="Review sections"></nav>
+<div class="toolbar"><h1 id="title" aria-live="polite"></h1>
+<div class="steps">
+<button id="prev" aria-label="Previous view"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></button>
+<select aria-label="View" id="select"></select>
+<button id="next" aria-label="Next view"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7.5 4l6 6-6 6"/></svg></button>
+</div></div>
+<p id="detail"></p><div id="scene"></div>
+<div class="foot"><span id="note"></span><a id="issue"></a></div>
+</main>
+<dialog aria-label="Screenshot viewer"><div class="zoomtools"><button id="zoom">Actual size</button><button id="close">Close</button></div><div id="view"><img id="image" alt=""></div></dialog>
+<script>
+const data=[{"group":"Compare","title":"Approved catalogue","detail":"The concept sets the spacing and density for browsing. M4 uses generic Lore entries and the selected universe accent.","paths":[["Approved concept","catalogue.png"],["M4 local browser","local/catalogue-dark-1440.png"]],"issue":53},{"group":"Compare","title":"Approved profile","detail":"Compare the article and facts layout. Character progression stays outside M4.","paths":[["Approved concept","profile.png"],["M4 local browser","local/entry.png"]],"issue":52},{"group":"Compare","title":"Nested types","detail":"V1 offers group navigation above type cards. M4 puts parent and child types in a collapsible tree.","paths":[["V1 dev component fixture","previous/v1-types.png"],["M4 local browser","local/types.png"]],"issue":50},{"group":"Compare","title":"Entry cards","detail":"These fixtures use the same nine names. M4 opens a quick preview from each card and also offers a compact list.","paths":[["V1 dev component fixture","previous/v1-cards.png"],["M4 local browser","local/catalogue-dark-1440.png"]],"issue":53},{"group":"Compare","title":"Image framing","detail":"Both versions keep the original and a square thumbnail. M4 uses the shared cropper with a 2 MiB limit.","paths":[["V1 dev component fixture","previous/v1-crop.png"],["M4 local browser","local/crop.png"]],"issue":55},{"group":"Local workflow","title":"Approve a recovery","detail":"An MCP client requests a compatible replacement type. Recovery still needs review with automatic approval enabled.","paths":[["M4 local browser","local/ai-Approve.png"]],"issue":57},{"group":"Local workflow","title":"Reject a draft","detail":"The first proposed type is rejected. The MCP client checks the collection is still empty.","paths":[["M4 local browser","local/ai-Reject.png"]],"issue":50},{"group":"Local workflow","title":"Review permanent deletion","detail":"An explicit decision and a second confirmation are required before the MCP request can erase anything.","paths":[["M4 local browser","local/erase-approval.png"]],"issue":58},{"group":"Local workflow","title":"Move selected entries","detail":"Two of sixty disposable runes selected on the third page. Confirm the affected names before moving.","paths":[["M4 local browser","local/bulk-move.png"]],"issue":57},{"group":"Local workflow","title":"Restore selected entries","detail":"Restore both runes together and verify the collection has sixty entries again.","paths":[["M4 local browser","local/bulk-restore.png"]],"issue":57},{"group":"Local workflow","title":"A long title at 320 px","detail":"The drawer wraps the full title while keeping the close action in reach.","paths":[["M4 local browser","local/long-title.png"]],"issue":53},{"group":"Local workflow","title":"Universe accent","detail":"Teal overrides the account accent in this universe. The card layout is unchanged.","paths":[["M4 local browser","local/accent.png"]],"issue":53},{"group":"Local workflow","title":"Installed workspace","detail":"Chrome in standalone mode after relaunch. The saved Rune of Returning retained its Script field.","paths":[["M4 local browser","local/installed.png"]],"issue":59},{"group":"Local workflow","title":"Conflicting edits","detail":"A second window changed the record. The current draft remains available to copy until reload.","paths":[["M4 local browser","local/conflict.png"]],"issue":52},{"group":"Local workflow","title":"Entry on a phone","detail":"The full article, original picture and facts stack at 320 px.","paths":[["M4 local browser","local/entry-mobile.png"]],"issue":52},{"group":"Local workflow","title":"Touch preview","detail":"Tap a card, open its entry, then return to the original button.","paths":[["M4 local browser","local/preview-mobile.png"]],"issue":53},{"group":"Local workflow","title":"First visit","detail":"Create a type before adding the first entry.","paths":[["M4 local browser","local/empty.png"]],"issue":50},{"group":"Local workflow","title":"Nested types","detail":"Expand Weapon to see Sword and Greatsword.","paths":[["M4 local browser","local/types.png"]],"issue":50},{"group":"Local workflow","title":"Inherited fields","detail":"A Greatsword receives Origin from Weapon and Bound from Sword.","paths":[["M4 local browser","local/inheritance.png"]],"issue":51},{"group":"Local workflow","title":"Entry fields","detail":"Inherited values and the entry’s own Keeper field appear in one form.","paths":[["M4 local browser","local/edit.png"]],"issue":52},{"group":"Local workflow","title":"Entry details","detail":"Read the description and its structured references alongside the facts.","paths":[["M4 local browser","local/entry.png"]],"issue":52},{"group":"Local workflow","title":"Compact list","detail":"Scan the same collection in rows.","paths":[["M4 local browser","local/compact.png"]],"issue":53},{"group":"Local workflow","title":"Quick preview","detail":"Open a record alongside the collection.","paths":[["M4 local browser","local/preview.png"]],"issue":53},{"group":"Local workflow","title":"Combined filters","detail":"Narrow the catalogue using type and field values.","paths":[["M4 local browser","local/filters.png"]],"issue":54},{"group":"Local workflow","title":"Crop a picture","detail":"The keyboard focus ring marks the moveable picture. The saved frame becomes the thumbnail.","paths":[["M4 local browser","local/crop.png"]],"issue":55},{"group":"Local workflow","title":"Restore the crop","detail":"Reopen the original on a 320 px viewport with the saved framing.","paths":[["M4 local browser","local/recrop.png"]],"issue":55},{"group":"Local workflow","title":"Mention search","detail":"Search with @ while drafting a description.","paths":[["M4 local browser","local/mentions.png"]],"issue":56},{"group":"Local workflow","title":"Incoming links","detail":"Follow an incoming mention back to the source entry.","paths":[["M4 local browser","local/backlinks.png"]],"issue":56},{"group":"Local workflow","title":"Trash","detail":"Review entries and types before restoring or deleting them.","paths":[["M4 local browser","local/trash.png"]],"issue":57},{"group":"Local workflow","title":"Recovery","detail":"Review the destination and resolve any field conflicts.","paths":[["M4 local browser","local/restore.png"]],"issue":57},{"group":"Local workflow","title":"Permanent deletion","detail":"Check the affected records before confirming.","paths":[["M4 local browser","local/erase.png"]],"issue":58},{"group":"Responsive","title":"1440 px · dark","detail":"Catalogue in the local browser at 1440 CSS pixels. Select another width or theme to compare.","paths":[["M4 local browser","local/catalogue-dark-1440.png"]],"issue":53},{"group":"Responsive","title":"1440 px · light","detail":"Catalogue in the local browser at 1440 CSS pixels. Select another width or theme to compare.","paths":[["M4 local browser","local/catalogue-light-1440.png"]],"issue":53},{"group":"Responsive","title":"768 px · dark","detail":"Catalogue in the local browser at 768 CSS pixels. Select another width or theme to compare.","paths":[["M4 local browser","local/catalogue-dark-768.png"]],"issue":53},{"group":"Responsive","title":"768 px · light","detail":"Catalogue in the local browser at 768 CSS pixels. Select another width or theme to compare.","paths":[["M4 local browser","local/catalogue-light-768.png"]],"issue":53},{"group":"Responsive","title":"390 px · dark","detail":"Catalogue in the local browser at 390 CSS pixels. Select another width or theme to compare.","paths":[["M4 local browser","local/catalogue-dark-390.png"]],"issue":53},{"group":"Responsive","title":"390 px · light","detail":"Catalogue in the local browser at 390 CSS pixels. Select another width or theme to compare.","paths":[["M4 local browser","local/catalogue-light-390.png"]],"issue":53},{"group":"Responsive","title":"320 px · dark","detail":"Catalogue in the local browser at 320 CSS pixels. Select another width or theme to compare.","paths":[["M4 local browser","local/catalogue-dark-320.png"]],"issue":53},{"group":"Responsive","title":"320 px · light","detail":"Catalogue in the local browser at 320 CSS pixels. Select another width or theme to compare.","paths":[["M4 local browser","local/catalogue-light-320.png"]],"issue":53},{"group":"Recordings","title":"Workspace walkthrough","detail":"Create nested types, browse illustrated entries, filter the catalogue and recover an entry.","paths":[["Local browser","local/lore.webm"]],"issue":59},{"group":"Recordings","title":"Image framing","detail":"Choose a file, zoom, adjust the frame and reopen the saved crop.","paths":[["Local browser","local/pictures.webm"]],"issue":59},{"group":"Recordings","title":"MCP and AI Changes","detail":"Review client proposals, check a combined filter, edit the entry and decide recovery and deletion. The token exchange is outside the recording.","paths":[["Local browser","local/review.webm"]],"issue":59},{"group":"Dev deployment","title":"Reject a draft","detail":"The first proposed type is rejected. The MCP client checks the collection is still empty.","paths":[["Dev deployment","dev/ai-Reject.png"]],"issue":50},{"group":"Dev deployment","title":"Combined filters","detail":"The result matches the MCP query for Watch, Rank 0 and Bound No. This capture catches the private thumbnail loading. The next view shows it loaded.","paths":[["Dev deployment","dev/filters.png"]],"issue":54},{"group":"Dev deployment","title":"Quick preview","detail":"The preview shows the uploaded original, a structured mention and the entry-only Provenance field. The re-cropped thumbnail is visible on the left.","paths":[["Dev deployment","dev/preview.png"]],"issue":53},{"group":"Dev deployment","title":"Trash","detail":"The client moved the entry and its type to Trash. The next view shows the proposed recovery to Sword.","paths":[["Dev deployment","dev/trash.png"]],"issue":57},{"group":"Dev deployment","title":"Approve a recovery","detail":"An MCP client requests a compatible replacement type. Recovery still needs review with automatic approval enabled.","paths":[["Dev deployment","dev/ai-Approve.png"]],"issue":57},{"group":"Dev deployment","title":"Review permanent deletion","detail":"An explicit decision and a second confirmation are required before the MCP request can erase anything.","paths":[["Dev deployment","dev/erase-approval.png"]],"issue":58}];
+const $=id=>document.getElementById(id);
+const nav=document.querySelector('nav'),dialog=document.querySelector('dialog'),select=$('select'),scene=$('scene');
+let current=0;
+for(const group of new Set(data.map(r=>r.group))){
+ const button=document.createElement('button');button.textContent=group;
+ button.onclick=()=>show(data.findIndex(r=>r.group===group)); nav.append(button)
+}
+function inspect(src,label){
+ $('view').classList.remove('large');$('zoom').textContent='Actual size'
+ $('image').src=src;$('image').alt=label;dialog.showModal()
+}
+function render([label,file]){
+ const figure=document.createElement('figure'),caption=document.createElement('figcaption'),dim=document.createElement('span');
+ caption.textContent=label;dim.className='dim';caption.append(dim);figure.append(caption)
+ if(file.endsWith('.png')){
+ const open=document.createElement('button'),img=new Image()
+ img.alt=label+' · '+data[current].title
+ open.className='shot';open.setAttribute('aria-label','Enlarge '+img.alt);open.onclick=()=>inspect(file,img.alt)
+ img.onload=()=>dim.textContent=img.naturalWidth+' × '+img.naturalHeight
+ img.src=file;open.append(img);figure.append(open)
+ }else{
+ const clip=document.createElement('video');clip.controls=true;clip.preload='metadata';clip.src=file;clip.playsInline=true;figure.append(clip)
+ }
+ scene.append(figure)
+}
+function show(index){
+ current=(index+data.length)%data.length
+ const item=data[current],group=data.filter(r=>r.group===item.group)
+ for(const button of nav.children){if(button.textContent===item.group)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')}
+ select.replaceChildren()
+ group.forEach((r,i)=>select.add(new Option((i+1)+' / '+group.length+'   '+r.title,data.indexOf(r))))
+ select.value=String(current)
+ $('title').textContent=item.title;$('detail').textContent=item.detail
+ $('issue').textContent='Issue #'+item.issue;$('issue').href='https://github.com/luisfpires18/lorevolve-v2/issues/'+item.issue
+ $('note').textContent=item.paths[0][1].startsWith('previous/')?'V1 dev 6680801 · Isolated components with disposable examples. No backend requests.':'Disposable examples · Select a screenshot to enlarge it.'
+ if(item.group==='Recordings')$('note').textContent='Disposable examples · Use the video player to pause or replay.'
+ scene.replaceChildren();scene.className=item.paths.length===2?'pair':'';item.paths.forEach(render)
+ history.replaceState(null,'','#'+(current+1))
+}
+select.onchange=()=>show(Number(select.value));$('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1)
+$('close').onclick=()=>dialog.close()
+$('zoom').onclick=$('image').onclick=()=>{$('zoom').textContent=$('view').classList.toggle('large')?'Fit to screen':'Actual size'}
+document.onkeydown=e=>{
+ if(dialog.open||['SELECT','VIDEO'].includes(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return
+ if(e.key==='ArrowRight')show(current+1)
+ if(e.key==='ArrowLeft')show(current-1)
+}
+const n=Number(location.hash.slice(1));show(n>0&&n<=data.length&&Number.isInteger(n)?n-1:0)
+</script></body></html>
