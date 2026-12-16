@@ -131,6 +131,9 @@ async function create(page: Page) {
   await shot(page, 'edit');
   await finish(page, blade);
   await illustrate(page, 8);
+  await expect(page.getByText('From Weapon', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Entry-only fields' })).toBeVisible();
+  await expect(page.getByText('House Vermillion', { exact: true })).toBeVisible();
   await shot(page, 'entry');
   await page.setViewportSize({ width: 320, height: 800 });
   await shot(page, 'entry-mobile');
@@ -220,6 +223,13 @@ async function filters(page: Page) {
 async function recover(page: Page) {
   await button(page, 'Preview ' + blade).click();
   await link(page, 'Open entry').click();
+  const actions = button(page, 'Entry actions');
+  await actions.press('Enter');
+  await expect(button(page, 'Delete permanently')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(actions).toBeFocused();
+  await expect(button(page, 'Delete permanently')).toBeHidden();
+  await actions.click();
   await button(page, 'Move to Trash').click();
   await button(page, 'Confirm move').click();
   await expect(link(page, 'New entry')).toBeVisible();

@@ -244,7 +244,7 @@ private screen. The notification carries no account data.
 ### Lore workspace
 
 - LoreWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
-- The catalogue groups its title, Tabs and actions above search. Cards fill the remaining width with a 15rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Lore articles and forms stay left-aligned and limited to 64rem.
+- The catalogue groups its title, Tabs and actions above search. Cards fill the remaining width with a 15rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Keep the reading measure independent of the catalogue width.
 - Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button opens a quick preview. Preserve the client-side view preference and query across navigation.
 - Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.
 - RichTextEditor adds selection formatting and @ search to TextArea. RichText renders structured spans in the preview and article as text, emphasis and accessible links. Unavailable entries keep their IDs and show a neutral label.
@@ -256,3 +256,10 @@ private screen. The notification carries no account data.
 - In the compact layout, align name, type and excerpt in columns. Drop the excerpt when the row narrows. Keep a single list of results and a persistent Cards/List switch so layout changes preserve selection, filters and preview.
 - Search uses a labelled search field and sort control. Keep the primary type filter visible on wide screens. On phones, group it with field filters, keep active filter counts and provide Reset filters. Preserve zero and false values.
 - Preview reuses EntryDetails and Facts. At 56rem and above its native dialog sits beside the results and allows continued browsing. Below that width it opens a modal sheet. Previous and Next follow the visible page. Escape and Close return focus to the current record.
+
+### Reading Lore · #89
+
+- EntryDetails in profile.tsx pairs a left-aligned article and a fact column in a 72rem frame. EntryText shares RichText with QuickDetails. Preserve emphasis, linked mentions and the neutral unavailable label. Cap prose at 65ch.
+- Keep the private original’s proportions. Place artwork above facts on desktop and between title and prose on narrow screens. Omit the frame when the record has no picture.
+- Facts accepts an optional map from fieldSources. Show the declaring type for nested definitions. Separate entry-only values and use MentionedIn for incoming links, with the current title, type and thumbnail.
+- Keep Edit entry visible. Entry actions reveals Removal inline, retaining the existing confirmation and impact review. Escape returns focus to the disclosure.

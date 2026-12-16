@@ -34,7 +34,7 @@ export function LoreImage({
       width={640}
       height={640}
       alt=""
-      className={original ? 'size-full object-contain' : 'size-full object-cover'}
+      className={original ? 'h-auto max-h-[36rem] w-full object-contain' : 'size-full object-cover'}
       onError={() => {
         setMissing(entry.image);
       }}

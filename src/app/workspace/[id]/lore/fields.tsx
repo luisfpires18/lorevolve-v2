@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Definition } from '../../../../modules/lore';
+import type { Definition, LoreType } from '../../../../modules/lore';
 import { Checkbox } from '../../../../ui/checkbox';
 import { Button } from '../../../../ui/button';
 import { Field, TextArea } from '../../../../ui/field';
@@ -50,18 +50,31 @@ export function TypePicker({
   );
 }
 
+export function fieldSources(types: LoreType[]) {
+  const sources = new Map<string, string>();
+  for (const type of types) {
+    for (const field of type.fields) sources.set(field.id, type.name);
+  }
+  return sources;
+}
+
 export function Facts({
   fields,
   values,
+  sources,
 }: {
   fields: Definition[];
+  sources?: ReadonlyMap<string, string>;
   values?: Record<string, string | number | boolean>;
 }) {
   return (
     <dl className="divide-y divide-border border-y border-border">
       {fields.map((field) => (
         <div key={field.id} className="grid grid-cols-2 gap-3 py-2">
-          <dt className="text-sm text-muted">{field.name}</dt>
+          <dt className="text-sm text-muted">
+            {field.name}
+            {sources?.has(field.id) && <span className="block">From {sources.get(field.id)}</span>}
+          </dt>
           <dd className="text-sm font-medium whitespace-pre-wrap">
             {values
               ? display(values[field.id])

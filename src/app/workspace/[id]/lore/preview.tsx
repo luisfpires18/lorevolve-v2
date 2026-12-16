@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Icon } from '../icon';
 import { Button } from '../../../../ui/button';
 import type { Entry } from '../../../../modules/lore';
-import { EntryDetails } from './entry';
+import { EntryDetails } from './profile';
 
 export function reveal(id: string, focus = false) {
   requestAnimationFrame(() => {

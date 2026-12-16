@@ -7,7 +7,8 @@ import { Notice } from '../../../../ui/notice';
 import { Context, useLocation, useLore, type Snapshot } from './context';
 import { Tabs } from './tabs';
 import { Catalogue } from './catalogue';
-import { EditEntry, EntryDetails } from './entry';
+import { EditEntry } from './entry';
+import { EntryDetails } from './profile';
 import { Restore, Trash } from './trash';
 import { EditType, Types } from './types';
 
@@ -147,7 +148,9 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
     >
       <div
         className={
-          route === 'catalogue' ? 'grid gap-5 wrap-anywhere' : 'grid max-w-5xl gap-5 wrap-anywhere'
+          route === 'catalogue' || route.startsWith('entry/')
+            ? 'grid gap-5 wrap-anywhere'
+            : 'grid max-w-5xl gap-5 wrap-anywhere'
         }
       >
         {route && route !== 'catalogue' && <Tabs route={route} />}
