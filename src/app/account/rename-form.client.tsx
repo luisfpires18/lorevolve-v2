@@ -21,7 +21,7 @@ export function RenameForm({ action, name }: RenameFormProps) {
         if (pending) event.preventDefault();
         else setEdited(false);
       }}
-      className="mt-8 flex max-w-sm flex-col gap-4"
+      className="flex flex-col gap-4"
     >
       <Field
         name="name"

@@ -7,6 +7,7 @@ import { accentTokens, validHex } from '@/ui/accent';
 import { AccentPicker } from '@/ui/accent-picker.client';
 import { Button } from '@/ui/button';
 import { Field, TextArea } from '@/ui/field';
+import { SettingsLayout } from '@/ui/settings-layout';
 import { Notice } from '@/ui/notice';
 
 type Details = Pick<Universe, 'name' | 'description' | 'accent'>;
@@ -110,69 +111,74 @@ export function UniverseSettings({ initial, save, children }: SettingsProps) {
   }
 
   return (
-    <div className="mt-6 grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)] xl:gap-10">
-      <form
-        className="min-w-0"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
-      >
-        <fieldset disabled={busy} className="grid min-w-0 gap-4">
-          <legend className="mb-4 font-serif text-lg font-semibold">World details</legend>
-          <Field
-            name="name"
-            label="Name"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-            maxLength={100}
-            required
-            error={!name.trim() ? 'Enter a universe name.' : undefined}
-          />
-          <TextArea
-            name="description"
-            label="Description"
-            value={description}
-            onChange={(event) => {
-              setDescription(event.target.value);
-            }}
-            maxLength={2000}
-            rows={4}
-          />
-          <Appearance accent={accent} name={name} setAccent={setAccent} />
-          {error && <Notice tone="error">{error}</Notice>}
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={!dirty || !valid}>
-              {busy ? 'Saving…' : 'Save changes'}
-            </Button>
+    <div className="mt-6">
+      <SettingsLayout
+        title="Universe artwork"
+        disabled={dirty || busy}
+        artwork={
+          <>
             {dirty && (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setName(initial.name);
-                  setDescription(initial.description);
-                  setAccent(initial.accent);
-                  setError('');
-                }}
-              >
-                Discard edits
-              </Button>
+              <p role="status" className="mb-4 text-sm font-medium">
+                Save or discard your edits before changing images.
+              </p>
             )}
-          </div>
-        </fieldset>
-      </form>
-      <fieldset disabled={dirty || busy} className="min-w-0 rounded-control bg-surface p-5">
-        <legend className="sr-only">Universe artwork</legend>
-        <h2 className="mb-3 text-lg">Universe artwork</h2>
-        {dirty && (
-          <p role="status" className="mb-4 text-sm font-medium">
-            Save or discard your edits before changing images.
-          </p>
-        )}
-        {children}
-      </fieldset>
+            {children}
+          </>
+        }
+      >
+        <form
+          className="min-w-0"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <fieldset disabled={busy} className="grid min-w-0 gap-4">
+            <legend className="mb-4 font-serif text-lg font-semibold">World details</legend>
+            <Field
+              name="name"
+              label="Name"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+              maxLength={100}
+              required
+              error={!name.trim() ? 'Enter a universe name.' : undefined}
+            />
+            <TextArea
+              name="description"
+              label="Description"
+              value={description}
+              onChange={(event) => {
+                setDescription(event.target.value);
+              }}
+              maxLength={2000}
+              rows={4}
+            />
+            <Appearance accent={accent} name={name} setAccent={setAccent} />
+            {error && <Notice tone="error">{error}</Notice>}
+            <div className="flex flex-wrap gap-3">
+              <Button type="submit" disabled={!dirty || !valid}>
+                {busy ? 'Saving…' : 'Save changes'}
+              </Button>
+              {dirty && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setName(initial.name);
+                    setDescription(initial.description);
+                    setAccent(initial.accent);
+                    setError('');
+                  }}
+                >
+                  Discard edits
+                </Button>
+              )}
+            </div>
+          </fieldset>
+        </form>
+      </SettingsLayout>
     </div>
   );
 }
