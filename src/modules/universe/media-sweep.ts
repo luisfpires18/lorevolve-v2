@@ -1,3 +1,4 @@
+import { pictureExists, sweepPictures } from '../../platform/private.server';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import { files } from '../../platform/files';
@@ -7,9 +8,8 @@ type Owner = { id: string };
 const prefix = (id: string) => 'universes/' + id + '/';
 export const imagePath = (id: string, key: string) => prefix(id) + key;
 
-export async function universeImageExists(id: string, key: string) {
-  const path = imagePath(id, key);
-  return Boolean((await files.head(path)) && (await files.head(path + '.original')));
+export function universeImageExists(id: string, key: string) {
+  return pictureExists(prefix(id), key);
 }
 
 // Atomic snapshot: an approval may move a pending key into the universe at any time.
@@ -46,30 +46,11 @@ export async function readUniverseImage(actor: Owner, id: string, key: string, s
   return files.get(imagePath(id, key) + (source ? '.original' : ''));
 }
 
-// New references can only originate in a fresh upload or an already referenced proposal.
-// Leave in-flight writes alone. Completed uploads and retired keys are safe to inspect.
-export async function sweepUniverseMedia(
+export function sweepUniverseMedia(
   actor: Owner,
   id: string,
   fresh?: string | null,
   now = Date.now(),
 ) {
-  try {
-    let cursor: string | undefined;
-    do {
-      const page: R2Objects = await files.list({ prefix: prefix(id), cursor });
-      const keep = await references(actor, id);
-      if (!keep) return;
-      const stale = page.objects
-        .filter((object) => {
-          const key = object.key.slice(prefix(id).length).replace(/\.original$/, '');
-          return !keep.has(key) && (fresh === key || now - object.uploaded.getTime() > 600000);
-        })
-        .map((object) => object.key);
-      if (stale.length) await files.delete(stale);
-      cursor = page.truncated ? page.cursor : undefined;
-    } while (cursor);
-  } catch {
-    // Retry after the next upload or decision. Never delete on an uncertain read.
-  }
+  return sweepPictures(prefix(id), () => references(actor, id), fresh ? [fresh] : [], now);
 }

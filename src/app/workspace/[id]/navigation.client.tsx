@@ -7,6 +7,7 @@ import { Button } from '../../../ui/button';
 
 const destinations = [
   ['', 'Overview'],
+  ['/lore', 'Lore'],
   ['/changes', 'AI Changes'],
   ['/connections', 'MCP connections'],
   ['/settings', 'Universe settings'],

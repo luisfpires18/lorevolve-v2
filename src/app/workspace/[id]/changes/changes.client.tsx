@@ -76,6 +76,17 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
     });
   }
   function submit(items: string[], decision: Decision) {
+    const erased = pending.filter((c) => items.includes(c.id) && c.kind === 'lore.erase');
+    if (
+      decision === 'approve' &&
+      erased.length &&
+      !window.confirm(
+        'Permanently delete ' +
+          erased.map((c) => String(c.before.name)).join(', ') +
+          '? You cannot undo this.',
+      )
+    )
+      return;
     run(async () => {
       const results = await decide(items, decision);
       const retry = results.filter((item) => item.status === 'failed').map((item) => item.id);
@@ -92,8 +103,8 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
           Automatically approve new changes in this universe
         </Checkbox>
         <p className="max-w-prose text-sm text-muted">
-          Applies to new creations, edits and moves to Trash. Pending requests and permanent
-          deletions still need your approval.
+          Applies to new creations, edits and moves to Trash. Pending requests, restores and
+          permanent deletions still need your approval.
         </p>
       </fieldset>
       {busy && <Notice>Saving…</Notice>}

@@ -1,5 +1,19 @@
 import { expect, type Page } from '@playwright/test';
 
+const advertised = [
+  'current_universe',
+  'propose_change',
+  'change_status',
+  'propose_image',
+  'lore_types',
+  'lore_entries',
+  'lore_detail',
+  'lore_backlinks',
+  'lore_trash',
+  'propose_lore',
+  'propose_lore_image',
+];
+
 export async function connectMcp(page: Page, id: string) {
   await page.goto('/workspace/' + id + '/connections');
   await page.getByLabel('Client name', { exact: true }).fill('Integration client');
@@ -40,12 +54,7 @@ async function initializeClient(page: Page, id: string, url: string, token: stri
     data: { jsonrpc: '2.0', method: 'notifications/initialized' },
   });
   expect(response.status()).toBe(202);
-  expect((await rpc('tools/list', {})).tools.map((tool) => tool.name)).toEqual([
-    'current_universe',
-    'propose_change',
-    'change_status',
-    'propose_image',
-  ]);
+  expect((await rpc('tools/list', {})).tools.map((tool) => tool.name)).toEqual(advertised);
   async function invoke(name: string, args: object) {
     const result = await rpc('tools/call', { name, arguments: args });
     return JSON.parse(result.content[0]?.text ?? 'null') as Record<string, unknown>;

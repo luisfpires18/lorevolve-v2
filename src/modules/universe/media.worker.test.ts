@@ -1,4 +1,8 @@
 /// <reference types="vite/client" />
+import { proposePicture } from './lore-review';
+import { readEntryPicture, publishEntryPicture } from './media-lore';
+import { readLore, saveLore, saveLoreImage } from './lore';
+import { verifyLoreImage } from '../lore/server';
 import { sql } from 'drizzle-orm';
 import { beforeAll, expect, it } from 'vitest';
 import { db } from '../../platform/db';
@@ -100,4 +104,90 @@ it('rejects invalid images and crops and recovers after an interrupted second wr
   expect(await setUniverseImage(actor, id, 3, 'icon', null)).toBe(true);
   expect((await readUniverse(actor, id))?.iconKey).toBeNull();
   expect(await objects()).toHaveLength(0);
+});
+
+async function runes() {
+  const { actor, id, conn } = await fixture();
+  const typeId = crypto.randomUUID();
+  const entryId = crypto.randomUUID();
+  const sibling = crypto.randomUUID();
+  const base = { op: 'entry', create: true, typeId, fields: [], description: [], values: {} };
+  const created = await saveLore(actor, id, 1, [
+    { op: 'type', create: true, id: typeId, parentId: null, name: 'Runes', fields: [] },
+    { ...base, id: entryId, name: 'Tide mark' },
+    { ...base, id: sibling, name: 'Ebb mark' },
+  ]);
+  expect(created.errors).toEqual([]);
+
+  return { actor, id, conn, entryId, sibling, created };
+}
+
+it('retains a shared picture in Trash, guards owner and version, and retires only the last copy', async () => {
+  const { actor, id, entryId, sibling, created } = await runes();
+  const intruder = { id: crypto.randomUUID() };
+  await expect(publishEntryPicture(intruder, id, entryId, created.version, png)).rejects.toThrow();
+  const uploaded = await publishEntryPicture(actor, id, entryId, created.version, png);
+  const key = String(uploaded?.state.entries.find((item) => item.id === entryId)?.image);
+  expect(await verifyLoreImage(id, key)).toBe(true);
+  expect(await publishEntryPicture(actor, id, entryId, created.version, png)).toBeNull();
+  expect(await readEntryPicture(intruder, id, key, false)).toBeNull();
+  expect(await readEntryPicture(actor, id, key, true, sibling)).toBeNull();
+  expect(await readEntryPicture(actor, id, key, false, entryId)).toBeTruthy();
+  const copy = await saveLoreImage(actor, id, created.version + 1, sibling, key);
+  const trashed = await saveLore(actor, id, copy.version, [{ op: 'trash', id: sibling }]);
+  const crop = { x: 0, y: 0, width: 0.5, height: 1 };
+  const changed = await publishEntryPicture(actor, id, entryId, trashed.version, null, crop);
+  const replacement = String(changed?.state.entries.find((item) => item.id === entryId)?.image);
+  expect(replacement).not.toBe(key);
+  expect(
+    (await readEntryPicture(actor, id, replacement, true, entryId))?.customMetadata?.crop,
+  ).toBe(JSON.stringify(crop));
+  expect(await verifyLoreImage(id, key)).toBe(true);
+  const restored = await saveLore(actor, id, trashed.version + 1, [{ op: 'restore', id: sibling }]);
+  expect(restored.errors).toEqual([]);
+  expect(await readEntryPicture(actor, id, key, false, sibling)).toBeTruthy();
+  const erased = await saveLore(actor, id, restored.version, [{ op: 'erase', id: sibling }]);
+  expect(erased.errors).toEqual([]);
+  expect(await verifyLoreImage(id, key)).toBe(false);
+  expect(await verifyLoreImage(id, replacement)).toBe(true);
+  await publishEntryPicture(actor, id, entryId, erased.version, null);
+  expect(await verifyLoreImage(id, replacement)).toBe(false);
+  expect((await readLore(actor, id)).state.entries[0]?.image).toBeNull();
+});
+
+it('limits pending Lore previews to the owner, retires rejected pairs and applies one re-crop', async () => {
+  const { actor, id, entryId, conn, created } = await runes();
+  const input = { requestId: 'upload', base64, id: entryId, version: created.version };
+  const first = await proposePicture(conn, input);
+  expect(first.status).toBe('pending');
+  expect(await proposePicture(conn, input)).toEqual(first);
+  await expect(proposePicture(conn, { ...input, base64: 'changed' })).rejects.toThrow();
+  const key = String((await listChanges(actor, id))[0]?.after.image);
+  expect(await readEntryPicture(actor, id, key, false)).toBeTruthy();
+  expect(await readEntryPicture({ id: 'other' }, id, key, true)).toBeNull();
+  expect(await readEntryPicture(actor, id, key, false, entryId)).toBeNull();
+  await decideChanges(actor, id, [first.id], 'reject');
+  expect(await verifyLoreImage(id, key)).toBe(false);
+  expect(await readEntryPicture(actor, id, key, false)).toBeNull();
+  const rejected = await readLore(actor, id);
+  expect(rejected.version).toBe(created.version);
+  expect(rejected.state.entries.find((record) => record.id === entryId)?.image).toBeNull();
+  const next = await proposePicture(conn, { ...input, requestId: 'new' });
+  await decideChanges(actor, id, [next.id], 'approve');
+  const prior = await readLore(actor, id);
+  const old = String(prior.state.entries.find((record) => record.id === entryId)?.image);
+  expect(await verifyLoreImage(id, old)).toBe(true);
+  await setAutoApprove(actor, id, true);
+  const crop = { x: 0, y: 0, width: 0.5, height: 1 };
+  const edit = { requestId: 'reframe', id: entryId, crop, version: prior.version };
+  const automatic = await proposePicture(conn, edit);
+  expect(automatic.status).toBe('automatic');
+  expect(await proposePicture(conn, edit)).toEqual(automatic);
+  const current = await readLore(actor, id);
+  expect(current.version).toBe(prior.version + 1);
+  const now = String(current.state.entries.find((record) => record.id === entryId)?.image);
+  expect((await readEntryPicture(actor, id, now, true))?.customMetadata?.crop).toBe(
+    JSON.stringify(crop),
+  );
+  expect(await verifyLoreImage(id, old)).toBe(false);
 });
