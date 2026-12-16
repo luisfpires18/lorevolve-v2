@@ -56,7 +56,7 @@ whole database; take a bookmark first so the restore itself can be undone.
 - Work starts from an approved GitHub issue. One vertical slice per PR, linked to its issue.
 - Before writing code: check existing functionality to reuse, pick the smallest outcome that meets
   the acceptance criteria, list non-goals, and find obsolete code the change lets you delete.
-- Expand one major module at a time. Admitted modules: `account`, `universe` and `lore` (see `ARCHITECTURE.md`).
+- Expand one major module at a time. Admitted modules: `account`, `universe`, `lore` and `character` (see `ARCHITECTURE.md`).
 - Add a dependency only for a current requirement. No speculative packages, generic services,
   repositories, DI or command frameworks.
 - Fill in `.github/pull_request_template.md` completely, including the UI questions for UI work.
@@ -92,6 +92,11 @@ extract by responsibility. A suppression must be a narrow, single-rule
 `// eslint-disable-next-line <rule> -- <reason>`; blanket and unexplained disables fail lint.
 
 ## UI work
+
+Change once, change everywhere. Every recurring UI pattern has one implementation across
+modules. Search before creating, compose or extend the shared implementation and migrate
+duplicate consumers in touched surfaces. Record reuse and verify propagation across consumers
+before closing every UI issue. Keep domain rules and storage independent.
 
 Inspect and reuse existing UI first; compose or extend before creating. Different data alone never
 justifies a new component. Avoid universal components with many props. Update the component

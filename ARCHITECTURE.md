@@ -8,7 +8,7 @@ Create folders only when a slice needs them.
 | Path                           | Holds                                                                    |
 | ------------------------------ | ------------------------------------------------------------------------ |
 | `src/app`                      | Routes, layouts, Server Actions, Route Handlers. Thin: call operations.  |
-| `src/modules/<name>`           | Business modules. Admitted: `account`, `universe`, `lore`.               |
+| `src/modules/<name>`           | Business modules. Admitted: `account`, `universe`, `lore`, `character`.  |
 | `src/modules/<name>/index.ts`  | Client-safe public contract.                                             |
 | `src/modules/<name>/server.ts` | Server-only public contract (operations).                                |
 | `src/ui`                       | Shared UI. Never imports business modules.                               |
@@ -85,6 +85,14 @@ Universe owns grants, policy and the decision ledger. Apply accepted changes ato
 the decision guard, never apply rejected or pending proposals. Permanent deletion and restore
 require human review. Keep persistence in operations, including grant lookup outside MCP
 transport and tool adapters.
+
+## Character ownership (#110)
+
+Character owns its records, types, profile rules and tombstones. Reuse the public Lore field,
+hierarchy, structured text and recovery rules. Character mentions target authorized Lore entries
+in the same universe. Universe coordinates both through the same revision, grant, review and
+private media operations. Scope proposals and redaction to the owning collection. Keep data in
+separate tables and compose the same workspace presentation for both collections.
 
 ## Platform
 
