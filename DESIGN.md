@@ -11,7 +11,7 @@ Use the original book, LorEvolve without a suffix and a labeled rail. Preserve t
 
 The desktop workspace uses the full viewport. Keep a roughly 15rem rail and 2rem desktop, 1.5rem tablet and 1rem phone gutters.
 Align headings and tools with the first result. Use 4px spacing steps, 6–12px within a control group, 12–16px between results and 24–32px between tasks.
-Fit four columns at 1440 and six at 1920 with the preview closed. Bound article prose to about 65–75 characters. Limit a writing column independently of its field rail.
+Fit four columns at 1440 and six at 1920 regardless of preview state. Bound article prose to about 65–75 characters. Limit a writing column independently of its field rail.
 Use 44px targets outside running text. Keep keyboard focus visible, restore focus on dismissal and let long labels wrap.
 
 Avoid centered collections, duplicate mastheads, nested panels, repeated separators, pill toolbars, decorative fantasy trim, imaginary destinations, logo thumbnails and stretching artwork into square wells. Keep the primary action distinct. Reserve strong outlines for focus and inputs, surface changes for results and elevation for overlays. Never flatten a real permission boundary for aesthetics.
@@ -107,7 +107,7 @@ Shared controls live in `src/ui`. Route compositions stay with the screens that 
 | `LinkRequest`      | Verification and recovery link requests. Recovery requires Turnstile.                                                                 | route-local                                                                         | `(auth)/request-link.client.tsx`             |
 | `AuthForm`         | Access and recovery form composition with pending, retry and error focus                                                              | route-local                                                                         | `src/app/(auth)/auth-form.tsx`               |
 | `Menu`             | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor      | none                                                                                | `src/ui/menu.client.tsx`                     |
-| `Dialog`           | Native modal with a heading, close control, focus containment and Escape                                                              | Settings and new universe                                                           | `src/ui/dialog.client.tsx`                   |
+| `Dialog`           | Native modal with a heading, close control, focus containment and Escape                                                              | Settings, new universe and quick preview                                            | `src/ui/dialog.client.tsx`                   |
 | `SettingsLayout`   | Settings form with a labelled picture fieldset, stacked on narrow screens                                                             | Universe settings                                                                   | `src/ui/settings-layout.tsx`                 |
 | `AccountOption`    | Profile disclosure with an icon and hash navigation                                                                                   | Password or Appearance                                                              | `src/app/account/account-options.client.tsx` |
 | `AccountPicture`   | The same private picture or initials in both sizes                                                                                    | Compact menu and full profile                                                       | `src/app/account/account-picture.client.tsx` |
@@ -279,19 +279,19 @@ The rail and drawer route Types and Trash to the open collection. Keep the two c
 
 - The approved A+C catalogue pairs a fluid grid with the compact list. Summary uses a private crop, a serif title, the type and a short description. TypeIcon gives entries without artwork a smaller visual anchor. Excerpts resolve mentions against active entries only.
 - In the compact layout, align name, type and excerpt in columns. Drop the excerpt when the row narrows. Keep a single list of results and a persistent Grid/List switch so layout changes preserve selection, filters and preview.
-- Search uses a labelled search field and sort control. Keep the primary type filter visible on wide screens. On phones, group it with field filters, keep active filter counts and provide Reset filters. Preserve zero and false values.
-- Preview reuses EntryDetails and Facts. At 56rem and above its native dialog sits beside the results and allows continued browsing. Below that width it opens a modal sheet. Previous and Next follow the visible page. Escape and Close return focus to the current record.
+- Search pairs a labelled search field with 12, 24, 48 or 96 items per page. Default to 24 and return to page one when the size changes. Keep name ordering in Filters. Keep the primary type filter visible on wide screens. On phones, group it with field filters, keep active filter counts and provide Reset filters. Preserve zero and false values.
+- Preview composes Dialog, EntryDetails and Facts. Center the modal at every width, keep its navigation accessible and leave the underlying grid intact. Previous and Next follow the visible page. Escape and Close return focus to the current record.
 
 ### Reading Lore · #89
 
-- EntryDetails in profile.tsx pairs a left-aligned article and a fact column in a 72rem frame. EntryText shares RichText with QuickDetails. Preserve emphasis, linked mentions and the neutral unavailable label. Cap prose at 65ch.
+- EntryDetails and EditEntry use the full workspace. The shared entry-layout grid stacks on phones, splits at 43rem of content width and separates artwork or editing controls from fields at 68rem. EntryText shares RichText with QuickDetails. Preserve emphasis, linked mentions and the neutral unavailable label. Cap prose at 65ch.
 - Keep the private original’s proportions. Place artwork above facts on desktop and between title and prose on narrow screens. Omit the frame when the record has no picture.
 - Facts accepts an optional map from fieldSources. Show the declaring type for nested definitions. Separate entry-only values and use MentionedIn for incoming links, with the current title, type and thumbnail.
 - Keep Edit entry visible. Entry actions reveals Removal inline, retaining the existing confirmation and impact review. Escape returns focus to the disclosure.
 
 ### Authoring and inheritance
 
-- EditEntry pairs a bounded writing column and supporting type, values and picture controls. Keep the title and writing surface in Literata. Show the action row before the editor. Picture changes save immediately and preserve the local draft.
+- EditEntry pairs a fluid writing column and supporting type, values and picture controls. Keep the title and writing surface in Literata. Show the action row before the editor. Picture changes save immediately and preserve the local draft.
 - RichTextEditor retains the existing span format. Select text for bold and italic, use @ to find an entry and switch to Preview to read the result. Plain text, formatting and references use the same editor in both layouts.
 - Types uses the shared search, ordering and layout controls. Grid groups each root with its descendants. List preserves the same tree. Searching opens the path to matching types without changing the saved expansion preference. `usePreference` stores each view choice separately and tolerates disabled browser storage.
 - TypeBranch preserves the expansion preference per universe and separates local and inherited counts. TypeImpact counts active descendants and entries. Facts and ValueFields identify the declaring type. Use the same change preview as the save operation to flag incompatible edits.

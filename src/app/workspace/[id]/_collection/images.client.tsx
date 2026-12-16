@@ -54,7 +54,7 @@ export function EntryPictureEditor({
 }) {
   const { labels, domain } = useCollection();
   return (
-    <div className="space-y-2">
+    <div className="@container/picture space-y-2">
       <PictureHint kind={labels.picture} />
       <PictureEditor
         kind={labels.picture}
@@ -69,7 +69,7 @@ export function EntryPictureEditor({
         }}
       >
         {entry.image ? (
-          <div className="size-24 overflow-hidden rounded-control border border-border">
+          <div className="@min-[18rem]/picture:row-span-2 size-20 @min-[20rem]/picture:size-24 overflow-hidden rounded-control border border-border">
             <EntryImage entry={entry} universeId={universeId} />
           </div>
         ) : null}

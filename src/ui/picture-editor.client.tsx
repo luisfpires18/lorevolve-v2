@@ -111,7 +111,13 @@ export function PictureEditor({ kind, url, endpoint, version, children, onSaved 
     setBusy(false);
   }
   return (
-    <div className="flex min-w-0 flex-col items-start gap-3">
+    <div
+      className={
+        url && (kind === 'picture' || kind === 'portrait')
+          ? 'grid min-w-0 grid-cols-1 items-start gap-3 @min-[18rem]/picture:grid-cols-[auto_1fr] [&_p]:col-span-full'
+          : 'flex min-w-0 flex-col items-start gap-3'
+      }
+    >
       {children}
       <Field
         label={(url ? 'Replace ' : 'Add ') + kind}

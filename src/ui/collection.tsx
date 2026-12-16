@@ -79,12 +79,14 @@ export function SearchField({
 export function NameOrder({
   value,
   update,
+  fullWidth = false,
 }: {
+  fullWidth?: boolean;
   value: 'asc' | 'desc';
   update: (value: 'asc' | 'desc') => void;
 }) {
   return (
-    <div className="w-24">
+    <div className={fullWidth ? 'min-w-0' : 'w-24'}>
       <Select
         label="Sort by name"
         value={value}

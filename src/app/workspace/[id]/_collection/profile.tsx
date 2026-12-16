@@ -177,16 +177,16 @@ export function EntryDetails({ entry, compact = false }: { entry: Entry; compact
   const { universeId } = useCollection();
   if (compact) return <QuickDetails entry={entry} />;
   return (
-    <article className="grid max-w-6xl items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] lg:gap-8 xl:gap-12">
-      <div className="contents lg:grid lg:gap-7">
+    <article className="entry-layout grid min-w-0 items-start gap-5 lg:gap-8 xl:gap-10">
+      <div className="entry-copy contents min-w-0">
         <EntryHeader entry={entry} />
         <div className="order-2 min-w-0 sm:text-lg sm:[&_p]:leading-8">
           <EntryText entry={entry} compact={false} />
         </div>
       </div>
-      <div className="contents lg:grid lg:gap-6">
+      <div className="entry-support contents min-w-0">
         {entry.image && (
-          <div className="order-1 min-w-0 overflow-hidden rounded-control">
+          <div className="entry-art order-1 min-w-0 overflow-hidden rounded-control">
             <EntryImage entry={entry} universeId={universeId} original />
           </div>
         )}
