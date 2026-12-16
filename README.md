@@ -2,7 +2,7 @@
 
 16 December 2026 · [#82 Visual audit](https://github.com/luisfpires18/lorevolve-v2/issues/82) · [#83 Owner decision](https://github.com/luisfpires18/lorevolve-v2/issues/83)
 
-**[Open the implementation review](delivery/index.html)** · [Account tabs](delivery/index.html#screens/account) · [Delivery report](delivery/report.html) · [Interactive A + C prototype](A-C.html)
+**[Review the revisions](delivery/index.html#revisions)** · **[Open the implementation review](delivery/index.html)** · [Account tabs](delivery/index.html#screens/account) · [Delivery report](delivery/report.html) · [Interactive A + C prototype](A-C.html)
 
 The owner approved A + C in [#83](https://github.com/luisfpires18/lorevolve-v2/issues/83#issuecomment-7771067260). The final comparison is awaiting owner review under [#96](https://github.com/luisfpires18/lorevolve-v2/issues/96).
 

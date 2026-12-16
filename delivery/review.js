@@ -3,9 +3,9 @@ const files=delivery.files;
 const repo='https://github.com/luisfpires18/lorevolve-v2';
 const commit=delivery.runs[0].commit;
 const draft=delivery.version!=='final';
-const pages={compare:'Compare',screens:'Screens',journeys:'Workflows',recordings:'Recordings',results:'Results'};
+const pages={revisions:'Revisions',compare:'Compare',screens:'Screens',journeys:'Workflows',recordings:'Recordings',results:'Results'};
 const subjects={catalogue:'Catalogue',preview:'List & preview',overview:'Overview',profile:'Article',editor:'Editor',plain:'Without art'};
-const state={tab:'compare',subject:'catalogue',width:1440,theme:'dark',left:'approval',full:false,screen:'catalogue',sw:1440,sm:'dark',item:'',movie:'keyboard'};
+const state={revision:'universes',rw:matchMedia('(max-width:660px)').matches?390:2560,rt:'dark',tab:'compare',subject:'catalogue',width:1440,theme:'dark',left:'approval',full:false,screen:'catalogue',sw:1440,sm:'dark',item:'',movie:'keyboard'};
 const icon={
 catalogue:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
 preview:'M3 4h18v16H3z M14 4v16 M6 8h5 M6 12h5 M6 16h5',
@@ -37,6 +37,36 @@ const notes={
 };
 const legacy={catalogue:'catalogue',preview:'catalogue',profile:'profile',editor:'edit',overview:'shell',plain:'article'};
 const original={catalogue:'catalogue-art',preview:'preview',profile:'profile',editor:'edit',overview:'overview',plain:'profile-no-art'};
+const changes={
+ universes:['My Universes','The title and creation action share one row. Search, sorting and the layout switch sit directly above the worlds. Account actions live in the header.'],
+ 'universes-list':['Universe list','Switch to compact rows without losing the search or sort order.','universes'],
+ 'universes-search':['Universe search','Find a universe by name or by a phrase from its description.','universes'],
+ 'universes-no-results':['No matching worlds','An unmatched search keeps the toolbar available.','universes'],
+ 'new-universe':['Create another universe','New universe opens a focused form. Escape closes it and returns focus to the button.','universes'],
+ 'first-world':['First universe','The first name field stays visible until you have a world to search.'],
+ 'account-menu':['Account menu','The avatar and name open a short menu. Account profile opens the full tabbed page. Settings opens appearance controls.'],
+ settings:['Quick settings','Compare the previous Account appearance page with the new dialog. Both paths use the same theme and accent preferences.'],
+ overview:['Universe overview','The banner stays. Six equal cards link to the same destinations as the sidebar.'],
+ 'overview-empty':['Empty overview','The first action uses a button with the same styling as the other primary actions.'],
+ 'first-entry':['First entry','With a type already available, Create an entry opens the editor directly.'],
+ 'overview-empty-plain':['Without a cover','The name anchors the overview when the world has no uploaded artwork.'],
+ lore:['Lore','Compare the title, count, refresh and creation controls with Types. Both screens use the same layout and view switch.'],
+ types:['Types','Types now uses the full workspace. Grid and List both keep the hierarchy.'],
+ 'lore-list':['Lore list','Use List for compact rows. Grid brings the artwork back into focus.','lore'],
+ 'types-grid':['Types grid','Each card contains one branch, so inherited fields stay next to their parent type.','types'],
+ 'types-search':['Type search','Searching for Greatsword keeps Weapon and Sword visible. Clearing the search restores the previous branches.','types']
+};
+function revisions(){
+ const {revision:k,rw:w,rt:t}=state;
+ const [name,note,prior=k]=changes[k];
+ const suffix='-'+w+'-'+t;
+ const key=(value)=>value==='overview'&&w===390?'overview-extended':value;
+ const before=files['prior-'+key(prior)+suffix],after=files['revised-'+key(k)+suffix];
+ const choices=Object.fromEntries(Object.entries(changes).map(([v,[label]])=>[v,label]));
+ return title('Review the revisions','Local application captures with disposable worlds. Select a screen, then use Inspect to see the details.')+
+ '<div class="controls"><div class="mode">'+select('revision','Compare changes',choices)+'</div><div class="mode">'+group('rw','Viewport',{2560:'Desktop',390:'Phone'})+group('rt','Appearance',{dark:'Dark',light:'Light'})+'</div></div>'+
+ '<p class="evidence revision-note">'+esc(note)+'</p><div class="pair'+(w===390?' phone':'')+'">'+image(before.src,'Before · '+changes[prior][0],w+' px · f6f6f41')+image(after.src,'Revised · '+name,w+' px · '+commit.slice(0,7))+'</div>';
+}
 function compare(){
  const {subject:s,width:w,theme:t}=state;
  const mobile=w===390;
@@ -68,7 +98,7 @@ function compare(){
  '<div class="'+(sides.length===2?'trio':'pair')+(mobile?' phone':'')+'">'+[...sides,live].map(x=>image(...x)).join('')+'</div>'+
  '<div class="essay"><h2>'+esc(heading)+'</h2><p><strong>What to inspect</strong>'+esc(focus)+'</p><p><strong>Comparison notes</strong>'+esc(context)+'</p></div>';
 }
-const routes={catalogue:'Catalogue',list:'Compact list',preview:'Quick preview',profile:'Salt Archivist',plain:'Glass Scribe',long:'Vesper',editor:'Edit entry',create:'New entry',types:'Type hierarchy',inheritance:'Inherited fields',chooser:'My Universes',overview:'Overview',settings:'Universe settings',connections:'MCP connections',changes:'AI Changes',account:'Account',appearance:'Appearance',password:'Password'};
+const routes={'account-menu':'Account menu','settings-modal':'Quick settings','new-universe':'New universe',catalogue:'Catalogue',list:'Compact list',preview:'Quick preview',profile:'Salt Archivist',plain:'Glass Scribe',long:'Vesper',editor:'Edit entry',create:'New entry',types:'Type hierarchy',inheritance:'Inherited fields',chooser:'My Universes',overview:'Overview',settings:'Universe settings',connections:'MCP connections',changes:'AI Changes',account:'Account',appearance:'Appearance',password:'Password'};
 const widths=[320,390,768,1024,1440,1920];
 function menu(key,keyed){
  return select(key,'Select a screen',keyed)+'<aside aria-label="Screens">'+Object.entries(keyed).map(([k,v])=>button(key,k,v)).join('')+'</aside>';
@@ -83,7 +113,7 @@ function screens(){
  '<div class="split">'+menu('screen',keys)+'<div class="'+(state.sw<=390?'phone':'')+'"><div class="controls">'+group('sw','Width in pixels',Object.fromEntries(choices.map(w=>[w,w+' px'])))+group('sm','Appearance',{dark:'Dark',light:'Light'})+'</div>'+
  image(r.src,keys[k],r.width+' × '+r.height)+'<p class="evidence">Use Inspect for a full-resolution view. Narrow screens use touch emulation. The standalone desktop installation is in Workflows.</p></div></div>';
 }
-const descriptions={
+const descriptions={'universe-list':'Universe list','empty-universe':'Empty overview','type-search':'Search types',
  'installed':'Installed Chrome app','drawer':'Universe drawer','landscape':'Landscape phone','short-editor':'Short editor viewport','reflow-200':'Half-width reflow','pinch-200':'2× pinch zoom','preview-reduced':'Reduced motion','accent-teal':'Universe accent','accent-gold':'Account override','empty-lore':'Empty collection','filters':'Inherited filters','filters-phone':'Filters on phone','no-results':'No results','validation-error':'Field validation','pending-save':'Slow save','saved':'Saved name','failed-save':'Connection failure','conflict':'Concurrent edits','rejected':'Rejected change','review-pending':'Pending decision','review-partial':'Mixed batch result','consent-phone':'Phone consent','review-phone':'Phone review','trash-confirm':'Move to Trash','trash':'Trash','delete-confirm':'Permanent deletion prompt','restore':'Restore mapping','trash-empty':'After recovery',...Object.fromEntries(widths.map(w=>['dense-'+w,'Dense collection · '+w+' px']))};
 function journeys(){
  const items=Object.fromEntries(Object.entries(descriptions).filter(([k])=>files[k]));
@@ -114,12 +144,13 @@ function results(){
 function render(){
  $('nav').innerHTML=Object.entries(pages).map(([k,n])=>'<a href="#'+k+'" '+(state.tab===k?'aria-current="page"':'')+'>'+n+'</a>').join('');
  if(state.subject==='preview')state.theme='dark';
- $('#work').innerHTML=({compare,screens,journeys,recordings:movies,results})[state.tab]();
+ $('#work').innerHTML=({revisions,compare,screens,journeys,recordings:movies,results})[state.tab]();
 }
 function update(el){
  const k=el.dataset.key;const v=el.dataset.value??el.value;
  const scroll=$('aside')?.scrollTop||0;
- state[k]=['sw','width'].includes(k)?Number(v):v;
+ state[k]=['sw','width','rw'].includes(k)?Number(v):v;
+ if(k==='revision')history.replaceState(null,'','#revisions/'+v);
  if(k==='screen')history.replaceState(null,'','#screens/'+v);
  render();
  const next=el.tagName==='SELECT'?$('[data-key="'+k+'"]'):$('[data-key="'+k+'"][data-value="'+v+'"]');
@@ -150,6 +181,7 @@ document.addEventListener('click',ev=>{
 function route(){
  const [tab,screen]=location.hash.slice(1).split('/');
  state.tab=Object.hasOwn(pages,tab)?tab:'compare';
+ if(state.tab==='revisions'&&Object.hasOwn(changes,screen))state.revision=screen;
  if(state.tab==='screens'&&Object.hasOwn(routes,screen)&&files[screen+'-1440-dark-world'])state.screen=screen;
  render();window.scrollTo(0,0);
 }

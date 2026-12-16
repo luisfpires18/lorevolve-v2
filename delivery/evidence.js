@@ -1,7 +1,7 @@
 const delivery = {
   "runs": [
     {
-      "commit": "f6f6f41a2bb728b450fe5761e974385f97c6ffb3",
+      "commit": "e7ecc5d81269313c096d6a4b57c9ad49bc8dd879",
       "mode": "matrix",
       "browser": "159.0.4402.55",
       "checks": [
@@ -11,15 +11,16 @@ const delivery = {
           "ignoredWorld": "rgb(105, 85, 40)",
           "restored": true
         },
+        "Account menu, Settings dialog and New universe dialog verified in both themes at every width, including Escape and focus return.",
         "System preference changed actual body backgrounds in every matrix pair. Narrow preview kept keyboard focus in the modal. Desktop opened inline. Escape returned to the selected record.",
         "complete"
       ],
-      "frames": 218,
-      "axe": 130,
+      "frames": 254,
+      "axe": 166,
       "warnings": 0
     },
     {
-      "commit": "f6f6f41a2bb728b450fe5761e974385f97c6ffb3",
+      "commit": "e7ecc5d81269313c096d6a4b57c9ad49bc8dd879",
       "mode": "journey",
       "browser": "159.0.4402.55",
       "checks": [
@@ -37,6 +38,7 @@ const delivery = {
         "Landscape 844x390, 720x450 reflow, CDP 2x pinch and 390x460 short editor viewport. Simulated dimensions, no physical keyboard or OS device.",
         "Rejected proposal confirmed over local MCP. Repeated Enter produced one batch POST, one approved edit and one stale edit.",
         "Inherited filters, no results, trash confirmation, permanent deletion canceled, restore, second-window conflict preserving draft.",
+        "Revised workspace controls, search, reverse sorting, list and grid, mobile creation, first type CTA, Types search, Settings keyboard containment and return.",
         {
           "total": 42,
           "scope": "Dense collection with long title, six widths, next/previous via touch, automatic policy switched on and back off."
@@ -52,8 +54,8 @@ const delivery = {
         "PWA uninstalled",
         "complete"
       ],
-      "frames": 32,
-      "axe": 13,
+      "frames": 35,
+      "axe": 16,
       "warnings": 0
     }
   ],
@@ -913,8 +915,38 @@ const delivery = {
       "width": 1440,
       "height": 900
     },
+    "account-menu-1440-dark-world": {
+      "src": "captures/final/account-menu-1440-dark-world.png",
+      "width": 1440,
+      "height": 900
+    },
+    "settings-modal-1440-dark-world": {
+      "src": "captures/final/settings-modal-1440-dark-world.png",
+      "width": 1440,
+      "height": 900
+    },
+    "new-universe-1440-dark-world": {
+      "src": "captures/final/new-universe-1440-dark-world.png",
+      "width": 1440,
+      "height": 900
+    },
     "chooser-1440-light-world": {
       "src": "captures/final/chooser-1440-light-world.png",
+      "width": 1440,
+      "height": 900
+    },
+    "account-menu-1440-light-world": {
+      "src": "captures/final/account-menu-1440-light-world.png",
+      "width": 1440,
+      "height": 900
+    },
+    "settings-modal-1440-light-world": {
+      "src": "captures/final/settings-modal-1440-light-world.png",
+      "width": 1440,
+      "height": 900
+    },
+    "new-universe-1440-light-world": {
+      "src": "captures/final/new-universe-1440-light-world.png",
       "width": 1440,
       "height": 900
     },
@@ -923,8 +955,38 @@ const delivery = {
       "width": 390,
       "height": 844
     },
+    "account-menu-390-dark-world": {
+      "src": "captures/final/account-menu-390-dark-world.png",
+      "width": 390,
+      "height": 844
+    },
+    "settings-modal-390-dark-world": {
+      "src": "captures/final/settings-modal-390-dark-world.png",
+      "width": 390,
+      "height": 844
+    },
+    "new-universe-390-dark-world": {
+      "src": "captures/final/new-universe-390-dark-world.png",
+      "width": 390,
+      "height": 844
+    },
     "chooser-390-light-world": {
       "src": "captures/final/chooser-390-light-world.png",
+      "width": 390,
+      "height": 844
+    },
+    "account-menu-390-light-world": {
+      "src": "captures/final/account-menu-390-light-world.png",
+      "width": 390,
+      "height": 844
+    },
+    "settings-modal-390-light-world": {
+      "src": "captures/final/settings-modal-390-light-world.png",
+      "width": 390,
+      "height": 844
+    },
+    "new-universe-390-light-world": {
+      "src": "captures/final/new-universe-390-light-world.png",
       "width": 390,
       "height": 844
     },
@@ -933,8 +995,38 @@ const delivery = {
       "width": 320,
       "height": 800
     },
+    "account-menu-320-dark-world": {
+      "src": "captures/final/account-menu-320-dark-world.png",
+      "width": 320,
+      "height": 800
+    },
+    "settings-modal-320-dark-world": {
+      "src": "captures/final/settings-modal-320-dark-world.png",
+      "width": 320,
+      "height": 800
+    },
+    "new-universe-320-dark-world": {
+      "src": "captures/final/new-universe-320-dark-world.png",
+      "width": 320,
+      "height": 800
+    },
     "chooser-320-light-world": {
       "src": "captures/final/chooser-320-light-world.png",
+      "width": 320,
+      "height": 800
+    },
+    "account-menu-320-light-world": {
+      "src": "captures/final/account-menu-320-light-world.png",
+      "width": 320,
+      "height": 800
+    },
+    "settings-modal-320-light-world": {
+      "src": "captures/final/settings-modal-320-light-world.png",
+      "width": 320,
+      "height": 800
+    },
+    "new-universe-320-light-world": {
+      "src": "captures/final/new-universe-320-light-world.png",
       "width": 320,
       "height": 800
     },
@@ -943,8 +1035,38 @@ const delivery = {
       "width": 768,
       "height": 1024
     },
+    "account-menu-768-dark-world": {
+      "src": "captures/final/account-menu-768-dark-world.png",
+      "width": 768,
+      "height": 1024
+    },
+    "settings-modal-768-dark-world": {
+      "src": "captures/final/settings-modal-768-dark-world.png",
+      "width": 768,
+      "height": 1024
+    },
+    "new-universe-768-dark-world": {
+      "src": "captures/final/new-universe-768-dark-world.png",
+      "width": 768,
+      "height": 1024
+    },
     "chooser-768-light-world": {
       "src": "captures/final/chooser-768-light-world.png",
+      "width": 768,
+      "height": 1024
+    },
+    "account-menu-768-light-world": {
+      "src": "captures/final/account-menu-768-light-world.png",
+      "width": 768,
+      "height": 1024
+    },
+    "settings-modal-768-light-world": {
+      "src": "captures/final/settings-modal-768-light-world.png",
+      "width": 768,
+      "height": 1024
+    },
+    "new-universe-768-light-world": {
+      "src": "captures/final/new-universe-768-light-world.png",
       "width": 768,
       "height": 1024
     },
@@ -953,8 +1075,38 @@ const delivery = {
       "width": 1024,
       "height": 768
     },
+    "account-menu-1024-dark-world": {
+      "src": "captures/final/account-menu-1024-dark-world.png",
+      "width": 1024,
+      "height": 768
+    },
+    "settings-modal-1024-dark-world": {
+      "src": "captures/final/settings-modal-1024-dark-world.png",
+      "width": 1024,
+      "height": 768
+    },
+    "new-universe-1024-dark-world": {
+      "src": "captures/final/new-universe-1024-dark-world.png",
+      "width": 1024,
+      "height": 768
+    },
     "chooser-1024-light-world": {
       "src": "captures/final/chooser-1024-light-world.png",
+      "width": 1024,
+      "height": 768
+    },
+    "account-menu-1024-light-world": {
+      "src": "captures/final/account-menu-1024-light-world.png",
+      "width": 1024,
+      "height": 768
+    },
+    "settings-modal-1024-light-world": {
+      "src": "captures/final/settings-modal-1024-light-world.png",
+      "width": 1024,
+      "height": 768
+    },
+    "new-universe-1024-light-world": {
+      "src": "captures/final/new-universe-1024-light-world.png",
       "width": 1024,
       "height": 768
     },
@@ -963,8 +1115,38 @@ const delivery = {
       "width": 1920,
       "height": 1080
     },
+    "account-menu-1920-dark-world": {
+      "src": "captures/final/account-menu-1920-dark-world.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "settings-modal-1920-dark-world": {
+      "src": "captures/final/settings-modal-1920-dark-world.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "new-universe-1920-dark-world": {
+      "src": "captures/final/new-universe-1920-dark-world.png",
+      "width": 1920,
+      "height": 1080
+    },
     "chooser-1920-light-world": {
       "src": "captures/final/chooser-1920-light-world.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "account-menu-1920-light-world": {
+      "src": "captures/final/account-menu-1920-light-world.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "settings-modal-1920-light-world": {
+      "src": "captures/final/settings-modal-1920-light-world.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "new-universe-1920-light-world": {
+      "src": "captures/final/new-universe-1920-light-world.png",
       "width": 1920,
       "height": 1080
     },
@@ -1268,6 +1450,21 @@ const delivery = {
       "width": 1440,
       "height": 900
     },
+    "universe-list": {
+      "src": "captures/final/universe-list.png",
+      "width": 390,
+      "height": 844
+    },
+    "empty-universe": {
+      "src": "captures/final/empty-universe.png",
+      "width": 390,
+      "height": 1356
+    },
+    "type-search": {
+      "src": "captures/final/type-search.png",
+      "width": 390,
+      "height": 844
+    },
     "dense-1920": {
       "src": "captures/final/dense-1920.png",
       "width": 1920,
@@ -1320,10 +1517,595 @@ const delivery = {
     "before-touch": {
       "src": "captures/final/before-touch.webm"
     },
+    "prior-first-world-2560-dark": {
+      "src": "captures/final/prior-first-world-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-first-world-2560-light": {
+      "src": "captures/final/prior-first-world-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-first-world-390-dark": {
+      "src": "captures/final/prior-first-world-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-first-world-390-light": {
+      "src": "captures/final/prior-first-world-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-universes-2560-dark": {
+      "src": "captures/final/prior-universes-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-account-menu-2560-dark": {
+      "src": "captures/final/prior-account-menu-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-settings-2560-dark": {
+      "src": "captures/final/prior-settings-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-overview-2560-dark": {
+      "src": "captures/final/prior-overview-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-overview-empty-2560-dark": {
+      "src": "captures/final/prior-overview-empty-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-overview-empty-plain-2560-dark": {
+      "src": "captures/final/prior-overview-empty-plain-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-first-entry-2560-dark": {
+      "src": "captures/final/prior-first-entry-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-lore-2560-dark": {
+      "src": "captures/final/prior-lore-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-types-2560-dark": {
+      "src": "captures/final/prior-types-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-universes-2560-light": {
+      "src": "captures/final/prior-universes-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-account-menu-2560-light": {
+      "src": "captures/final/prior-account-menu-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-settings-2560-light": {
+      "src": "captures/final/prior-settings-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-overview-2560-light": {
+      "src": "captures/final/prior-overview-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-overview-empty-2560-light": {
+      "src": "captures/final/prior-overview-empty-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-overview-empty-plain-2560-light": {
+      "src": "captures/final/prior-overview-empty-plain-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-first-entry-2560-light": {
+      "src": "captures/final/prior-first-entry-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-lore-2560-light": {
+      "src": "captures/final/prior-lore-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-types-2560-light": {
+      "src": "captures/final/prior-types-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "prior-universes-390-dark": {
+      "src": "captures/final/prior-universes-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-account-menu-390-dark": {
+      "src": "captures/final/prior-account-menu-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-settings-390-dark": {
+      "src": "captures/final/prior-settings-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-overview-390-dark": {
+      "src": "captures/final/prior-overview-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-overview-extended-390-dark": {
+      "src": "captures/final/prior-overview-extended-390-dark.png",
+      "width": 390,
+      "height": 1352
+    },
+    "prior-overview-empty-390-dark": {
+      "src": "captures/final/prior-overview-empty-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-overview-empty-plain-390-dark": {
+      "src": "captures/final/prior-overview-empty-plain-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-first-entry-390-dark": {
+      "src": "captures/final/prior-first-entry-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-lore-390-dark": {
+      "src": "captures/final/prior-lore-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-types-390-dark": {
+      "src": "captures/final/prior-types-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-universes-390-light": {
+      "src": "captures/final/prior-universes-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-account-menu-390-light": {
+      "src": "captures/final/prior-account-menu-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-settings-390-light": {
+      "src": "captures/final/prior-settings-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-overview-390-light": {
+      "src": "captures/final/prior-overview-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-overview-extended-390-light": {
+      "src": "captures/final/prior-overview-extended-390-light.png",
+      "width": 390,
+      "height": 1352
+    },
+    "prior-overview-empty-390-light": {
+      "src": "captures/final/prior-overview-empty-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-overview-empty-plain-390-light": {
+      "src": "captures/final/prior-overview-empty-plain-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-first-entry-390-light": {
+      "src": "captures/final/prior-first-entry-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-lore-390-light": {
+      "src": "captures/final/prior-lore-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-types-390-light": {
+      "src": "captures/final/prior-types-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-first-world-2560-dark": {
+      "src": "captures/final/revised-first-world-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-first-world-2560-light": {
+      "src": "captures/final/revised-first-world-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-first-world-390-dark": {
+      "src": "captures/final/revised-first-world-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-first-world-390-light": {
+      "src": "captures/final/revised-first-world-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-universes-2560-dark": {
+      "src": "captures/final/revised-universes-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-universes-search-2560-dark": {
+      "src": "captures/final/revised-universes-search-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-universes-no-results-2560-dark": {
+      "src": "captures/final/revised-universes-no-results-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-universes-list-2560-dark": {
+      "src": "captures/final/revised-universes-list-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-new-universe-2560-dark": {
+      "src": "captures/final/revised-new-universe-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-account-menu-2560-dark": {
+      "src": "captures/final/revised-account-menu-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-settings-2560-dark": {
+      "src": "captures/final/revised-settings-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-overview-2560-dark": {
+      "src": "captures/final/revised-overview-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-overview-empty-2560-dark": {
+      "src": "captures/final/revised-overview-empty-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-overview-empty-plain-2560-dark": {
+      "src": "captures/final/revised-overview-empty-plain-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-first-entry-2560-dark": {
+      "src": "captures/final/revised-first-entry-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-lore-2560-dark": {
+      "src": "captures/final/revised-lore-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-lore-list-2560-dark": {
+      "src": "captures/final/revised-lore-list-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-types-2560-dark": {
+      "src": "captures/final/revised-types-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-types-grid-2560-dark": {
+      "src": "captures/final/revised-types-grid-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-types-search-2560-dark": {
+      "src": "captures/final/revised-types-search-2560-dark.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-universes-2560-light": {
+      "src": "captures/final/revised-universes-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-universes-search-2560-light": {
+      "src": "captures/final/revised-universes-search-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-universes-no-results-2560-light": {
+      "src": "captures/final/revised-universes-no-results-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-universes-list-2560-light": {
+      "src": "captures/final/revised-universes-list-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-new-universe-2560-light": {
+      "src": "captures/final/revised-new-universe-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-account-menu-2560-light": {
+      "src": "captures/final/revised-account-menu-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-settings-2560-light": {
+      "src": "captures/final/revised-settings-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-overview-2560-light": {
+      "src": "captures/final/revised-overview-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-overview-empty-2560-light": {
+      "src": "captures/final/revised-overview-empty-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-overview-empty-plain-2560-light": {
+      "src": "captures/final/revised-overview-empty-plain-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-first-entry-2560-light": {
+      "src": "captures/final/revised-first-entry-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-lore-2560-light": {
+      "src": "captures/final/revised-lore-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-lore-list-2560-light": {
+      "src": "captures/final/revised-lore-list-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-types-2560-light": {
+      "src": "captures/final/revised-types-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-types-grid-2560-light": {
+      "src": "captures/final/revised-types-grid-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-types-search-2560-light": {
+      "src": "captures/final/revised-types-search-2560-light.png",
+      "width": 2560,
+      "height": 1264
+    },
+    "revised-universes-390-dark": {
+      "src": "captures/final/revised-universes-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-universes-search-390-dark": {
+      "src": "captures/final/revised-universes-search-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-universes-no-results-390-dark": {
+      "src": "captures/final/revised-universes-no-results-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-universes-list-390-dark": {
+      "src": "captures/final/revised-universes-list-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-new-universe-390-dark": {
+      "src": "captures/final/revised-new-universe-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-account-menu-390-dark": {
+      "src": "captures/final/revised-account-menu-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-settings-390-dark": {
+      "src": "captures/final/revised-settings-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-overview-390-dark": {
+      "src": "captures/final/revised-overview-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-overview-extended-390-dark": {
+      "src": "captures/final/revised-overview-extended-390-dark.png",
+      "width": 390,
+      "height": 2112
+    },
+    "revised-overview-empty-390-dark": {
+      "src": "captures/final/revised-overview-empty-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-overview-empty-alternate-extended-390-dark": {
+      "src": "captures/final/revised-overview-empty-alternate-extended-390-dark.png",
+      "width": 390,
+      "height": 1356
+    },
+    "revised-overview-empty-plain-390-dark": {
+      "src": "captures/final/revised-overview-empty-plain-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-overview-empty-plain-extended-390-dark": {
+      "src": "captures/final/revised-overview-empty-plain-extended-390-dark.png",
+      "width": 390,
+      "height": 1132
+    },
+    "revised-first-entry-390-dark": {
+      "src": "captures/final/revised-first-entry-390-dark.png",
+      "width": 390,
+      "height": 1468
+    },
+    "revised-lore-390-dark": {
+      "src": "captures/final/revised-lore-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-lore-list-390-dark": {
+      "src": "captures/final/revised-lore-list-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-types-390-dark": {
+      "src": "captures/final/revised-types-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-types-grid-390-dark": {
+      "src": "captures/final/revised-types-grid-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-types-search-390-dark": {
+      "src": "captures/final/revised-types-search-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-universes-390-light": {
+      "src": "captures/final/revised-universes-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-universes-search-390-light": {
+      "src": "captures/final/revised-universes-search-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-universes-no-results-390-light": {
+      "src": "captures/final/revised-universes-no-results-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-universes-list-390-light": {
+      "src": "captures/final/revised-universes-list-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-new-universe-390-light": {
+      "src": "captures/final/revised-new-universe-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-account-menu-390-light": {
+      "src": "captures/final/revised-account-menu-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-settings-390-light": {
+      "src": "captures/final/revised-settings-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-overview-390-light": {
+      "src": "captures/final/revised-overview-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-overview-extended-390-light": {
+      "src": "captures/final/revised-overview-extended-390-light.png",
+      "width": 390,
+      "height": 2112
+    },
+    "revised-overview-empty-390-light": {
+      "src": "captures/final/revised-overview-empty-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-overview-empty-alternate-extended-390-light": {
+      "src": "captures/final/revised-overview-empty-alternate-extended-390-light.png",
+      "width": 390,
+      "height": 1356
+    },
+    "revised-overview-empty-plain-390-light": {
+      "src": "captures/final/revised-overview-empty-plain-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-overview-empty-plain-extended-390-light": {
+      "src": "captures/final/revised-overview-empty-plain-extended-390-light.png",
+      "width": 390,
+      "height": 1132
+    },
+    "revised-first-entry-390-light": {
+      "src": "captures/final/revised-first-entry-390-light.png",
+      "width": 390,
+      "height": 1468
+    },
+    "revised-lore-390-light": {
+      "src": "captures/final/revised-lore-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-lore-list-390-light": {
+      "src": "captures/final/revised-lore-list-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-types-390-light": {
+      "src": "captures/final/revised-types-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-types-grid-390-light": {
+      "src": "captures/final/revised-types-grid-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-types-search-390-light": {
+      "src": "captures/final/revised-types-search-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "revised-created-universe-390-light": {
+      "src": "captures/final/revised-created-universe-390-light.png",
+      "width": 390,
+      "height": 844
+    },
     "baselines": {
       "src": "captures/final/baselines.jpg",
-      "width": 2304,
-      "height": 3552
+      "width": 1720,
+      "height": 7748
     },
     "dev-ai-Approve": {
       "src": "captures/final/dev-ai-Approve.png",
@@ -1421,8 +2203,8 @@ const delivery = {
   ],
   "ci": [
     {
-      "title": "CI run 49819721118",
-      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49819721118"
+      "title": "CI run 49834249617",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49834249617"
     },
     {
       "title": "CI run 49803071610",
@@ -1497,16 +2279,32 @@ const delivery = {
       "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49816567072"
     },
     {
-      "title": "CI run 49819040519",
-      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49819040519"
+      "title": "CI run 49830939698",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49830939698"
+    },
+    {
+      "title": "CI run 49830931421",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49830931421"
+    },
+    {
+      "title": "CI run 49832248348",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49832248348"
+    },
+    {
+      "title": "CI run 49832316447",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49832316447"
+    },
+    {
+      "title": "CI run 49833633133",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49833633133"
     },
     {
       "title": "CI run 49813246417",
       "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49813246417"
     },
     {
-      "title": "CI run 49819040431",
-      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49819040431"
+      "title": "CI run 49833633219",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49833633219"
     }
   ],
   "version": "final",

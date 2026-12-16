@@ -118,3 +118,10 @@ body:has(dialog[open]){overflow:hidden}
 #report td:first-child a{margin-right:8px}
 #report td:last-child{white-space:nowrap}
 @media print{header,footer,.skip{display:none}#report .table{overflow:visible}#report table{min-width:0}#report td,#report th{padding:5px;font-size:13px}}
+.revision-note{max-width:none;margin-bottom:12px}
+@media(max-width:520px){
+ nav[aria-label="Delivery"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ nav[aria-label="Delivery"] a{justify-content:center}
+ .revision-note+.pair .source{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;margin-bottom:10px}
+ .revision-note+.pair .source button{grid-area:1/2/3/3}
+}
