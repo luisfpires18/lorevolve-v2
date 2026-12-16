@@ -33,7 +33,7 @@ test('the theme is saved with the account and follows it to another browser', as
 }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await signIn(page);
-  await page.goto('/account');
+  await page.goto('/account#appearance');
   const appearance = page.locator('section', { hasText: 'Appearance' });
   await expect(async () => {
     const saved = page.waitForResponse((r) => r.request().method() === 'POST', { timeout: 3000 });
@@ -71,7 +71,7 @@ test('the theme is saved with the account and follows it to another browser', as
 test('two quick theme changes store the last one (#28)', async ({ page, browser }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await signIn(page);
-  await page.goto('/account');
+  await page.goto('/account#appearance');
   const appearance = page.locator('section', { hasText: 'Appearance' });
   // The first save is held back, as on a slow connection. It must still reach the server first.
   let saves = 0;
@@ -268,7 +268,7 @@ test('settings pass axe-core in both themes at every target width', async ({ pag
     await page.emulateMedia({ colorScheme });
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto('/account');
+      await page.goto('/account#appearance');
       await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -337,7 +337,7 @@ test('another account never gets the picture, and a password change ends other s
     user: { email },
   });
 
-  await b.goto('/account');
+  await b.goto('/account#password');
   const next = randomUUID();
   const current = b.getByRole('textbox', { name: 'Current password' });
   await expect(async () => {

@@ -71,22 +71,27 @@ test('controls are at least 44px tall', async ({ page }) => {
   await signIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/account');
-  await openMenu(page);
-  const targets = page.locator(
-    'main button, main input:not([type=hidden]):not([type=radio]):not([type=checkbox]), label:has(input:is([type=radio],[type=checkbox])), header a, header button',
-  );
-  for (const target of await targets.all()) {
-    const box = await target.boundingBox();
-    expect(
-      box?.height ?? 0,
-      await target.evaluate((el) => el.outerHTML.slice(0, 80)),
-    ).toBeGreaterThanOrEqual(44);
+  for (const name of ['Password', 'Appearance', 'Profile']) {
+    await page.getByRole('tab', { name }).click();
+    await expect(page.getByRole('tabpanel', { name })).toBeVisible();
+    if (name === 'Profile') await openMenu(page);
+    const targets = page.locator(
+      'main button, main input:not([type=hidden]):not([type=radio]):not([type=checkbox]), label:has(input:is([type=radio],[type=checkbox])), header a, header button',
+    );
+    for (const target of await targets.filter({ visible: true }).all()) {
+      const box = await target.boundingBox();
+      expect(
+        box?.height ?? 0,
+        await target.evaluate((el) => el.outerHTML.slice(0, 80)),
+      ).toBeGreaterThanOrEqual(44);
+    }
   }
 });
 
 test('keyboard reaches every control in order with a visible focus ring', async ({ page }) => {
   await signIn(page);
   await page.goto('/account');
+  await expect(page.getByRole('tab', { name: 'Profile' })).toBeEnabled();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   const system = page.locator('header').getByRole('radio', { name: 'System' });
   const picture = page.getByLabel('Picture');
@@ -94,7 +99,15 @@ test('keyboard reaches every control in order with a visible focus ring', async 
   const save = page.getByRole('button', { name: 'Save name' });
   const home = page.getByRole('link', { name: 'LorEvolve' });
   const name = page.getByRole('textbox', { name: 'Name' });
-  for (const stop of [skip, home, menu, picture, name, save]) {
+  for (const stop of [
+    skip,
+    home,
+    menu,
+    page.getByRole('tab', { name: 'Profile' }),
+    picture,
+    name,
+    save,
+  ]) {
     await page.keyboard.press('Tab');
     await expect(stop).toBeFocused();
   }
@@ -114,7 +127,7 @@ test('keyboard reaches every control in order with a visible focus ring', async 
 
 test('theme follows the system, and a choice survives reload without a flash', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/account');
+  await page.goto('/account#appearance');
   const light = await background(page);
   await page.emulateMedia({ colorScheme: 'dark' });
   const dark = await background(page);
@@ -148,7 +161,7 @@ test('theme switch works when localStorage is unavailable', async ({ page }) => 
     });
   });
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/account');
+  await page.goto('/account#appearance');
   const dark = await background(page);
   await page.emulateMedia({ colorScheme: 'light' });
   const light = await background(page);
@@ -187,4 +200,28 @@ test('an empty name shows its error under the field and keeps the input', async 
   await expect(name).toHaveAccessibleDescription('Enter a name.');
   await expect(name).toHaveValue('   ');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('account tabs retain edits and follow keyboard and browser navigation', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/account');
+  const input = page.getByRole('textbox', { name: 'Name' });
+  await input.fill('My draft');
+  const tab = (name: string) => page.getByRole('tab', { name });
+  await expect(tab('Profile')).toBeEnabled();
+  await tab('Profile').press('ArrowRight');
+  await expect(tab('Password')).toBeFocused();
+  await expect(page.getByRole('tabpanel', { name: 'Password' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await tab('Password').press('End');
+  await expect(tab('Appearance')).toBeFocused();
+  await expect(page).toHaveURL(/#appearance$/);
+  await page.goBack();
+  await expect(tab('Password')).toHaveAttribute('aria-selected', 'true');
+  await tab('Password').press('Home');
+  await expect(input).toHaveValue('My draft');
+  await tab('Profile').press('ArrowLeft');
+  await expect(tab('Appearance')).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('tabpanel', { name: 'Appearance' })).toBeVisible();
 });

@@ -204,3 +204,7 @@ body:has(.universe-workspace, .universe-chooser) .page-column {
 main.page-column:has(.universe-workspace) {
   padding: 0;
 }
+
+.auth-illustration {
+  background: url('/beacon.webp') center / cover;
+}
