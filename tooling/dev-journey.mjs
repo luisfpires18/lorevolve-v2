@@ -2,7 +2,8 @@ import { chromium, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { loreJourney } from '../lore-journey.helpers.ts';
+import { characterJourney } from '../character-journey.helpers.ts';
+import { loreJourney, journey as collectionJourney } from '../lore-journey.helpers.ts';
 import { connectMcp } from '../mcp.helpers.ts';
 
 const baseURL = 'https://lorevolve-dev.luisfrpires18.workers.dev';
@@ -156,20 +157,26 @@ async function appearance(page, path, second, call) {
   console.log('Accent reload, switch, policy isolation, clear and list fallback passed.');
 }
 
-async function verifyLore(page, other, first, foreign) {
-  const id = await create(page, 'Weapons of Order', true);
+async function verifyCollection(page, other, first, foreign, domain) {
+  const name = domain === 'lore' ? 'Weapons of Order' : 'Character fixtures';
+  const id = await create(page, name, true);
   const path = '/workspace/' + id;
   const client = await connectMcp(page, id);
   await client.expectDenied(first);
   await client.expectDenied(foreign);
-  await other.goto(path + '/lore');
-  await expect(other.locator('main')).not.toContainText('Weapons of Order');
-  await loreJourney(page, path, client, 'lore-evidence');
+  await other.goto(path + '/' + domain);
+  await expect(other.locator('main')).not.toContainText(name);
+  if (domain === 'lore') await loreJourney(page, path, client, 'lore-evidence');
+  else
+    await characterJourney(
+      collectionJourney(page, path, client, 'lore-evidence', 'character'),
+      other,
+    );
   await page.goto(path + '/connections');
   await page.getByRole('button', { name: 'Revoke access' }).click();
   await expect(page.getByText('No clients have access.')).toBeVisible();
   await client.expectDenied();
-  console.log('Lore grant and private workspace isolation passed.');
+  console.log(domain + ' grant and private workspace isolation passed.');
 }
 
 async function journey() {
@@ -195,7 +202,8 @@ async function journey() {
   await review(a, b, path, call);
   await cover(a, b, path, call);
   await appearance(a, path, second, call);
-  await verifyLore(a, b, id, foreign);
+  await verifyCollection(a, b, id, foreign, 'characters');
+  await verifyCollection(a, b, id, foreign, 'lore');
   await a.goto(path + '/connections');
   await a.getByRole('button', { name: 'Revoke access' }).click();
   await expect(a.getByText('No clients have access.')).toBeVisible();
