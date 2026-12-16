@@ -116,6 +116,29 @@ async function populate(j: Journey, s: Samples) {
   );
 }
 
+async function articleViews({ page, shot }: Journey) {
+  const initial = page.viewportSize();
+  if (!initial) throw new Error('Article checks need a viewport.');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page
+      .locator('#lore-page img')
+      .first()
+      .evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+      });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await shot('article-' + String(width) + '-' + colorScheme);
+    }
+  }
+  await page.setViewportSize(initial);
+  await page.emulateMedia({ colorScheme: null });
+}
+
 async function browser(j: Journey, s: Samples) {
   const { page, path, call, shot } = j;
   const btn = (name: string) =>
@@ -150,6 +173,7 @@ async function browser(j: Journey, s: Samples) {
   await btn('Save entry').click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 15000 });
   expect((await call('lore_detail', { id: s.blade.id })).name).toBe(name);
+  await articleViews(j);
   await page.getByRole('link', { name: 'Back to lore' }).click();
   await expect(page.getByLabel('Search lore')).toHaveValue('watch');
   await expect(btn('Preview ' + name)).toBeVisible();

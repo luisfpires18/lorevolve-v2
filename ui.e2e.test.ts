@@ -200,6 +200,9 @@ test('an empty name shows its error under the field and keeps the input', async 
   await expect(name).toHaveAccessibleDescription('Enter a name.');
   await expect(name).toHaveValue('   ');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await name.fill('Mira');
+  await expect(name).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText('Enter a name.')).toHaveCount(0);
 });
 
 test('account tabs retain edits and follow keyboard and browser navigation', async ({ page }) => {
