@@ -33,7 +33,7 @@ export function Menu({ label, children }: { label: ReactNode; children: ReactNod
     };
   }, [open]);
   return (
-    <div ref={root}>
+    <div ref={root} className="menu-disclosure">
       <Button
         ref={trigger}
         variant="quiet"
@@ -62,7 +62,7 @@ export function Menu({ label, children }: { label: ReactNode; children: ReactNod
           setOpen(false);
           trigger.current?.focus();
         }}
-        className="absolute top-full right-0 z-10 mt-1 flex max-h-[75dvh] w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-control border border-border bg-surface p-4 shadow-overlay"
+        className="menu-panel absolute top-full right-0 z-10 mt-1 flex max-h-[75dvh] w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-control border border-border bg-surface p-4 shadow-overlay"
       >
         {children}
       </div>

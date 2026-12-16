@@ -109,9 +109,7 @@ Shared components take no `className` or `style`: their look comes from variants
 passed class cannot override it. Field ids and the theme group name are generated, so two instances
 never collide.
 
-The header is the whole shell: brand on the left, and on the right the account menu (workspace,
-account, theme, sign out) for a signed-in user. There is no side navigation until there is more
-than one place to go. Private pages call `requireActor` themselves; the layout never guards. The layout is not rendered
+Outside a selected universe the header holds the brand and account menu. Private pages call `requireActor` themselves; the layout never guards. The layout is not rendered
 again on client navigation, so each private page, the sign-in page and the home page render `SessionCheck` with the user
 the server saw, which
 reloads when the header was rendered for someone else, when the tab returns to view and the
@@ -219,13 +217,21 @@ private screen. The notification carries no account data.
 ## Universe workspace
 
 - `TextArea` in `src/ui/field.tsx` uses the Field label and error pattern for multiline descriptions.
-- `CreateUniverse` uses a labelled Field and SubmitButton. The authenticated list and landing illustration share EmptyWorkspace.
-- The selected universe fills the viewport below the header. Its header and main area drop the shared page width cap. Account pages, authentication and the universe chooser retain the original column.
-- `WorkspaceNavigation` places the universe name, collapse control and destinations in a 15rem left sidebar. Below 64rem a native modal drawer contains focus. Collapsing the sidebar preserves the selection. Navigation, filters and layout controls share a decorative `Icon` with visible labels or named buttons. The quiet Button variant keeps secondary toolbar actions distinct from outlined inputs.
+- `CreateUniverse` preserves the typed name on failure. The private `EmptyWorkspace` includes the form, while the public illustration stays read-only.
+- `UniverseList` pairs names with saved artwork. If no world has a cover, use compact rows with icons or initials. Otherwise show covers with a monogram fallback. A short ID distinguishes worlds with the same name.
+- The selected universe occupies the viewport. The root header retains its account menu and session marker, with space reserved in the desktop rail footer or the mobile bar. Other account pages keep their bounded column.
+- `WorkspaceNavigation` uses a 14.75rem rail and a native drawer below 64rem. The universe identity switches worlds. The rail follows Lore fragments and replaces duplicate Types and Trash links while expanded. `SkipLink` bypasses the rail without changing a Lore fragment.
+- `UniversePicture` uses the private icon, then cover, then initial. The page backdrop uses only the saved cover. Navigation, filters and layout controls share a decorative `Icon` with visible labels or named buttons. The quiet Button variant keeps secondary toolbar actions distinct from outlined inputs.
 - Connections displays a grant token once after explicit consent. Copy controls pair labelled read-only fields with buttons. Never include a visible token in review captures.
 - AI Changes composes Checkbox, Button and Notice with per-field differences. Individual decisions remain available during selection.
 - Settings uses AccentPicker and ImageCrop. Light and dark previews have independent colour schemes. The selected layout provides the effective accent during server rendering and removes it on exit.
 - Universe images accept PNG, JPEG or WebP up to 2 MiB and 8192 pixels per side. Covers use 16:9 and icons use 1:1. MCP accepts base64 and an optional normalized x, y, width, height rectangle.
+
+### Universe overview
+
+- `UniverseTitle` places the name and short description over the saved private cover with a scrim. Without a usable cover, keep the heading on the page surface. Descriptions over 220 characters move below the actions and remain readable in full.
+- `LoreIndex` uses the authorized server read to link to the first five entries by name. Snippets resolve mentions and pair saved `LoreImage` thumbnails or a `TypeIcon` with the title. Empty indexes point to the next creation step.
+- Browse by type lists up to ten types by entry count. Totals include descendants, matching the filtered catalogue at `#catalogue/<typeId>`. Additional types are reachable through All types.
 
 ### Lore pictures and review
 
