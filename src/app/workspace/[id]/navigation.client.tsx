@@ -90,9 +90,12 @@ function MobileNavigation({ universe }: { universe: Identity }) {
   const close = () => drawer.current?.close();
   useEffect(() => {
     const wide = matchMedia('(min-width: 64rem)');
-    wide.addEventListener('change', close);
+    function closeOnDesktop() {
+      if (wide.matches) drawer.current?.close();
+    }
+    wide.addEventListener('change', closeOnDesktop);
     return () => {
-      wide.removeEventListener('change', close);
+      wide.removeEventListener('change', closeOnDesktop);
     };
   }, []);
   return (
