@@ -168,6 +168,22 @@
   }
 }
 
+/* Keep the account pages and universe chooser on their reading column. The
+   selected universe owns its gutters and the rail fills the space below the header. */
+body:has(.universe-workspace) .page-column {
+  max-width: none;
+}
+
+@media (width >= 64rem) {
+  body:has(.universe-workspace) header .page-column {
+    padding-inline: 1.5rem;
+  }
+}
+
+main.page-column:has(.universe-workspace) {
+  padding: 0;
+}
+
 /* A cover can be any private image. Keep contrast independent of its pixels and theme. */
 .universe-cover {
   --cover-ink: #fffaf0;

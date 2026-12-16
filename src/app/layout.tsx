@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: { default: 'LorEvolve', template: '%s · LorEvolve' },
 };
 
-const COLUMN = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10';
+const COLUMN = 'page-column mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10';
 
 // The header reads the session, so every page is rendered per request and none is cached for
 // someone else.

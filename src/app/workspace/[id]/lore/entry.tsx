@@ -66,7 +66,7 @@ export function EntryDetails({ entry, compact = false }: { entry: Entry; compact
         </div>
         <div className="grid min-w-0 gap-4">
           {entry.image && (
-            <div className="aspect-square overflow-hidden rounded-control border border-border bg-surface">
+            <div className="aspect-square overflow-hidden rounded-control bg-surface">
               <LoreImage entry={entry} universeId={universeId} original={!compact} />
             </div>
           )}

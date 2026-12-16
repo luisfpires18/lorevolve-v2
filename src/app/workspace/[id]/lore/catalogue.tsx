@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { query, type Entry, type Query } from '../../../../modules/lore';
+import { Icon } from '../icon';
 import { Button, buttonClasses } from '../../../../ui/button';
 import { Checkbox } from '../../../../ui/checkbox';
 import { Results } from '../../../../ui/results';
@@ -8,8 +9,9 @@ import { typePath, useLore, usePreference } from './context';
 import { LoreImage } from './images.client';
 import { EntryDetails } from './entry';
 import { Removal } from './removal';
-
+import { Tabs } from './tabs';
 import { Search, type SearchProps } from './search';
+
 function Summary({ entry, list }: { entry: Entry; list: boolean }) {
   const { state, universeId } = useLore();
   return (
@@ -92,7 +94,7 @@ function Matches({
             className={
               list
                 ? 'flex items-center gap-2 py-1 hover:bg-surface'
-                : 'flex items-center gap-2 rounded-control border border-border bg-surface p-3 transition-control hover:border-primary'
+                : 'flex items-center gap-2 rounded-control bg-surface p-3 hover:bg-highlight'
             }
           >
             {selecting && (
@@ -109,7 +111,6 @@ function Matches({
             )}
             <Button
               variant="result"
-
               aria-haspopup="dialog"
               id={'preview-' + entry.id}
               onClick={() => {
@@ -163,17 +164,18 @@ function CatalogueHeader({
   setSelecting: (value: boolean) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
-      <h1>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:justify-start sm:gap-x-6">
+      <h1 className="text-xl sm:text-2xl">
         Lore{' '}
         <span className="ml-1 font-sans text-base font-normal text-muted" role="status">
           {total}
         </span>
       </h1>
-      <div className="flex flex-wrap items-center gap-2">
+      <Tabs route="catalogue" />
+      <div className="ml-auto flex flex-wrap items-center gap-2">
         {total > 0 && (
           <Button
-            variant="secondary"
+            variant="quiet"
             onClick={() => {
               setSelecting(!selecting);
             }}
@@ -205,7 +207,7 @@ export function Catalogue({ criteria, update }: SearchProps) {
         hasTypes={hasTypes}
         selecting={selecting}
         setSelecting={setSelecting}
-      />{' '}
+      />
       {hasTypes && (
         <Search
           criteria={criteria}
@@ -213,24 +215,32 @@ export function Catalogue({ criteria, update }: SearchProps) {
             update({ ...next, offset: 0 });
           }}
         >
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div
+            role="group"
+            aria-label="Catalogue layout"
+            className="flex items-center rounded-control bg-surface"
+          >
             <Button
-              variant="secondary"
+              variant="swatch"
+              aria-label="Cards"
+              title="Cards"
               aria-pressed={view !== 'list'}
               onClick={() => {
                 setView('cards');
               }}
             >
-              Cards
+              <Icon path="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
             </Button>
             <Button
-              variant="secondary"
+              variant="swatch"
+              aria-label="List"
+              title="List"
               aria-pressed={view === 'list'}
               onClick={() => {
                 setView('list');
               }}
             >
-              List
+              <Icon path="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12" />
             </Button>
           </div>
         </Search>

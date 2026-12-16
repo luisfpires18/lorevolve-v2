@@ -8,6 +8,7 @@ const BASE =
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:translate-y-0';
 
 const VARIANTS = {
+  quiet: 'px-3 text-foreground hover:bg-highlight hover:text-primary',
   result: 'min-w-0 flex-1 gap-3 text-left hover:text-primary',
   swatch:
     'w-11 border-2 border-transparent hover:bg-highlight aria-pressed:border-primary aria-pressed:bg-highlight',

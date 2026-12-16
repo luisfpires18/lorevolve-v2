@@ -5,6 +5,7 @@ import type { Change, Lore, Query } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
 import { Context, useLocation, useLore, type Snapshot } from './context';
+import { Tabs } from './tabs';
 import { Catalogue } from './catalogue';
 import { EditEntry, EntryDetails } from './entry';
 import { Restore, Trash } from './trash';
@@ -50,53 +51,6 @@ function Pages({
   return <DetailPage view={view ?? ''} id={id} />;
 }
 
-function Tabs({ route }: { route: string }) {
-  const current = route.split('/')[0];
-  return (
-    <nav
-      className="flex flex-wrap gap-1 border-b border-border text-sm font-medium"
-      aria-label="Lore"
-    >
-      {['catalogue', 'types', 'trash'].map((view) => (
-        <a
-          key={view}
-          className="link-row px-2 no-underline hover:bg-surface"
-          href={'#' + view}
-          aria-current={view === current ? 'page' : undefined}
-        >
-          {view === 'catalogue' && route !== 'catalogue'
-            ? 'Back to lore'
-            : view.charAt(0).toUpperCase() + view.slice(1)}
-        </a>
-      ))}
-      {['types', 'trash', 'catalogue'].includes(route) && (
-        <div className="ml-auto">
-          <Button
-            variant="swatch"
-            aria-label="Refresh lore"
-            title="Refresh lore"
-            onClick={() => {
-              location.reload();
-            }}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <path d="M20 5v5h-5M4 19v-5h5M4 10a8 8 0 0 1 15-2l1 2M20 14a8 8 0 0 1-15 2l-1-2" />
-            </svg>
-          </Button>
-        </div>
-      )}
-    </nav>
-  );
-}
-
 function useRestorePosition(route: string) {
   const positions = useRef(new Map<string, number>());
   const opener = useRef<string>('');
@@ -110,7 +64,13 @@ function useRestorePosition(route: string) {
       window.scrollTo(0, y);
       const target = route === 'catalogue' ? document.getElementById(opener.current) : null;
       if (target) target.focus({ preventScroll: true });
-      else if (location.hash) document.getElementById('lore-page')?.focus({ preventScroll: true });
+      else if (location.hash) {
+        const heading = document.querySelector<HTMLElement>('#lore-page h1');
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+      }
     });
     function capture() {
       positionsByRoute.set(route, window.scrollY);
@@ -172,8 +132,12 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
         save: submit,
       }}
     >
-      <div className="grid gap-5 wrap-anywhere">
-        <Tabs route={route} />
+      <div
+        className={
+          route === 'catalogue' ? 'grid gap-5 wrap-anywhere' : 'grid max-w-5xl gap-5 wrap-anywhere'
+        }
+      >
+        {route && route !== 'catalogue' && <Tabs route={route} />}
         {snapshot.errors.length > 0 && (
           <Notice tone="error" ref={errors}>
             {snapshot.errors.join(' ')}
@@ -193,7 +157,7 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
           </div>
         )}
         {busy && <p role="status">Saving changes…</p>}
-        <div className="grid min-w-0 gap-5" id="lore-page" tabIndex={-1} key={route}>
+        <div className="grid min-w-0 gap-4 sm:gap-5" id="lore-page" key={route}>
           <Pages route={route} criteria={criteria} update={update} />
         </div>
       </div>

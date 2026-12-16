@@ -142,14 +142,24 @@ async function create(page: Page) {
   await link(page, 'Back to lore').click();
 }
 async function sizes(page: Page) {
+  // The hash change replaces the article with the catalogue after the link click.
+  await expect(button(page, 'Preview ' + blade)).toBeVisible();
+  const grid = page.locator('#lore-page ul');
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const width of [1440, 768, 390, 320]) {
+    for (const width of [1920, 1440, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 940 });
       await shot(page, 'catalogue-' + colorScheme + '-' + String(width));
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
+      const { available, columns } = await grid.evaluate((element) => ({
+        available: element.clientWidth,
+        columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      }));
+      expect(available).toBeGreaterThanOrEqual(width - (width >= 1024 ? 320 : 64));
+      const minimum = width >= 1920 ? 6 : width >= 1440 ? 4 : width >= 768 ? 2 : 1;
+      expect(columns).toBeGreaterThanOrEqual(minimum);
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations).toEqual([]);
     }

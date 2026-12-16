@@ -226,7 +226,8 @@ private screen. The notification carries no account data.
 
 - `TextArea` in `src/ui/field.tsx` uses the Field label and error pattern for multiline descriptions.
 - `CreateUniverse` uses a labelled Field and SubmitButton. The authenticated list and landing illustration share EmptyWorkspace.
-- `WorkspaceNavigation` composes links and buttons in the selected layout. A native modal dialog contains focus on small screens. Desktop collapse does not change universe selection.
+- The selected universe fills the viewport below the header. Its header and main area drop the shared page width cap. Account pages, authentication and the universe chooser retain the original column.
+- `WorkspaceNavigation` places the universe name, collapse control and destinations in a 15rem left sidebar. Below 64rem a native modal drawer contains focus. Collapsing the sidebar preserves the selection. Navigation, filters and layout controls share a decorative `Icon` with visible labels or named buttons. The quiet Button variant keeps secondary toolbar actions distinct from outlined inputs.
 - Connections displays a grant token once after explicit consent. Copy controls pair labelled read-only fields with buttons. Never include a visible token in review captures.
 - AI Changes composes Checkbox, Button and Notice with per-field differences. Individual decisions remain available during selection.
 - Settings uses AccentPicker and ImageCrop. Light and dark previews have independent colour schemes. The selected layout provides the effective accent during server rendering and removes it on exit.
@@ -243,6 +244,7 @@ private screen. The notification carries no account data.
 ### Lore workspace
 
 - LoreWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
+- The catalogue groups its title, Tabs and actions above search. Cards fill the remaining width with a 15rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Lore articles and forms stay left-aligned and limited to 64rem.
 - Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button accepts a thumbnail, title and type path. Native modal preview returns focus to that button on dismissal. The full article reuses the same details with space for an original and its facts.
 - Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.
 - RichTextEditor adds selection formatting and @ search to TextArea. RichText renders structured spans in the preview and article as text, emphasis and accessible links. Unavailable entries keep their IDs and show a neutral label.
