@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { useHydrated } from '../../ui/use-hydrated';
 import { Button } from '../../ui/button';
 
 const tabs = ['Profile', 'Password', 'Appearance'] as const;
@@ -34,6 +35,7 @@ function navigate(event: KeyboardEvent, index: number) {
 }
 
 export function AccountTabs({ panels }: { panels: Record<Panel, ReactNode> }) {
+  const hydrated = useHydrated();
   const selected = useSyncExternalStore(subscribe, current, () => tabs[0]);
   return (
     <>
@@ -42,6 +44,7 @@ export function AccountTabs({ panels }: { panels: Record<Panel, ReactNode> }) {
           <Button
             key={name}
             variant="tab"
+            disabled={!hydrated}
             role="tab"
             id={'tab-' + name}
             aria-selected={selected === name}

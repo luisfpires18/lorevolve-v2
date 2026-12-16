@@ -67,7 +67,8 @@ test('accent and opt-in belong to the account, even without storage', async ({ p
   await expect(input).toHaveValue('#dc143c');
   await page.context().clearCookies();
   await page.context().addCookies(first);
-  await page.goto('/account#appearance');
+  // Revisit the server even when the fragment is unchanged.
+  await page.reload();
   await expect(page).toHaveURL(/sign-in/);
   await page.context().addCookies(second);
   await page.goto('/account#appearance');

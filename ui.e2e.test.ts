@@ -91,6 +91,7 @@ test('controls are at least 44px tall', async ({ page }) => {
 test('keyboard reaches every control in order with a visible focus ring', async ({ page }) => {
   await signIn(page);
   await page.goto('/account');
+  await expect(page.getByRole('tab', { name: 'Profile' })).toBeEnabled();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   const system = page.locator('header').getByRole('radio', { name: 'System' });
   const picture = page.getByLabel('Picture');
@@ -207,6 +208,7 @@ test('account tabs retain edits and follow keyboard and browser navigation', asy
   const input = page.getByRole('textbox', { name: 'Name' });
   await input.fill('My draft');
   const tab = (name: string) => page.getByRole('tab', { name });
+  await expect(tab('Profile')).toBeEnabled();
   await tab('Profile').press('ArrowRight');
   await expect(tab('Password')).toBeFocused();
   await expect(page.getByRole('tabpanel', { name: 'Password' })).toBeVisible();
