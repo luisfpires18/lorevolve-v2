@@ -7,5 +7,5 @@
     "dependencies": "error",
     "files": "error"
   },
-  "entry": ["cloudflare.config.ts"]
+  "entry": ["cloudflare.config.ts", "tooling/dev-accounts.mjs", "tooling/dev-journey.mjs"]
 }

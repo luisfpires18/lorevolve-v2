@@ -7,14 +7,14 @@ export async function connectMcp(page: Page, id: string) {
   const token = await page.getByLabel('token', { exact: true }).inputValue();
   const url = await page.getByLabel('URL', { exact: true }).inputValue();
   await page.getByRole('button', { name: 'Hide token' }).click();
+  return initializeClient(page, id, url, token);
+}
+
+async function initializeClient(page: Page, id: string, url: string, token: string) {
   const headers = {
     Authorization: 'Bearer ' + token,
     Accept: 'application/json, text/event-stream',
   };
-  return initializeClient(page, url, headers);
-}
-
-async function initializeClient(page: Page, url: string, headers: Record<string, string>) {
   let sequence = 0;
   async function rpc(method: string, params: object) {
     const response = await page.request.post(url, {
@@ -46,17 +46,16 @@ async function initializeClient(page: Page, url: string, headers: Record<string,
     'change_status',
     'propose_image',
   ]);
-  const call = async (name: string, args: object) => {
+  async function invoke(name: string, args: object) {
     const result = await rpc('tools/call', { name, arguments: args });
     return JSON.parse(result.content[0]?.text ?? 'null') as Record<string, unknown>;
-  };
-  return Object.assign(call, {
-    async expectDenied() {
-      const denied = await page.request.post(url, {
-        headers,
-        data: { jsonrpc: '2.0', id: ++sequence, method: 'tools/list', params: {} },
-      });
-      expect([401, 403, 404]).toContain(denied.status());
-    },
-  });
+  }
+  async function expectDenied(target = id) {
+    const reply = await page.request.post(url.replace(id, target), {
+      headers,
+      data: { jsonrpc: '2.0', id: ++sequence, method: 'tools/list' },
+    });
+    expect(reply.status()).toBe(401);
+  }
+  return Object.assign(invoke, { expectDenied });
 }
