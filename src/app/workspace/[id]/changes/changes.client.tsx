@@ -81,7 +81,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
       const retry = results.filter((item) => item.status === 'failed').map((item) => item.id);
       setFailed((previous) => previous.filter((id) => !items.includes(id)).concat(retry));
       select((previous) => previous.filter((id) => !items.includes(id) || retry.includes(id)));
-      setMessage(results.map((item) => `${item.id.slice(0, 8)} � ${item.status}`).join(', '));
+      setMessage(results.map((item) => `${item.id.slice(0, 8)} · ${item.status}`).join(', '));
     });
   }
   return (
@@ -96,7 +96,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
           deletions still need your approval.
         </p>
       </fieldset>
-      {busy && <Notice>Saving.</Notice>}
+      {busy && <Notice>Saving…</Notice>}
       {message && <Notice>{message}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       <fieldset disabled={!hydrated || busy} className="min-w-0">
