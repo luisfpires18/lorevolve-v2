@@ -1,0 +1,149 @@
+import { chromium, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { connectMcp } from '../mcp.helpers.ts';
+
+const baseURL = 'https://lorevolve-dev.luisfrpires18.workers.dev';
+const accounts = JSON.parse(
+  readFileSync(join(process.env.RUNNER_TEMP, 'lorevolve-journey.json'), 'utf8'),
+);
+const browser = await chromium.launch();
+
+async function signIn(account, width) {
+  const page = await browser.newPage({
+    baseURL,
+    viewport: { width, height: 900 },
+    hasTouch: width < 500,
+  });
+  await page.goto('/');
+  await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('textbox', { name: 'Email' }).fill(account.email);
+  await page.getByLabel('Password', { exact: true }).fill(account.password);
+  await expect(page.locator('[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
+    timeout: 30000,
+  });
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'My Universes' })).toBeVisible({ timeout: 20000 });
+  return page;
+}
+
+async function create(page, name) {
+  await page.goto('/workspace');
+  await page.getByLabel('Universe name').fill(name);
+  await page.getByRole('button', { name: 'Create universe' }).click();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  return new URL(page.url()).pathname.split('/').pop();
+}
+
+async function denied(page, link, token) {
+  const response = await page.request.post(link, {
+    headers: { Authorization: 'Bearer ' + token },
+    data: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+  });
+  expect(response.status()).toBe(401);
+}
+
+async function review(page, path, call) {
+  const current = () => call('current_universe', {});
+  const first = await current();
+  const batchId = randomUUID();
+  for (const name of ['New atlas', 'Other atlas']) {
+    const proposal = await call('propose_change', {
+      batchId,
+      requestId: randomUUID(),
+      version: first.version,
+      patch: { name },
+    });
+    expect(proposal.status).toBe('pending');
+  }
+  expect((await current()).name).toBe(first.name);
+  await page.goto(path + '/changes');
+  await page.getByRole('checkbox', { name: /Select all/ }).check();
+  await page
+    .getByRole('group', { name: 'Selected changes' })
+    .getByRole('button', { name: 'Approve' })
+    .click();
+  await expect(page.getByRole('article').filter({ hasText: 'stale' })).toHaveCount(1);
+  const updated = await current();
+  expect(updated.name).toMatch(/^(New|Other) atlas$/);
+  const policy = page.getByRole('checkbox', { name: /Automatically approve/ });
+  await policy.press('Space');
+  await expect(policy).toBeChecked();
+  const result = await call('propose_change', {
+    requestId: randomUUID(),
+    version: updated.version,
+    patch: { accent: '#146f80' },
+  });
+  expect(result.status).toBe('automatic');
+  expect((await current()).accent).toBe('#146f80');
+  console.log('Pending edits, batch conflict, old link after rename and automatic accent passed.');
+}
+
+async function cover(page, other, path, call) {
+  const current = () => call('current_universe', {});
+  const result = await call('propose_image', {
+    kind: 'cover',
+    version: (await current()).version,
+    requestId: randomUUID(),
+    crop: { x: 0, y: 0.21875, width: 1, height: 0.5625 },
+    base64: readFileSync('public/icon-512.png').toString('base64'),
+  });
+  try {
+    expect(result.status).toBe('automatic');
+    await page.goto(path);
+    const img = page.locator('main img').first();
+    await expect.poll(() => img.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+    const url = new URL(await img.getAttribute('src'), baseURL);
+    expect((await other.request.get(url.href)).ok()).toBe(false);
+    console.log('Private normalized image upload, display and foreign-account denial passed.');
+  } finally {
+    const response = await page.request.post(
+      '/api/universe/' + path.split('/').pop() + '?kind=cover&action=remove',
+      {
+        headers: { origin: baseURL, 'if-match': String((await current()).version) },
+      },
+    );
+    expect(response.status()).toBe(204);
+  }
+}
+
+async function journey() {
+  const a = await signIn(accounts[0], 1440);
+  const b = await signIn(accounts[1], 390);
+  console.log('Desktop and mobile sign-in passed.');
+  const id = await create(a, 'Smoke atlas');
+  const second = await create(a, 'Second atlas');
+  const foreign = await create(b, 'Mobile atlas');
+  const path = '/workspace/' + id;
+  await a.getByRole('link', { name: 'Switch universe' }).click();
+  await a.getByRole('link', { name: /Smoke atlas/ }).click();
+  await expect(a).toHaveURL(baseURL + path);
+  await b.goto(path);
+  await expect(b.locator('main')).not.toContainText('Smoke atlas');
+  const call = await connectMcp(a, id);
+  const link = await a.getByLabel('URL', { exact: true }).inputValue();
+  expect((await call('current_universe', {})).id).toBe(id);
+  await denied(a, link, 'invalid');
+  await call.expectDenied(second);
+  await call.expectDenied(foreign);
+  console.log('Discovery and isolation with a valid token passed.');
+  await review(a, path, call);
+  await cover(a, b, path, call);
+  await a.goto(path + '/connections');
+  await a.getByRole('button', { name: 'Revoke access' }).click();
+  await expect(a.getByText('No clients have access.')).toBeVisible();
+  await call.expectDenied(id);
+  await a.getByRole('button', { name: /Account menu/ }).click();
+  await a.getByRole('button', { name: 'Sign out' }).click();
+  await expect(a).toHaveURL(baseURL + '/');
+  await a.goto(path);
+  await expect(a).toHaveURL(/sign-in/);
+  console.log('Revocation and signed-out deep-link redirect passed.');
+}
+
+try {
+  await journey();
+} finally {
+  await browser.close();
+}
