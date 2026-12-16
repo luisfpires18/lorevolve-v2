@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { effectiveFields, type LoreType, type Change } from '../../../../modules/lore';
+import { descendants, effectiveFields, type LoreType, type Change } from '../../../../modules/lore';
 import { Field } from '../../../../ui/field';
 import { Button, buttonClasses } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
 import { useLore, usePreference, preview } from './context';
-import { Definitions, Facts, TypePicker } from './fields';
+import { Definitions, fieldSources, Facts, TypePicker } from './fields';
+import { TypeIcon } from './type-icon';
+import { Icon } from '../icon';
 import { Removal } from './removal';
 
 interface Branch {
@@ -13,21 +15,29 @@ interface Branch {
   collapsed: string[];
   toggle: (id: string) => void;
   level: number;
+  inherited: number;
 }
 
-function fieldCount(type: LoreType) {
-  return String(type.fields.length) + (type.fields.length === 1 ? ' field' : ' fields');
+function FieldCount({ type, inherited }: { type: LoreType; inherited: number }) {
+  return (
+    <span className="text-sm font-normal text-muted">
+      {type.fields.length} {type.fields.length === 1 ? 'field' : 'fields'} here
+      {inherited > 0 && <> · {inherited} inherited</>}
+    </span>
+  );
 }
 function TypeBranch(props: Branch) {
   const { parent, childrenByParent, collapsed, toggle, level } = props;
   return (
-    <ul className={level > 0 && level < 5 ? 'pl-4 sm:pl-8' : ''}>
+    <ul
+      className={level > 0 && level < 5 ? 'ml-1 border-l border-border pl-1 sm:ml-5 sm:pl-3' : ''}
+    >
       {childrenByParent.get(parent)?.map((type) => {
         const children = childrenByParent.get(type.id);
         const expanded = !collapsed.includes(type.id);
         return (
           <li key={type.id}>
-            <div className="flex items-center gap-2 border-b border-border py-1">
+            <div className="flex items-center gap-1 rounded-control py-1 hover:bg-surface sm:gap-2">
               {children ? (
                 <Button
                   variant="swatch"
@@ -37,37 +47,37 @@ function TypeBranch(props: Branch) {
                     toggle(type.id);
                   }}
                 >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                  >
-                    <path d={expanded ? 'M4 7l6 6 6-6' : 'M7 4l6 6-6 6'} />
-                  </svg>
+                  <Icon path={expanded ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'} />
                 </Button>
               ) : (
-                <span className="w-11 shrink-0" />
+                <span className="grid w-11 shrink-0 place-items-center text-muted">
+                  <TypeIcon name={type.name} />
+                </span>
               )}
               <a
-                className="link-row min-w-0 flex-1 flex-wrap gap-x-3 font-semibold"
+                className="link-row min-w-0 flex-1 flex-wrap gap-x-4 font-semibold text-foreground no-underline hover:underline"
                 href={'#type/' + type.id}
               >
                 {type.name}
-                <span className="text-sm font-normal text-muted">{fieldCount(type)}</span>
+                <FieldCount type={type} inherited={props.inherited} />
               </a>
               <a
                 href={'#new-type/' + type.id}
-                className="link-row text-sm"
+                className="link-row min-w-11 justify-center gap-1 px-2 text-sm no-underline hover:underline"
                 aria-label={'Add subtype to ' + type.name}
               >
-                Add subtype
+                <Icon path="M12 5v14M5 12h14" />
+                <span className="hidden sm:inline">Add subtype</span>
               </a>
             </div>
-            {children && expanded && <TypeBranch {...props} parent={type.id} level={level + 1} />}
+            {children && expanded && (
+              <TypeBranch
+                {...props}
+                parent={type.id}
+                level={level + 1}
+                inherited={props.inherited + type.fields.length}
+              />
+            )}
           </li>
         );
       })}
@@ -107,11 +117,28 @@ export function Types() {
       <TypeBranch
         parent={null}
         level={0}
+        inherited={0}
         childrenByParent={branches}
         toggle={toggle}
         collapsed={collapsed}
       />
     </>
+  );
+}
+
+function TypeImpact({ type }: { type?: LoreType }) {
+  const { state } = useLore();
+  if (!type) return null;
+  const affected = descendants(state, type.id);
+  const children = affected.size - 1;
+  const count = state.entries.filter(
+    (entry) => !entry.trashed && affected.has(entry.typeId),
+  ).length;
+  return (
+    <p className="text-sm text-muted">
+      Changes apply to {children} {children === 1 ? 'subtype' : 'subtypes'} and {count} active{' '}
+      {count === 1 ? 'entry' : 'entries'}.
+    </p>
   );
 }
 
@@ -146,12 +173,13 @@ export function EditType({ type, parent }: { type?: LoreType; parent?: string })
   return (
     <>
       <h1>{type ? 'Edit type' : 'New type'}</h1>
+      <TypeImpact type={type} />
       <form
         onSubmit={(event) => {
           event.preventDefault();
           save([change], 'types');
         }}
-        className="grid gap-6"
+        className="grid min-w-0 max-w-3xl gap-6"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
@@ -173,9 +201,9 @@ export function EditType({ type, parent }: { type?: LoreType; parent?: string })
           />
         </div>
         {inherited.length > 0 && (
-          <div className="grid gap-3">
+          <div className="grid min-w-0 gap-3">
             <h2>Inherited fields</h2>
-            <Facts fields={inherited} />
+            <Facts fields={inherited} sources={fieldSources(state.types)} />
           </div>
         )}
         <div className="grid gap-3">

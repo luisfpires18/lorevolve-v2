@@ -80,6 +80,23 @@ function previousSchema(
 ) {
   return entry && entry.typeId !== typeId ? effectiveFields(state, entry.typeId) : [];
 }
+type Draft = Pick<Entry, 'name' | 'typeId' | 'description' | 'fields' | 'values'>;
+function hasEdits(change: Draft, initial: Draft) {
+  return (
+    change.name !== initial.name ||
+    change.typeId !== initial.typeId ||
+    change.description !== initial.description ||
+    change.fields !== initial.fields ||
+    change.values !== initial.values
+  );
+}
+
+function inheritedFields(state: Parameters<typeof effectiveFields>[0], typeId: string) {
+  return state.types.some((t) => t.id === typeId && !t.trashed)
+    ? effectiveFields(state, typeId)
+    : [];
+}
+
 // No draft content leaves the tab. Guard links and browser reload while editing.
 function useDraftWarning(dirty: boolean) {
   useEffect(() => {
@@ -122,9 +139,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
     values,
     fields,
   };
-  const inherited = state.types.some((t) => t.id === typeId && !t.trashed)
-    ? effectiveFields(state, typeId)
-    : [];
+  const inherited = inheritedFields(state, typeId);
   const previous = previousSchema(entry, typeId, state);
   const warning = checkEdit(change, state);
   const shared = { values, setValues, previous };
@@ -139,12 +154,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
     );
     setFields(next);
   }
-  const dirty =
-    name !== initial.name ||
-    typeId !== initial.typeId ||
-    description !== initial.description ||
-    fields !== initial.fields ||
-    values !== initial.values;
+  const dirty = hasEdits(change, initial);
   useDraftWarning(dirty && !busy);
   return (
     <form
@@ -152,7 +162,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
         event.preventDefault();
         save([change], 'entry/' + id);
       }}
-      className="entry-editor grid min-w-0 gap-5"
+      className="grid min-w-0 gap-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1>{entry ? 'Edit entry' : 'New entry'}</h1>

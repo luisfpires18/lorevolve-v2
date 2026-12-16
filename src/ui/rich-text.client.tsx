@@ -42,6 +42,10 @@ export function RichText({
   );
 }
 
+function mentionPrefix(text: string, start: number) {
+  return start && !/\s/.test(text.charAt(start - 1)) ? ' @' : '@';
+}
+
 export function RichTextEditor({
   value,
   targets,
@@ -105,7 +109,7 @@ export function RichTextEditor({
           variant="quiet"
           disabled={reading}
           onClick={() => {
-            const prefix = start && !/\s/.test(text.charAt(start - 1)) ? ' @' : '@';
+            const prefix = mentionPrefix(text, start);
             onChange(replaceRange(value, targets, start, end, [{ text: prefix }]));
             select(start + prefix.length, start + prefix.length);
           }}
