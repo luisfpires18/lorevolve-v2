@@ -89,7 +89,7 @@ test('review proposals individually and in a batch before changing the policy', 
   expect(upload.status).toBe('automatic');
   expect(await call('propose_image', image)).toEqual(upload);
   await page.goto(base);
-  const cover = page.locator('main img').first();
+  const cover = page.locator('#universe-content img[src^="/api/universe/"]');
   await expect
     .poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
