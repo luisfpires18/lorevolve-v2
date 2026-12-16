@@ -16,6 +16,7 @@ async function signIn(account, width) {
     viewport: { width, height: 900 },
     hasTouch: width < 500,
   });
+  page.setDefaultTimeout(20000);
   await page.goto('/');
   await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
   await page.getByRole('textbox', { name: 'Email' }).fill(account.email);
@@ -44,7 +45,7 @@ async function denied(page, link, token) {
   expect(response.status()).toBe(401);
 }
 
-async function review(page, path, call) {
+async function review(page, other, path, call) {
   const current = () => call('current_universe', {});
   const first = await current();
   const batchId = randomUUID();
@@ -67,12 +68,15 @@ async function review(page, path, call) {
   await expect(page.getByRole('article').filter({ hasText: 'stale' })).toHaveCount(1);
   const updated = await current();
   expect(updated.name).toMatch(/^(New|Other) atlas$/);
+  await cover(page, other, path, call, true);
+  await page.goto(path + '/changes');
   const policy = page.getByRole('checkbox', { name: /Automatically approve/ });
+  await expect(policy).toBeEnabled();
   await policy.press('Space');
   await expect(policy).toBeChecked();
   const result = await call('propose_change', {
     requestId: randomUUID(),
-    version: updated.version,
+    version: (await current()).version,
     patch: { accent: '#146f80' },
   });
   expect(result.status).toBe('automatic');
@@ -80,17 +84,27 @@ async function review(page, path, call) {
   console.log('Pending edits, batch conflict, old link after rename and automatic accent passed.');
 }
 
-async function cover(page, other, path, call) {
+async function cover(page, other, path, call, manual = false) {
   const current = () => call('current_universe', {});
-  const result = await call('propose_image', {
+  const input = {
     kind: 'cover',
     version: (await current()).version,
     requestId: randomUUID(),
     crop: { x: 0, y: 0.21875, width: 1, height: 0.5625 },
     base64: readFileSync('public/icon-512.png').toString('base64'),
-  });
+  };
+  const result = await call('propose_image', input);
   try {
-    expect(result.status).toBe('automatic');
+    expect(result.status).toBe(manual ? 'pending' : 'automatic');
+    expect(await call('propose_image', input)).toEqual(result);
+    if (manual) {
+      await page.goto(path + '/changes');
+      const draft = page
+        .getByRole('article')
+        .filter({ has: page.getByRole('button', { name: 'Approve' }) });
+      await draft.getByRole('button', { name: 'Approve' }).click();
+      await expect(page.getByText('No changes waiting for review.')).toBeVisible();
+    }
     await page.goto(path);
     const img = page.locator('main img').first();
     await expect.poll(() => img.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
@@ -106,6 +120,30 @@ async function cover(page, other, path, call) {
     );
     expect(response.status()).toBe(204);
   }
+}
+
+async function appearance(page, path, second, call) {
+  const style = page.locator('#universe-accent');
+  await page.goto(path);
+  const custom = await style.textContent();
+  expect(custom).toContain('--primary:');
+  await page.reload();
+  await expect.poll(() => style.textContent()).toBe(custom);
+  await page.goto('/workspace/' + second + '/changes');
+  await expect.poll(() => style.textContent()).not.toBe(custom);
+  await expect(page.getByRole('checkbox', { name: /Automatically approve/ })).not.toBeChecked();
+  const version = (await call('current_universe', {})).version;
+  const cleared = await call('propose_change', {
+    requestId: randomUUID(),
+    version,
+    patch: { accent: null },
+  });
+  expect(cleared.status).toBe('automatic');
+  await page.goto(path);
+  await expect.poll(() => style.textContent()).not.toBe(custom);
+  await page.goto('/workspace');
+  await expect(style).toHaveCount(0);
+  console.log('Accent reload, switch, policy isolation, clear and list fallback passed.');
 }
 
 async function journey() {
@@ -128,8 +166,9 @@ async function journey() {
   await call.expectDenied(second);
   await call.expectDenied(foreign);
   console.log('Discovery and isolation with a valid token passed.');
-  await review(a, path, call);
+  await review(a, b, path, call);
   await cover(a, b, path, call);
+  await appearance(a, path, second, call);
   await a.goto(path + '/connections');
   await a.getByRole('button', { name: 'Revoke access' }).click();
   await expect(a.getByText('No clients have access.')).toBeVisible();
