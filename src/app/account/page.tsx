@@ -26,7 +26,7 @@ function AccountSection({
     <section className="grid gap-5 border-t border-border py-8 md:grid-cols-3 md:gap-8">
       <div>
         <h2>{title}</h2>
-        <p className="mt-2 max-w-sm text-sm wrap-anywhere text-muted">{description}</p>
+        <p className="mt-2 min-h-10 max-w-sm text-sm wrap-anywhere text-muted">{description}</p>
       </div>
       <div className="min-w-0 md:col-span-2">{children}</div>
     </section>
