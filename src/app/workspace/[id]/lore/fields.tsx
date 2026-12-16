@@ -113,66 +113,81 @@ function Choices({ field, update }: { field: Definition; update: (value: Definit
 }
 
 export function Definitions({
+  compact = false,
   fields,
   onChange,
 }: {
   fields: Definition[];
+  compact?: boolean;
   onChange: (fields: Definition[]) => void;
 }) {
+  const [initialIds] = useState(() => new Set(fields.map((f) => f.id)));
   function update(value: Definition) {
     onChange(fields.map((item) => (item.id === value.id ? value : item)));
   }
   return (
     <div className="grid gap-3">
       {fields.map((field, i) => (
-        <div className="grid gap-3 border-t border-border pt-3" key={field.id}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field
-              name={field.id}
-              label="Field name"
-              required
-              maxLength={160}
-              value={field.name}
-              onChange={(e) => {
-                update({ ...field, name: e.target.value });
-              }}
-            />
-            <Select
-              label="Field kind"
-              value={field.kind}
-              onChange={(e) => {
-                const kind = e.target.value as Definition['kind'];
-                update({ name: field.name, id: field.id, required: field.required, kind });
-              }}
-            >
-              {Object.entries(labels).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </Select>
+        <details
+          onInvalidCapture={(event) => {
+            event.currentTarget.open = true;
+          }}
+          className="min-w-0"
+          key={field.id}
+          open={!compact || !initialIds.has(field.id)}
+        >
+          <summary className="min-h-11 cursor-pointer py-3 font-medium text-primary">
+            {field.name ? 'Edit ' + field.name + ' field' : 'New field'}
+          </summary>
+          <div className="grid min-w-0 gap-3 rounded-control bg-surface p-3">
+            <div className={compact ? 'grid gap-3' : 'grid gap-3 sm:grid-cols-2'}>
+              <Field
+                name={field.id}
+                label="Field name"
+                required
+                maxLength={160}
+                value={field.name}
+                onChange={(e) => {
+                  update({ ...field, name: e.target.value });
+                }}
+              />
+              <Select
+                label="Field kind"
+                value={field.kind}
+                onChange={(e) => {
+                  const kind = e.target.value as Definition['kind'];
+                  update({ name: field.name, id: field.id, required: field.required, kind });
+                }}
+              >
+                {Object.entries(labels).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            {field.kind === 'choice' && <Choices field={field} update={update} />}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Checkbox
+                checked={field.required}
+                onChange={(required) => {
+                  update({ ...field, required });
+                }}
+              >
+                Required
+              </Checkbox>
+              <Button
+                variant="secondary"
+                aria-label={'Remove field ' + (field.name || String(i + 1))}
+                onClick={() => {
+                  onChange(fields.filter((item) => item.id !== field.id));
+                }}
+              >
+                Remove field
+              </Button>
+            </div>
           </div>
-          {field.kind === 'choice' && <Choices field={field} update={update} />}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Checkbox
-              checked={field.required}
-              onChange={(required) => {
-                update({ ...field, required });
-              }}
-            >
-              Required
-            </Checkbox>
-            <Button
-              variant="secondary"
-              aria-label={'Remove field ' + (field.name || String(i + 1))}
-              onClick={() => {
-                onChange(fields.filter((item) => item.id !== field.id));
-              }}
-            >
-              Remove field
-            </Button>
-          </div>
-        </div>
+        </details>
       ))}
       <div>
         <Button

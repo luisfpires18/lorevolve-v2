@@ -47,6 +47,7 @@ export function RichTextEditor({
   targets,
   onChange,
 }: DocumentProps & { onChange: (doc: Span[]) => void }) {
+  const [reading, setReading] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const [cursor, setCursor] = useState({ start: 0, end: 0 });
   const text = value.map((span) => printSpan(span, targets)).join('');
@@ -80,23 +81,76 @@ export function RichTextEditor({
     setCursor({ start: node.selectionStart, end: node.selectionEnd });
   }
   return (
-    <div className="grid gap-2">
-      <TextArea
-        ref={input}
-        label="Description"
-        rows={6}
-        value={text}
-        aria-describedby="format-help"
-        onSelect={(event) => {
-          update(event.currentTarget);
-        }}
-        onChange={(event) => {
-          const node = event.currentTarget;
-          update(node);
-          onChange(editText(value, targets, text, node.value, node.selectionEnd));
-        }}
-      />
-      {match && start === end ? (
+    <div className="grid min-w-0 gap-2">
+      <div
+        className="flex flex-wrap items-center gap-1 border-b border-border"
+        role="group"
+        aria-label="Formatting"
+      >
+        {(['bold', 'italic'] as const).map((mark) => (
+          <Button
+            variant="quiet"
+            key={mark}
+            disabled={reading || start === end}
+            onClick={() => {
+              onChange(formatRange(value, targets, start, end, mark));
+              select(start, end);
+            }}
+          >
+            {mark === 'bold' ? <strong>Bold</strong> : <em>Italic</em>}
+          </Button>
+        ))}
+
+        <Button
+          variant="quiet"
+          disabled={reading}
+          onClick={() => {
+            const prefix = start && !/\s/.test(text.charAt(start - 1)) ? ' @' : '@';
+            onChange(replaceRange(value, targets, start, end, [{ text: prefix }]));
+            select(start + prefix.length, start + prefix.length);
+          }}
+        >
+          @ Mention
+        </Button>
+        <div className="ml-auto">
+          <Button
+            variant="quiet"
+            aria-pressed={reading}
+            onClick={() => {
+              setReading(!reading);
+              if (reading) select(start, end);
+            }}
+          >
+            {reading ? 'Continue writing' : 'Preview'}
+          </Button>
+        </div>
+      </div>
+      {reading ? (
+        <div className="min-h-72 py-4">
+          {text ? (
+            <RichText value={value} targets={targets} />
+          ) : (
+            <p className="text-muted">No description yet.</p>
+          )}
+        </div>
+      ) : (
+        <TextArea
+          ref={input}
+          label="Description"
+          rows={15}
+          value={text}
+          aria-describedby="format-help"
+          onSelect={(event) => {
+            update(event.currentTarget);
+          }}
+          onChange={(event) => {
+            const node = event.currentTarget;
+            update(node);
+            onChange(editText(value, targets, text, node.value, node.selectionEnd));
+          }}
+        />
+      )}
+      {!reading && match && start === end ? (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Mention suggestions">
           {suggestions.map((target) => (
             <Button
@@ -116,30 +170,9 @@ export function RichTextEditor({
           )}
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        {(['bold', 'italic'] as const).map((mark) => (
-          <Button
-            variant="secondary"
-            key={mark}
-            disabled={start === end}
-            onClick={() => {
-              onChange(formatRange(value, targets, start, end, mark));
-              select(start, end);
-            }}
-          >
-            {mark === 'bold' ? <strong>Bold</strong> : <em>Italic</em>}
-          </Button>
-        ))}
-        <p className="text-sm text-muted" id="format-help">
-          Select text to format it. Type @ to link an entry.
-        </p>
-      </div>
-      {value.length > 0 && (
-        <div className="grid gap-2 rounded-control bg-surface p-4">
-          <div className="text-sm font-medium text-muted">Preview</div>
-          <RichText value={value} targets={targets} />
-        </div>
-      )}
+      <p className="text-sm text-muted" id="format-help">
+        Select text to format it. Type @ to link an entry.
+      </p>
     </div>
   );
 }
