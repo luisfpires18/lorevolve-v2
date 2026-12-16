@@ -62,6 +62,12 @@ for (const { name, path, signedIn } of BASELINES) {
         await page.setViewportSize({ width, height: 700 });
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        // The profile controls are visibly disabled until the client is ready.
+        if (name === 'account') {
+          for (const control of [/^Edit name$/, /^Password/, /^Appearance/]) {
+            await expect(page.getByRole('button', { name: control })).toBeEnabled();
+          }
+        }
         // Turnstile draws its own frame in a closed shadow root, so its box is masked whole.
         const turnstile = page.locator('form > div:has(input[name="cf-turnstile-response"])');
         if (name === 'sign-in') await expect(turnstile).toBeVisible();
