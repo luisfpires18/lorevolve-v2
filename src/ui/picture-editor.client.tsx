@@ -38,7 +38,7 @@ async function openDraft(url: string, kind: Props['kind'], file?: File) {
   return { picture: await openPicture(await response.blob()), file, initial };
 }
 
-export async function publish(
+async function publish(
   endpoint: string,
   version: number,
   onSaved: Props['onSaved'],
@@ -66,6 +66,13 @@ export function PictureEditor({ kind, url, endpoint, version, children, onSaved 
   const [busy, setBusy] = useState(false);
   const chooser = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
+  // Removal disables the chooser until React commits the completed operation.
+  useEffect(() => {
+    if (busy || draft) return;
+    trigger.current?.focus();
+    trigger.current = null;
+  }, [busy, draft]);
+
   useEffect(
     () => () => {
       if (draft) URL.revokeObjectURL(draft.picture.url);
@@ -91,7 +98,6 @@ export function PictureEditor({ kind, url, endpoint, version, children, onSaved 
   }
   function close() {
     setDraft(null);
-    requestAnimationFrame(() => trigger.current?.focus());
   }
   async function save(file?: File, crop?: Crop) {
     const issue = await publish(endpoint, version, onSaved, file, crop);
