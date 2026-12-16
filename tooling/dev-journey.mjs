@@ -107,9 +107,13 @@ async function cover(page, other, path, call, manual = false) {
       await expect(page.getByText('No changes waiting for review.')).toBeVisible();
     }
     await page.goto(path);
-    const img = page.locator('main img').first();
+    // The workspace rail also contains public branding and a private thumbnail.
+    const img = page.locator('#universe-content .universe-title img[src*="/api/universe/"]');
+    await expect(img).toHaveCount(1);
     await expect.poll(() => img.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
     const url = new URL(await img.getAttribute('src'), baseURL);
+    expect(url.origin).toBe(baseURL);
+    expect(url.pathname.startsWith('/api/universe/' + path.split('/').pop() + '/')).toBe(true);
     expect((await other.request.get(url.href)).ok()).toBe(false);
     console.log('Private normalized image upload, display and foreign-account denial passed.');
   } finally {
