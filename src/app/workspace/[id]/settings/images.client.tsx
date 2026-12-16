@@ -31,7 +31,7 @@ function Editor({ props, kind }: { props: Props; kind: Kind }) {
           alt={'Current ' + kind}
           width={kind === 'cover' ? 320 : 88}
           height={kind === 'cover' ? 180 : 88}
-          className="max-w-full rounded-control border border-border object-cover"
+          className={kind === 'cover' ? 'w-full rounded-control' : 'rounded-control'}
         />
       ) : null}
     </PictureEditor>
@@ -40,13 +40,19 @@ function Editor({ props, kind }: { props: Props; kind: Kind }) {
 
 export function UniverseImages(props: Props) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <p className="text-sm text-muted">
         PNG, JPEG or WebP up to 2 MB. Image changes save immediately.
       </p>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Editor props={props} kind="cover" />
-        <Editor props={props} kind="icon" />
+      <div className="grid min-w-0 gap-6 sm:grid-cols-2 xl:grid-cols-1">
+        <div className="min-w-0">
+          <h3 className="mb-2 font-semibold">Cover</h3>
+          <Editor props={props} kind="cover" />
+        </div>
+        <div className="min-w-0">
+          <h3 className="mb-2 font-semibold">Icon</h3>
+          <Editor props={props} kind="icon" />
+        </div>
       </div>
     </div>
   );

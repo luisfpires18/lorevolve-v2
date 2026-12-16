@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apply, type Change, type Entry, type LoreType } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
@@ -44,6 +44,10 @@ function Confirm({
   destination: string;
 }) {
   const { state, busy, save } = useLore();
+  const safeAction = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    safeAction.current?.focus();
+  }, []);
   const changes = items.map((item): Change => ({ op: erase ? 'erase' : 'trash', id: item.id }));
   function failure(item: Item) {
     try {
@@ -51,16 +55,26 @@ function Confirm({
       apply(before, { op: erase ? 'erase' : 'trash', id: item.id });
       return '';
     } catch (error) {
-      return error instanceof Error ? error.message : 'Cannot remove this item.';
+      return (
+        item.name + ' · ' + (error instanceof Error ? error.message : 'Cannot remove this item.')
+      );
     }
   }
   const errors = items.map(failure).filter(Boolean);
   return (
-    <div className="grid gap-3 rounded-control border border-control-border p-4">
+    <div
+      className="grid min-w-0 basis-full gap-3 rounded-control border border-control-border bg-surface p-4 wrap-anywhere"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !busy) {
+          event.stopPropagation();
+          cancel();
+        }
+      }}
+    >
       <h2>{erase ? 'Delete permanently?' : 'Move to Trash?'}</h2>
       <p>
         {erase
-          ? 'This permanently removes the selected records and their fields. You cannot undo this. If deletion fails after a move, check Trash.'
+          ? 'This removes the selected records and their fields. You cannot undo this. If deletion fails after a move, open Trash to restore the record or try again.'
           : 'You can restore these records from Trash.'}
       </p>
       <ul>
@@ -70,7 +84,7 @@ function Confirm({
       </ul>
       {errors.length > 0 && <Notice tone="error">{errors.join(' ')}</Notice>}
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" disabled={busy} onClick={cancel}>
+        <Button ref={safeAction} variant="secondary" disabled={busy} onClick={cancel}>
           Cancel
         </Button>
         <Button
@@ -89,6 +103,13 @@ function Confirm({
 
 export function Removal({ items, destination }: { items: Item[]; destination: string }) {
   const [mode, setMode] = useState('');
+  const move = useRef<HTMLButtonElement>(null);
+  const erase = useRef<HTMLButtonElement>(null);
+  const previous = useRef('');
+  useEffect(() => {
+    if (!mode && previous.current) (previous.current === 'trash' ? move : erase).current?.focus();
+    previous.current = mode;
+  }, [mode]);
   if (mode)
     return (
       <Confirm
@@ -104,6 +125,7 @@ export function Removal({ items, destination }: { items: Item[]; destination: st
     <div className="flex flex-wrap gap-2">
       {items.some((item) => !item.trashed) && (
         <Button
+          ref={move}
           variant="secondary"
           onClick={() => {
             setMode('trash');
@@ -113,6 +135,7 @@ export function Removal({ items, destination }: { items: Item[]; destination: st
         </Button>
       )}
       <Button
+        ref={erase}
         variant="danger"
         onClick={() => {
           setMode('erase');

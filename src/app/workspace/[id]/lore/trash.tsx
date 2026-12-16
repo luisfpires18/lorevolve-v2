@@ -6,7 +6,7 @@ import {
   type Definition,
   type Change,
 } from '../../../../modules/lore';
-import { Button } from '../../../../ui/button';
+import { Button, buttonClasses } from '../../../../ui/button';
 import { Checkbox } from '../../../../ui/checkbox';
 import { Select } from '../../../../ui/select';
 import { Field } from '../../../../ui/field';
@@ -112,56 +112,66 @@ function RestoreEntry({ entry }: { entry: Entry }) {
   const available = state.types.some((t) => t.id === typeId && !t.trashed);
   const fields = original.fields;
   const targets = available ? effectiveFields(state, typeId) : [];
+  const sources = available ? fields.filter((f) => entry.values[f.id] !== undefined) : [];
   const changes: Change[] = [];
   if (create) changes.push({ op: 'type', ...copy, name, parentId: null, create: true });
   changes.push({ op: 'restore', id: entry.id, typeId: create ? copy.id : typeId, mapping });
   return (
     <>
       <h1>Restore {entry.name}</h1>
-      <div className="flex items-center gap-3">
-        <span className="size-20 overflow-hidden rounded-control">
-          <LoreImage entry={entry} universeId={universeId} />
-        </span>
-        <p>Original type · {original.name}</p>
-      </div>
-      <Facts fields={[...fields, ...entry.fields]} values={entry.values} />
-      {create ? (
-        <Field
-          label="New type name"
-          name="name"
-          required
-          maxLength={160}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-          }}
-        />
-      ) : (
-        <TypePicker
-          label="Restore to type"
-          empty="Choose a type"
-          value={typeId}
-          onChange={(id) => {
-            setType(id);
-            setMapping({});
-          }}
-        />
-      )}
-      <div>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setType(create ? entry.typeId : 'new');
-            setMapping({});
-          }}
-        >
-          {create ? 'Use existing type' : 'Create a type from saved fields'}
-        </Button>
-      </div>
-      {available &&
-        fields
-          .filter((f) => entry.values[f.id] !== undefined)
-          .map((field) => (
+      <div className="grid min-w-0 items-start gap-6 wrap-anywhere lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section className="min-w-0 space-y-4 rounded-control bg-surface p-4">
+          <h2>Saved details</h2>
+          <div className="flex items-center gap-3">
+            <span className="size-20 shrink-0 overflow-hidden rounded-control">
+              <LoreImage entry={entry} universeId={universeId} />
+            </span>
+            <p>Original type · {original.name}</p>
+          </div>
+          <Facts fields={[...fields, ...entry.fields]} values={entry.values} />
+        </section>
+        <section className="grid min-w-0 gap-4">
+          <h2>Destination</h2>
+          {create ? (
+            <Field
+              label="New type name"
+              name="name"
+              required
+              maxLength={160}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
+            />
+          ) : (
+            <TypePicker
+              label="Restore to type"
+              empty="Choose a type"
+              value={typeId}
+              onChange={(id) => {
+                setType(id);
+                setMapping({});
+              }}
+            />
+          )}
+          <div>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setType(create ? entry.typeId : 'new');
+                setMapping({});
+              }}
+            >
+              {create ? 'Use existing type' : 'Create a type from saved fields'}
+            </Button>
+          </div>
+          {sources.length > 0 && (
+            <p className="text-sm text-muted">
+              We match each field by ID, then by name. To choose another field, select one of the
+              same kind for each value.
+            </p>
+          )}
+          {sources.map((field) => (
             <Mapping
               key={field.id}
               source={field}
@@ -175,13 +185,21 @@ function RestoreEntry({ entry }: { entry: Entry }) {
               }}
             />
           ))}
-      {available || create ? (
-        <RestoreAction changes={changes} />
-      ) : (
-        <Notice>
-          Choose a compatible type, restore the original or create a new type with the saved fields.
-        </Notice>
-      )}
+          {available || create ? (
+            <RestoreAction changes={changes} />
+          ) : (
+            <div>
+              <Notice>
+                Choose a compatible type, restore the original or create a new type with the saved
+                fields.
+              </Notice>
+              <a href="#trash" className="link-row">
+                Cancel
+              </a>
+            </div>
+          )}
+        </section>
+      </div>
     </>
   );
 }
@@ -196,6 +214,12 @@ export function Trash() {
   return (
     <>
       <h1>Trash</h1>
+      {records.length > 0 && (
+        <p className="text-muted">
+          Choose Restore to review saved details. Restoring a selection uses the original types and
+          parents.
+        </p>
+      )}
       {items.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <Button
@@ -219,29 +243,41 @@ export function Trash() {
       )}
       <Results list>
         {records.map((record) => (
-          <li key={record.id} className="flex flex-wrap items-center gap-3 py-3">
-            <Checkbox
-              checked={selected.includes(record.id)}
-              onChange={(checked) => {
-                setSelected(
-                  checked ? [...selected, record.id] : selected.filter((id) => id !== record.id),
-                );
-              }}
-            >
-              <span className="sr-only">Select {record.name}</span>
-            </Checkbox>
-            {'image' in record && (
-              <span className="size-12 overflow-hidden rounded-inner">
-                <LoreImage entry={record} universeId={universeId} />
-              </span>
-            )}
-            <div className="min-w-24 flex-1">
-              <p className="font-serif font-semibold">{record.name}</p>
-              <p className="text-sm text-muted">
-                {'parentId' in record ? 'Type' : record.snapshot?.name}
-              </p>
+          <li
+            key={record.id}
+            className="flex min-w-0 flex-wrap items-center gap-3 py-4 wrap-anywhere"
+          >
+            <div className="flex min-w-0 basis-full items-center gap-2 sm:basis-60 sm:grow">
+              <div className="w-11 shrink-0">
+                <Checkbox
+                  checked={selected.includes(record.id)}
+                  onChange={(checked) => {
+                    setSelected(
+                      checked
+                        ? [...selected, record.id]
+                        : selected.filter((id) => id !== record.id),
+                    );
+                  }}
+                >
+                  <span className="sr-only">Select {record.name}</span>
+                </Checkbox>
+              </div>
+              {!('parentId' in record) && (
+                <span className="size-12 shrink-0 overflow-hidden rounded-inner">
+                  <LoreImage entry={record} universeId={universeId} />
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-serif font-semibold">{record.name}</p>
+                <p className="text-sm text-muted">
+                  {'parentId' in record ? 'Type' : record.snapshot?.name}
+                </p>
+              </div>
             </div>
-            <a className="link-row" href={'#restore/' + record.id}>
+            <a
+              className={buttonClasses('secondary') + ' no-underline'}
+              href={'#restore/' + record.id}
+            >
               Restore
             </a>
             <Removal items={[record]} destination="trash" />
