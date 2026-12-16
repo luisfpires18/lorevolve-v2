@@ -3,7 +3,8 @@ import { sql } from 'drizzle-orm';
 import { beforeAll, expect, it } from 'vitest';
 import { db } from '../../platform/db';
 import { createUniverse, updateUniverse } from './operations';
-import { grantConnection, revokeConnection, mcpHandler, listConnections } from './mcp';
+import { mcpHandler } from './mcp';
+import { grantConnection, revokeConnection, listConnections } from './connections';
 import { mcpUrl } from './mcp-url';
 
 const migrations = import.meta.glob<string>('../../../drizzle/*.sql', {

@@ -24,6 +24,8 @@ async function dependencyViolations(tree: 'bad' | 'good'): Promise<string[]> {
 describe('dependency rules', () => {
   const cases: [rule: string, from: string][] = [
     ['account-independent', 'src/modules/account/reverse.ts'],
+    ['mcp-not-to-database', 'src/modules/universe/mcp-tools.ts'],
+    ['schema-owner-private', 'src/modules/universe/mcp-tools.ts'],
     ['routes-not-to-database', 'src/app/query.ts'],
     ['schema-owner-private', 'src/modules/universe/leak.ts'],
     ['no-circular', 'src/modules/account/a.ts'],
