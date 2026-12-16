@@ -108,6 +108,7 @@ test('two accounts in one browser never see each other', async ({ page }) => {
   // next navigation inside the app goes to sign-in.
   const cookies = await page.context().cookies();
   await page.context().clearCookies();
+  await page.getByRole('button', { name: 'Edit name' }).click();
   await page.getByRole('textbox', { name: 'Name' }).fill('Mallory');
   // Wait for the answer before the cookies come back, or the request could carry them.
   const [answer] = await Promise.all([
@@ -146,6 +147,7 @@ for (const theme of ['light', 'dark'] as const) {
     await signIn(page);
     // A long name must not widen the header.
     await page.goto('/account');
+    await page.getByRole('button', { name: 'Edit name' }).click();
     await expect(async () => {
       await page
         .getByRole('textbox', { name: 'Name' })

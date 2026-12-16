@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import { CollectionHeader } from '../../ui/collection';
 import { ButtonLink } from '../../ui/button';
 import { Icon } from '../../ui/icon';
-import { SettingsLayout } from '../../ui/settings-layout';
-import { AccountTabs } from './account-tabs.client';
+import { AccountOption } from './account-options.client';
 import { ThemeSwitch } from '../../ui/theme-switch.client';
 import { AccentSettings } from './accent-settings.client';
 import { saveThemeAction } from '../actions';
@@ -23,51 +22,37 @@ export default async function AccountPage() {
     <>
       <SessionCheck actor={actor.id} />
       <div className="workspace-page min-w-0">
-        <CollectionHeader title="Account">
+        <CollectionHeader title="My profile">
           <ButtonLink href="/workspace" variant="secondary">
-            <Icon path="M20 12H4m7-7-7 7 7 7" />
+            <span className="max-[23rem]:hidden">
+              <Icon path="M20 12H4m7-7-7 7 7 7" />
+            </span>
             My Universes
           </ButtonLink>
         </CollectionHeader>
-        <p className="mb-5 mt-1 text-muted wrap-anywhere">Signed in as {actor.email}</p>
-        <AccountTabs
-          panels={{
-            Profile: (
-              <div className="max-w-5xl">
-                <SettingsLayout
-                  title="Profile picture"
-                  artwork={<AvatarForm initial={actor.name} />}
-                >
-                  <div className="min-w-0">
-                    <h2 className="mb-4 text-lg">Profile details</h2>
-                    <RenameForm action={renameAction} name={actor.name} />
-                  </div>
-                </SettingsLayout>
+        <div className="mt-5 grid min-w-0 gap-4">
+          <div className="overflow-hidden rounded-control bg-surface">
+            <div className="profile-landscape -mb-16 h-36 sm:h-48 xl:h-56" aria-hidden="true" />
+            <AvatarForm initial={actor.name}>
+              <div className="w-full min-w-0">
+                <RenameForm action={renameAction} name={actor.name} />
+                <p className="mt-1 text-muted wrap-anywhere">Signed in as {actor.email}</p>
               </div>
-            ),
-            Password: (
-              <>
-                <h2 className="text-lg">Change password</h2>
-                <p className="mt-1 mb-5 text-sm text-muted">
-                  Changing your password signs you out on other devices.
-                </p>
-                <PasswordForm />
-              </>
-            ),
-            Appearance: (
-              <>
-                <h2 className="text-lg">Appearance</h2>
-                <p className="mt-1 mb-5 text-sm text-muted">
-                  Saved with your account and used on every device.
-                </p>
-                <div className="flex flex-col items-start gap-2">
-                  <ThemeSwitch save={saveThemeAction.bind(null, actor.id)} />
-                </div>
-                <AccentSettings />
-              </>
-            ),
-          }}
-        />
+            </AvatarForm>
+          </div>
+          <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
+            <AccountOption title="Password">
+              <p className="mb-4 text-sm text-muted">
+                Changing your password signs you out on other devices.
+              </p>
+              <PasswordForm />
+            </AccountOption>
+            <AccountOption title="Appearance">
+              <ThemeSwitch save={saveThemeAction.bind(null, actor.id)} />
+              <AccentSettings embedded />
+            </AccountOption>
+          </div>
+        </div>
       </div>
     </>
   );

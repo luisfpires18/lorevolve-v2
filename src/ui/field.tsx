@@ -1,4 +1,5 @@
 import { useId, type ComponentProps } from 'react';
+import { Icon } from './icon';
 import { buttonClasses } from './button';
 
 export const fieldClasses =
@@ -7,12 +8,23 @@ export const fieldClasses =
 interface FieldProps extends Omit<ComponentProps<'input'>, 'id' | 'className' | 'style'> {
   name: string;
   label: string;
+  fileIcon?: string;
   hint?: string;
   error?: string;
 }
 
+function fileClasses(icon?: string) {
+  const base = icon
+    ? buttonClasses('primary') + ' size-11 rounded-full! p-0! ring-4 ring-surface'
+    : buttonClasses('secondary');
+  return (
+    base +
+    ' relative self-start has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
+  );
+}
+
 // A labelled text input. The hint and the error sit under their own field and are announced with it.
-export function Field({ name, label, hint, error, ...input }: FieldProps) {
+export function Field({ name, label, hint, error, fileIcon, ...input }: FieldProps) {
   // Generated ids: two forms on one page may both have a field called "email".
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
@@ -28,10 +40,15 @@ export function Field({ name, label, hint, error, ...input }: FieldProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       {input.type === 'file' ? (
-        <label
-          className={`${buttonClasses('secondary')} relative self-start has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring`}
-        >
-          {label}
+        <label title={fileIcon ? label : undefined} className={fileClasses(fileIcon)}>
+          {fileIcon ? (
+            <>
+              <Icon path={fileIcon} />
+              <span className="sr-only">{label}</span>
+            </>
+          ) : (
+            label
+          )}
           <input
             {...props}
             className="absolute inset-0 size-full min-h-11 cursor-pointer opacity-0 disabled:cursor-not-allowed"

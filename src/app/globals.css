@@ -179,7 +179,7 @@
     text-underline-offset: 0.2em;
   }
 
-  :where(nav a[aria-current='page'], [role='tab'][aria-selected='true']) {
+  :where(nav a[aria-current='page']) {
     color: var(--foreground);
     border-block-end: 2px solid var(--primary);
     background: var(--highlight);
@@ -228,4 +228,10 @@ main.page-column:has(.universe-workspace) {
 
 .auth-illustration {
   background: url('/beacon.webp') center / cover;
+}
+
+.profile-landscape {
+  background:
+    linear-gradient(to top, rgb(var(--cover-shadow) / 35%), transparent 75%),
+    url('/saltmere.jpg') center 46% / cover;
 }

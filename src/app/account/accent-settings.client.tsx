@@ -102,13 +102,13 @@ export function useSavedColour() {
   return useAccountPreferences().savedColour;
 }
 
-export function AccentSettings() {
+export function AccentSettings({ embedded = false }: { embedded?: boolean }) {
   const hydrated = useHydrated();
   const { accent, setAccent, useUniverse, setFollow, status, reset, submit } =
     useAccountPreferences();
   return (
     <form
-      className="mt-5 max-w-lg border-t border-border pt-5"
+      className={embedded ? 'mt-5 max-w-lg' : 'mt-5 max-w-lg border-t border-border pt-5'}
       onSubmit={(event) => {
         event.preventDefault();
         void submit(accent);

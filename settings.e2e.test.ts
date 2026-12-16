@@ -317,11 +317,13 @@ test('another account never gets the picture, and a password change ends other s
   await page.goto('/account');
   await expect(page.getByText('Signed in as ' + email)).toBeVisible();
   await expect(picture(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit name' }).click();
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Bea');
   await page.context().clearCookies();
   await page.context().addCookies(cookies);
   await page.reload();
   await expect(picture(page)).toBeVisible();
+  await page.getByRole('button', { name: 'Edit name' }).click();
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Ada');
   await page.request.delete(AVATAR, { headers: { origin: origin() } });
 

@@ -13,14 +13,14 @@ export function AccountPicture({ name, compact }: { name: string; compact?: bool
     .map((part) => Array.from(part)[0])
     .join('')
     .toUpperCase();
-  const size = compact ? 32 : 96;
+  const size = compact ? 32 : 128;
   const picture = version && broken !== version;
   return (
     <>
       <span
         aria-hidden={compact || !picture}
         className={
-          (compact ? 'account-initials size-8 text-sm' : 'size-24 text-2xl') +
+          (compact ? 'account-initials size-8 text-sm' : 'size-32 text-3xl ring-4 ring-surface') +
           ' grid shrink-0 place-items-center overflow-hidden rounded-full bg-action font-semibold text-action-foreground'
         }
       >
@@ -42,7 +42,7 @@ export function AccountPicture({ name, compact }: { name: string; compact?: bool
         )}
       </span>
       {!compact && version && !picture && (
-        <p className="text-sm text-muted">
+        <p className="mx-auto mt-3 max-w-xs text-sm text-muted">
           Your picture could not be loaded. Reload the page, or upload it again.
         </p>
       )}
