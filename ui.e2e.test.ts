@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openMenu, signIn } from './e2e.helpers';
 
-const WIDTHS = [320, 390, 768, 1440];
+const WIDTHS = [320, 390, 768, 1024, 1440];
 const THEMES = ['light', 'dark'] as const;
 
 const background = (page: Page) =>
@@ -30,6 +30,11 @@ for (const theme of THEMES) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow, `sideways scroll at ${String(width)}`).toBe(0);
+      const name = await page.getByRole('textbox', { name: 'Name' }).boundingBox();
+      const picture = await page.getByRole('group', { name: 'Profile picture' }).boundingBox();
+      if (!name || !picture) throw Error('Profile controls are missing');
+      if (width >= 1024) expect(picture.x).toBeGreaterThan(name.x + name.width);
+      else expect(picture.y).toBeGreaterThan(name.y + name.height);
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations, `axe at ${String(width)}`).toEqual([]);
     }

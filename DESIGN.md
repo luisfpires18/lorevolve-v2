@@ -130,7 +130,7 @@ Account settings (`/account`) use `AccountTabs` in `src/app/account/account-tabs
 Use the same full-width workspace frame, gutters and CollectionHeader as My Universes. Keep the return action in the heading row and the verified email just below. The tab variant of Button uses an underline and
 weight change on a single shared rule, as in V1 Settings. Profile, Password and Appearance
 keep their forms mounted. Arrow keys, Home and End move focus and select. Hash links and
-Back restore the panel. Keep the forms left aligned and bounded beneath the full-width rule. Profile shares SettingsLayout with universe settings. Put the name first in reading order and the picture in the artwork fieldset.
+Back restore the panel. Keep the forms left aligned and bounded beneath the full-width rule. Profile shares SettingsLayout with universe settings. Use two columns when at least 56rem is available inside the page gutters and any navigation rail. Put the name first in reading order and the picture in the artwork fieldset.
 The file variant of `Field` shows the action name using secondary button styling and
 keeps the native file chooser focusable. The picture is private: it is served only to its owner by
 `/api/account/avatar`, and a circle with the same initials as the menu stands in when there is none or it cannot be loaded.
