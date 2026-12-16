@@ -263,3 +263,10 @@ private screen. The notification carries no account data.
 - Keep the private original’s proportions. Place artwork above facts on desktop and between title and prose on narrow screens. Omit the frame when the record has no picture.
 - Facts accepts an optional map from fieldSources. Show the declaring type for nested definitions. Separate entry-only values and use MentionedIn for incoming links, with the current title, type and thumbnail.
 - Keep Edit entry visible. Entry actions reveals Removal inline, retaining the existing confirmation and impact review. Escape returns focus to the disclosure.
+
+### Authoring and inheritance
+
+- EditEntry pairs a bounded writing column and supporting type, values and picture controls. Keep the title and writing surface in Literata. Show the action row before the editor. Picture changes save immediately and preserve the local draft.
+- RichTextEditor retains the existing span format. Select text for bold and italic, use @ to find an entry and switch to Preview to read the result. Plain text, formatting and references use the same editor in both layouts.
+- TypeBranch preserves the expansion preference per universe and separates local and inherited counts. TypeImpact counts active descendants and entries. Facts and ValueFields identify the declaring type. Use the same change preview as the save operation to flag incompatible edits.
+- DefinitionEditor groups a single field's schema. Existing entry-only definitions start closed beside their values. New definitions open for keyboard input and invalid controls reopen their disclosure. Never silently convert or drop a populated inherited value.

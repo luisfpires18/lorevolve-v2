@@ -205,6 +205,20 @@ main.page-column:has(.universe-workspace) {
   padding: 0;
 }
 
+.entry-writing input[name='name'] {
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  min-height: 3.5rem;
+}
+
+.entry-writing textarea {
+  font-family: var(--font-serif);
+  line-height: 1.8;
+  padding: 1rem;
+  background-color: var(--surface);
+}
+
 .auth-illustration {
   background: url('/beacon.webp') center / cover;
 }

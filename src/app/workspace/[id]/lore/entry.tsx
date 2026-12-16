@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   effectiveFields,
   type Entry,
@@ -10,7 +10,8 @@ import { Field } from '../../../../ui/field';
 import { Notice } from '../../../../ui/notice';
 import { RichTextEditor } from '../../../../ui/rich-text.client';
 import { preview, useLore } from './context';
-import { Definitions, TypePicker, ValueInput, withValue } from './fields';
+import { Definitions } from './definitions';
+import { fieldSources, TypePicker, ValueInput, withValue } from './fields';
 import { LorePictureEditor } from './images.client';
 
 const link = (id: string) => '#entry/' + id;
@@ -25,8 +26,10 @@ function ValueFields({
   setValues: (next: Entry['values']) => void;
   previous: Definition[];
 }) {
+  const { state } = useLore();
+  const sources = fieldSources(state.types);
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid min-w-0 gap-4">
       {fields.map((field) => {
         const source = previous.find(
           (item) =>
@@ -36,14 +39,19 @@ function ValueFields({
         );
         const key = source?.id ?? field.id;
         return (
-          <ValueInput
-            key={field.id}
-            field={field}
-            value={values[key]}
-            onChange={(next) => {
-              setValues(withValue(values, key, next));
-            }}
-          />
+          <div className="grid min-w-0 gap-1" key={field.id}>
+            <ValueInput
+              key={field.id}
+              field={field}
+              value={values[key]}
+              onChange={(next) => {
+                setValues(withValue(values, key, next));
+              }}
+            />
+            {sources.has(field.id) && (
+              <p className="text-sm text-muted">From {sources.get(field.id)}</p>
+            )}
+          </div>
         );
       })}
     </div>
@@ -73,6 +81,60 @@ function previousSchema(
 ) {
   return entry && entry.typeId !== typeId ? effectiveFields(state, entry.typeId) : [];
 }
+type Draft = Pick<Entry, 'name' | 'typeId' | 'description' | 'fields' | 'values'>;
+function hasEdits(change: Draft, initial: Draft) {
+  return (
+    change.name !== initial.name ||
+    change.typeId !== initial.typeId ||
+    change.description !== initial.description ||
+    change.fields !== initial.fields ||
+    change.values !== initial.values
+  );
+}
+
+function inheritedFields(state: Parameters<typeof effectiveFields>[0], typeId: string) {
+  return state.types.some((t) => t.id === typeId && !t.trashed)
+    ? effectiveFields(state, typeId)
+    : [];
+}
+
+// No draft content leaves the tab. Guard links and browser reload while editing.
+function useDraftWarning(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    const editor = location.href;
+    const discard = () => window.confirm('Discard unsaved changes to this entry?');
+    let leaving = false;
+    function leave(event: BeforeUnloadEvent) {
+      if (!leaving) event.preventDefault();
+    }
+    function follow(event: MouseEvent) {
+      const anchor = event.target instanceof Element && event.target.closest('a');
+      if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || anchor.hash === '#main')
+        return;
+      if (discard()) {
+        leaving = true;
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    function back(event: PopStateEvent) {
+      if (leaving || location.href === editor || discard()) return;
+      event.stopImmediatePropagation();
+      history.pushState(history.state, '', editor);
+    }
+    window.addEventListener('beforeunload', leave);
+    window.addEventListener('popstate', back, true);
+    document.addEventListener('click', follow, true);
+    return () => {
+      window.removeEventListener('beforeunload', leave);
+      window.removeEventListener('popstate', back, true);
+      document.removeEventListener('click', follow, true);
+    };
+  }, [dirty]);
+}
+
 export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?: string }) {
   const { state, universeId, version, save, onSaved, busy } = useLore();
   const [initial] = useState(() => initialEntry(entry, initialType));
@@ -92,9 +154,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
     values,
     fields,
   };
-  const inherited = state.types.some((t) => t.id === typeId && !t.trashed)
-    ? effectiveFields(state, typeId)
-    : [];
+  const inherited = inheritedFields(state, typeId);
   const previous = previousSchema(entry, typeId, state);
   const warning = checkEdit(change, state);
   const shared = { values, setValues, previous };
@@ -109,17 +169,31 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
     );
     setFields(next);
   }
+  const dirty = hasEdits(change, initial);
+  useDraftWarning(dirty && !busy);
   return (
-    <>
-      <h1>{entry ? 'Edit entry' : 'New entry'}</h1>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          save([change], 'entry/' + id);
-        }}
-        className="grid gap-6"
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        save([change], 'entry/' + id);
+      }}
+      className="grid min-w-0 gap-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1>{entry ? 'Edit entry' : 'New entry'}</h1>
+        {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
+        <div className="ml-auto flex items-center gap-4">
+          <a href={entry ? link(id) : '#catalogue'} className="link-row text-foreground">
+            Cancel
+          </a>
+          <Button type="submit" disabled={busy || !!warning || !typeId}>
+            Save entry
+          </Button>
+        </div>
+      </div>
+      {warning && <Notice tone="error">{warning}</Notice>}
+      <div className="grid min-w-0 items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)] xl:gap-10">
+        <div className="entry-writing grid min-w-0 gap-5">
           <Field
             label="Entry name"
             name="name"
@@ -130,47 +204,40 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
               setName(event.target.value);
             }}
           />
-          <TypePicker label="Type" empty="Choose a type" value={typeId} onChange={setType} />
-        </div>
-        <RichTextEditor
-          value={description}
-          onChange={setDescription}
-          targets={state.entries.filter((e) => !e.trashed)}
-        />
-        {inherited.length > 0 && (
-          <div className="grid gap-4 border-t border-border pt-4">
-            <h2>Type fields</h2>
-            <ValueFields {...shared} fields={inherited} />
-          </div>
-        )}
-        <div className="grid gap-4 border-t border-border pt-4">
-          <h2>Fields for this entry only</h2>
-          <Definitions fields={fields} onChange={update} />
-          <ValueFields {...shared} fields={fields} />
-        </div>
-        {warning && <Notice tone="error">{warning}</Notice>}
-        <div className="flex flex-wrap gap-4 border-t border-border pt-4">
-          <Button type="submit" disabled={busy || !!warning || !typeId}>
-            Save entry
-          </Button>
-          <a href={entry ? link(id) : '#catalogue'} className="link-row">
-            Cancel
-          </a>
-        </div>
-      </form>
-      <div className="grid gap-3 border-t border-border pt-4">
-        <h2>Picture</h2>
-        {entry ? (
-          <LorePictureEditor
-            entry={entry}
-            universeId={universeId}
-            version={version}
-            onSaved={onSaved}
+          <RichTextEditor
+            value={description}
+            onChange={setDescription}
+            targets={state.entries.filter((e) => !e.trashed)}
           />
-        ) : (
-          <p className="text-muted">Save your entry before adding a picture.</p>
-        )}
+        </div>
+        <div className="grid min-w-0 gap-6">
+          <TypePicker label="Type" empty="Choose a type" value={typeId} onChange={setType} />
+          {inherited.length > 0 && (
+            <section className="grid min-w-0 gap-3">
+              <h2 className="text-lg">Type fields</h2>
+              <ValueFields {...shared} fields={inherited} />
+            </section>
+          )}
+          <section className="grid min-w-0 gap-3">
+            <h2 className="text-lg">Entry-only fields</h2>
+            <ValueFields {...shared} fields={fields} />
+            <Definitions fields={fields} onChange={update} compact />
+          </section>
+          <section className="grid min-w-0 gap-3 border-t border-border pt-4">
+            <h2 className="text-lg">Picture</h2>
+            {entry ? (
+              <LorePictureEditor
+                entry={entry}
+                universeId={universeId}
+                version={version}
+                onSaved={onSaved}
+              />
+            ) : (
+              <p className="text-sm text-muted">Save your entry before adding a picture.</p>
+            )}
+          </section>
+        </div>
       </div>
-    </>
+    </form>
   );
 }

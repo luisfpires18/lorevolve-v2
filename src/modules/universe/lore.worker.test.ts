@@ -138,6 +138,13 @@ it('guards pending type proposals, descendant impact, rejection and replay', asy
     effectiveFields: [weight, ...sword.fields],
   });
   await expect(c.propose(3, { ...update, fields: [] })).rejects.toThrow();
+  await expect(c.propose(3, { ...update, fields: [{ ...weight, kind: 'text' }] })).rejects.toThrow(
+    'Rejected operation',
+  );
+  expect(await c.call('lore_detail', { id: blade.id })).toMatchObject({
+    version: 3,
+    values: blade.values,
+  });
   await expect(c.propose(3, { ...update, parentId: great.id })).rejects.toThrow();
   await expect(c.propose(3, { ...blade, create: false, values: {} })).rejects.toThrow();
   const accepted = await c.propose(3, update);

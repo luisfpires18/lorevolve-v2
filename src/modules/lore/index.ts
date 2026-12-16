@@ -6,7 +6,7 @@ export {
   type Lore,
   type LoreType,
 } from './model';
-export { effectiveFields } from './hierarchy';
+export { descendants, effectiveFields } from './hierarchy';
 export {
   querySchema,
   typeQuerySchema,

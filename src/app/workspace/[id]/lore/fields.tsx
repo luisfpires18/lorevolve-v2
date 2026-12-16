@@ -1,12 +1,9 @@
-import { useState } from 'react';
 import type { Definition, LoreType } from '../../../../modules/lore';
-import { Checkbox } from '../../../../ui/checkbox';
-import { Button } from '../../../../ui/button';
 import { Field, TextArea } from '../../../../ui/field';
 import { Select } from '../../../../ui/select';
 import { useLore, typePath } from './context';
 
-const labels = {
+export const labels = {
   text: 'Text',
   multiline: 'Long text',
   boolean: 'Yes or no',
@@ -88,107 +85,6 @@ export function Facts({
 function display(value?: string | number | boolean) {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   return value ?? '—';
-}
-
-function Choices({ field, update }: { field: Definition; update: (value: Definition) => void }) {
-  const [value, setValue] = useState(field.options?.join('\n') ?? '');
-  return (
-    <TextArea
-      label="Choices, one per line"
-      value={value}
-      required
-      onChange={(event) => {
-        const text = event.target.value;
-        setValue(text);
-        update({
-          ...field,
-          options: text
-            .split('\n')
-            .map((s) => s.trim())
-            .filter(Boolean),
-        });
-      }}
-    />
-  );
-}
-
-export function Definitions({
-  fields,
-  onChange,
-}: {
-  fields: Definition[];
-  onChange: (fields: Definition[]) => void;
-}) {
-  function update(value: Definition) {
-    onChange(fields.map((item) => (item.id === value.id ? value : item)));
-  }
-  return (
-    <div className="grid gap-3">
-      {fields.map((field, i) => (
-        <div className="grid gap-3 border-t border-border pt-3" key={field.id}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field
-              name={field.id}
-              label="Field name"
-              required
-              maxLength={160}
-              value={field.name}
-              onChange={(e) => {
-                update({ ...field, name: e.target.value });
-              }}
-            />
-            <Select
-              label="Field kind"
-              value={field.kind}
-              onChange={(e) => {
-                const kind = e.target.value as Definition['kind'];
-                update({ name: field.name, id: field.id, required: field.required, kind });
-              }}
-            >
-              {Object.entries(labels).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </Select>
-          </div>
-          {field.kind === 'choice' && <Choices field={field} update={update} />}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Checkbox
-              checked={field.required}
-              onChange={(required) => {
-                update({ ...field, required });
-              }}
-            >
-              Required
-            </Checkbox>
-            <Button
-              variant="secondary"
-              aria-label={'Remove field ' + (field.name || String(i + 1))}
-              onClick={() => {
-                onChange(fields.filter((item) => item.id !== field.id));
-              }}
-            >
-              Remove field
-            </Button>
-          </div>
-        </div>
-      ))}
-      <div>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            onChange([
-              ...fields,
-              { id: crypto.randomUUID(), kind: 'text', name: '', required: false },
-            ]);
-          }}
-        >
-          Add field
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 type Value = number | string | boolean;
