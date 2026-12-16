@@ -322,3 +322,51 @@ async function accent(page: Page) {
   await shot(page, 'accent');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 }
+
+test('keyboard drafting, cancelled navigation and inherited changes keep the saved record intact', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await setup(page);
+  await types(page);
+  await start(page, 'Crescent', 'Weapon / Sword / Greatsword', 'By moonlight');
+  const description = page.getByLabel('Description', { exact: true });
+  await description.press('Control+a');
+  await button(page, 'Bold').click();
+  await button(page, 'Preview').click();
+  await expect(page.locator('strong').filter({ hasText: 'By moonlight' })).toBeVisible();
+  await button(page, 'Continue writing').click();
+  page.once('dialog', async (dialog) => {
+    await dialog.dismiss();
+  });
+  await link(page, 'Cancel').click();
+  await expect(description).toHaveValue('By moonlight');
+  await page.getByLabel('Origin').fill('Northern sea');
+  await page.getByLabel('Type', { exact: true }).selectOption({ label: 'Rune' });
+  await expect(button(page, 'Save entry')).toBeDisabled();
+  await page
+    .getByLabel('Type', { exact: true })
+    .selectOption({ label: 'Weapon / Sword / Greatsword' });
+  await expect(page.getByLabel('Origin')).toHaveValue('Northern sea');
+  await finish(page, 'Crescent');
+  await link(page, 'Types').click();
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.getByRole('link', { name: /^Weapon.*here/ }).press('Enter');
+  await expect(page.getByText('Changes apply to 2 subtypes and 1 active entry.')).toBeVisible();
+  await page.getByLabel('Field kind').selectOption('number');
+  await expect(page.getByText(/Crescent.*would be affected/)).toBeVisible();
+  await expect(button(page, 'Save type')).toBeDisabled();
+  await page.getByLabel('Field kind').selectOption('text');
+  await page.getByLabel('Field name').fill('Bound');
+  await expect(page.getByText(/Duplicate field/)).toBeVisible();
+  await page.getByLabel('Field name').fill('Place of origin');
+  await button(page, 'Save type').click();
+  await page.getByRole('link', { name: /^Greatsword.*here/ }).click();
+  await expect(page.getByText('From Weapon')).toBeVisible();
+  await expect(page.getByText('From Sword')).toBeVisible();
+  await page.getByLabel('Parent type').selectOption({ label: 'Profession' });
+  await expect(button(page, 'Save type')).toBeDisabled();
+  await link(page, 'Back to lore').click();
+  await button(page, 'Preview Crescent').click();
+  await expect(page.getByText('Northern sea')).toBeVisible();
+});

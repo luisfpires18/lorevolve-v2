@@ -133,7 +133,6 @@ function DefinitionEditor({
         event.currentTarget.open = true;
       }}
       className="min-w-0"
-
       open={open}
     >
       <summary className="min-h-11 cursor-pointer py-3 font-medium text-primary">
