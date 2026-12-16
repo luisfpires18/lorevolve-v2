@@ -20,7 +20,7 @@ export default async function WorkspacePage() {
   return (
     <>
       <SessionCheck actor={actor.id} />
-      <div className="universe-chooser grid min-w-0 gap-4 sm:gap-5">
+      <div className="workspace-page grid min-w-0 gap-4 sm:gap-5">
         {!universes?.length && <CollectionHeader title="My Universes" />}
         {!universes ? (
           <div className="mt-6 max-w-xl">

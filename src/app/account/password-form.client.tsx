@@ -31,7 +31,7 @@ export function PasswordForm() {
   const field = fieldOf(state.failure);
   const message = state.failure ? authMessage(state.failure) : undefined;
   return (
-    <form action={action} className="flex max-w-sm flex-col gap-4">
+    <form action={action} className="flex max-w-lg flex-col gap-4">
       {message && !field ? <Notice tone="error">{message}</Notice> : null}
       {state.done ? (
         <Notice key={state.attempt} ref={focusOnMount}>

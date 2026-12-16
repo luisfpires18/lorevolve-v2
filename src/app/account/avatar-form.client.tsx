@@ -2,7 +2,7 @@
 
 import { usePicture } from './accent-settings.client';
 import { useHydrated } from '../../ui/use-hydrated';
-import Image from 'next/image';
+import { AccountPicture } from './account-picture.client';
 import { useId, useRef, useState, useEffect } from 'react';
 import {
   authMessage,
@@ -21,42 +21,6 @@ interface Draft {
   picture: Awaited<ReturnType<typeof openPicture>>;
   initial: unknown;
   source: File | string;
-}
-
-// The picture, or the first letter of the name when there is none or it cannot be loaded.
-function Picture({ version, initial }: { version: string | null; initial: string }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  if (version && broken !== version) {
-    return (
-      <Image
-        unoptimized
-        key={version}
-        src={`/api/account/avatar?v=${version}`}
-        alt="Your picture"
-        width={96}
-        height={96}
-        className="size-24 shrink-0 rounded-full border border-border object-cover"
-        onError={() => {
-          setBroken(version);
-        }}
-      />
-    );
-  }
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className="flex size-24 shrink-0 items-center justify-center rounded-full border border-border bg-highlight font-serif text-2xl font-semibold text-primary"
-      >
-        {Array.from(initial.trim())[0]?.toUpperCase()}
-      </span>
-      {version ? (
-        <p className="text-sm text-muted">
-          Your picture could not be loaded. Reload the page, or upload it again.
-        </p>
-      ) : null}
-    </>
-  );
 }
 
 export function AvatarForm({ initial }: { initial: string }) {
@@ -123,7 +87,7 @@ export function AvatarForm({ initial }: { initial: string }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <Picture version={current} initial={initial} />
+        <AccountPicture name={initial} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap gap-2">
             <Field

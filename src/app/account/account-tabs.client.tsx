@@ -68,7 +68,7 @@ export function AccountTabs({ panels }: { panels: Record<Panel, ReactNode> }) {
           role="tabpanel"
           aria-labelledby={'tab-' + name}
           hidden={selected !== name}
-          className="max-w-2xl pt-6"
+          className="min-w-0 pt-6"
         >
           {panels[name]}
         </section>

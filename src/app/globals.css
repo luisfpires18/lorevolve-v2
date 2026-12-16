@@ -202,9 +202,9 @@
 body:has(dialog:modal) {
   overflow: hidden;
 }
-/* Keep account pages bounded. Collections use the available width. The
-   selected universe owns its gutters and the rail fills the viewport. */
-body:has(.universe-workspace, .universe-chooser) .page-column {
+/* Signed-in workspace and account pages share the header and outer gutters.
+   A selected universe supplies its own gutters inside the rail. */
+body:has(.universe-workspace, .workspace-page) .page-column {
   max-width: none;
 }
 

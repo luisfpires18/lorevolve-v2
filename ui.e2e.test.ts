@@ -94,7 +94,7 @@ test('keyboard reaches every control in order with a visible focus ring', async 
   await expect(page.getByRole('tab', { name: 'Profile' })).toBeEnabled();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   const system = page.locator('header').getByRole('radio', { name: 'System' });
-  const picture = page.getByLabel('Picture');
+  const picture = page.getByLabel('Add picture', { exact: true });
   const menu = page.getByRole('button', { name: /Account menu/ });
   const save = page.getByRole('button', { name: 'Save name' });
   const home = page.getByRole('link', { name: 'LorEvolve' });
@@ -103,14 +103,17 @@ test('keyboard reaches every control in order with a visible focus ring', async 
     skip,
     home,
     menu,
+    page.getByRole('link', { name: 'My Universes' }),
     page.getByRole('tab', { name: 'Profile' }),
-    picture,
     name,
     save,
+    picture,
   ]) {
     await page.keyboard.press('Tab');
     await expect(stop).toBeFocused();
   }
+  await page.keyboard.press('Shift+Tab');
+  await expect(save).toBeFocused();
   await expect(save).toHaveCSS('outline-style', 'solid');
   // The skip link is on screen as soon as it has focus.
   await page.goto('/account');
@@ -229,4 +232,9 @@ test('account tabs retain edits and follow keyboard and browser navigation', asy
   await expect(tab('Appearance')).toBeFocused();
   await page.reload();
   await expect(page.getByRole('tabpanel', { name: 'Appearance' })).toBeVisible();
+  const heading = page.getByRole('heading', { level: 1 });
+  const account = await heading.boundingBox();
+  await page.getByRole('link', { name: 'My Universes' }).click();
+  await expect(heading).toHaveText('My Universes');
+  expect((await heading.boundingBox())?.x).toBe(account?.x);
 });

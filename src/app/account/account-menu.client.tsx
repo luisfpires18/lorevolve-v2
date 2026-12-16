@@ -1,46 +1,18 @@
 'use client';
-import Image from 'next/image';
+import { AccountPicture } from './account-picture.client';
 import { useRef, useState, type ReactNode } from 'react';
 import { Button, ButtonLink } from '../../ui/button';
 import { Menu } from '../../ui/menu.client';
 import { Dialog } from '../../ui/dialog.client';
 import { Icon } from '../../ui/icon';
 import { SignOutButton } from '../sign-out-button.client';
-import { AccentSettings, usePicture } from './accent-settings.client';
+import { AccentSettings } from './accent-settings.client';
 
 function Identity({ name }: { name: string }) {
-  const [version] = usePicture();
-  const [broken, setBroken] = useState<string | null>(null);
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0])
-    .join('')
-    .toUpperCase();
   return (
     <>
       <span className="sr-only">Account menu,</span>
-      <span
-        aria-hidden="true"
-        className="account-initials grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-action text-sm font-semibold text-action-foreground"
-      >
-        {version && broken !== version ? (
-          <Image
-            width={32}
-            height={32}
-            unoptimized
-            src={'/api/account/avatar?v=' + version}
-            alt=""
-            className="size-full object-cover"
-            onError={() => {
-              setBroken(version);
-            }}
-          />
-        ) : (
-          initials
-        )}
-      </span>
+      <AccountPicture name={name} compact />
       <span className="account-name max-w-24 truncate max-sm:sr-only sm:max-w-40">{name}</span>
     </>
   );
