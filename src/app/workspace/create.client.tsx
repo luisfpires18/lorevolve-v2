@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useHydrated } from '../../ui/use-hydrated';
 import { Field } from '../../ui/field';
 import { SubmitButton } from '../../ui/submit-button.client';
 
@@ -9,6 +10,7 @@ export function CreateUniverse({
 }: {
   create: (previous: string, data: FormData) => Promise<string>;
 }) {
+  const hydrated = useHydrated();
   const [name, setName] = useState('');
   const [error, action, pending] = useActionState(create, '');
   const [edited, setEdited] = useState(false);
@@ -32,7 +34,7 @@ export function CreateUniverse({
           }}
           required
           maxLength={100}
-          readOnly={pending}
+          readOnly={!hydrated || pending}
           error={edited || pending ? undefined : error}
         />
       </div>
