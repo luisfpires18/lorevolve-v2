@@ -86,12 +86,25 @@ function useRestorePosition(route: string) {
   };
 }
 
+// An overview link opens a type subtree. Once opened, filters belong to
+// this workspace so they survive entry navigation and the Back to lore link.
+function useCatalogueQuery() {
+  const hash = useLocation();
+  const type = hash.startsWith('catalogue/') ? hash.slice(10) : '';
+  const [criteria, update] = useState<Query>({});
+  const [previous, setPrevious] = useState('');
+  if (type !== previous) {
+    setPrevious(type);
+    if (type) update({ typeId: type });
+  }
+  return { route: type ? 'catalogue' : hash, criteria, update };
+}
+
 export function LoreWorkspace({ state, version, universeId, save }: Props) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ state, version, errors: [] });
-  const [criteria, update] = useState<Query>({});
+  const { route, criteria, update } = useCatalogueQuery();
   const [busy, start] = useTransition();
   const [conflict, setConflict] = useState(false);
-  const route = useLocation();
   const remember = useRestorePosition(route);
   const errors = useRef<HTMLParagraphElement>(null);
   useEffect(() => {

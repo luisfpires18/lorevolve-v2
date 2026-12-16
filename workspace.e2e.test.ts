@@ -255,3 +255,38 @@ test('the universe rail follows keyboard navigation, hash history and responsive
     }
   }
 });
+test('overview links follow entry and subtype identities, including the parent scope', async ({
+  page,
+}) => {
+  await register(page);
+  await page.goto('/workspace');
+  await page.getByLabel('Universe name').fill('Saltmere');
+  await page.getByRole('button', { name: 'Create universe' }).click();
+  const link = (name: string) => page.getByRole('link', { name, exact: true });
+  await expect(link('Create a type')).toBeVisible();
+  const base = page.url();
+  await link('Create a type').click();
+  await page.getByLabel('Type name').fill('Weapon');
+  await page.getByRole('button', { name: 'Save type' }).click();
+  await link('Add subtype to Weapon').click();
+  await page.getByLabel('Type name').fill('Sword');
+  await page.getByRole('button', { name: 'Save type' }).click();
+  await expect(link('New type')).toBeVisible();
+  await page.goto(base);
+  await link('Create an entry').click();
+  await page.getByLabel('Entry name').fill('Vesper');
+  await page.getByLabel('Type', { exact: true }).selectOption({ label: 'Weapon / Sword' });
+  await page.getByRole('button', { name: 'Save entry' }).click();
+  await expect(page.getByRole('heading', { name: 'Vesper' })).toBeVisible();
+  const address = page.url();
+  await page.goto(base);
+  await page.getByRole('link', { name: /^Vesper/ }).click();
+  await expect(page).toHaveURL(address);
+  for (const name of ['Sword', 'Weapon']) {
+    await page.goto(base);
+    await link(name + ' 1').click();
+    await expect(page).toHaveURL(/#catalogue\//);
+    await page.reload();
+    await expect(page.getByRole('button', { name: /Preview Vesper/ })).toBeVisible();
+  }
+});

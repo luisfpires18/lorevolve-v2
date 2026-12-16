@@ -93,3 +93,46 @@ body:has(.universe-workspace) {
     }
   }
 }
+
+/* Only a loaded cover needs a scrim. Hold a dark ground under the full measure
+   of the copy, even when the saved image is white or the title wraps. */
+.universe-title:has(img) {
+  --ink-shadow: rgb(var(--cover-shadow) / 76%);
+  display: flex;
+  align-items: flex-end;
+  min-height: 20.5rem;
+  padding: 7rem 1rem 1.5rem;
+  color: var(--cover-ink);
+}
+.universe-title:has(img)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--ink-shadow) 7rem,
+    rgb(var(--cover-shadow) / 88%)
+  );
+}
+.universe-title:has(img) > div:first-child {
+  z-index: -2;
+}
+.universe-title:has(img) a:focus-visible {
+  outline-color: var(--cover-ink);
+}
+@media (width >= 48rem) {
+  .universe-title:has(img) {
+    min-height: 21.25rem;
+    padding: 2.5rem;
+  }
+  .universe-title:has(img)::before {
+    background: linear-gradient(
+      to right,
+      rgb(var(--cover-shadow) / 86%),
+      rgb(var(--cover-shadow) / 67%) 34.5rem,
+      transparent max(48rem, 76%)
+    );
+  }
+}

@@ -26,6 +26,8 @@
   color-scheme: light dark;
   --background: light-dark(#f4efe5, #1e1e1d);
   --surface: light-dark(#fffaf2, #2a2a27);
+  --cover-ink: #fffaf0;
+  --cover-shadow: 10 13 16;
   --rail: light-dark(#ebe4d7, #161615);
   --foreground: light-dark(#302a23, #f5ecdf);
   --muted: light-dark(#665b4f, #bcb6ab);
@@ -193,35 +195,12 @@
   }
 }
 
-/* Keep the account pages and universe chooser on their reading column. The
+/* Keep account pages bounded. Collections use the available width. The
    selected universe owns its gutters and the rail fills the viewport. */
-body:has(.universe-workspace) .page-column {
+body:has(.universe-workspace, .universe-chooser) .page-column {
   max-width: none;
 }
 
 main.page-column:has(.universe-workspace) {
   padding: 0;
-}
-
-/* A cover can be any private image. Keep contrast independent of its pixels and theme. */
-.universe-cover {
-  --cover-ink: #fffaf0;
-  color: var(--cover-ink);
-  background: linear-gradient(
-    to top,
-    rgb(10 13 16 / 94%) 0%,
-    rgb(10 13 16 / 78%) calc(100% - 6rem),
-    transparent
-  );
-}
-.universe-cover h1 {
-  color: inherit;
-}
-.universe-cover h1::after {
-  content: '';
-  display: block;
-  width: 3rem;
-  height: 0.1875rem;
-  margin-top: 0.75rem;
-  background: var(--primary);
 }

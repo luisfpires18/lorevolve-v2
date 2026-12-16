@@ -53,6 +53,7 @@ test('review proposals individually and in a batch before changing the policy', 
   }
   await draft.getByRole('button', { name: 'Reject' }).press('Enter');
   await expect(draft).toContainText('rejected');
+  expect((await current()).description).toBe('');
   await policy.press('Space');
   await expect(policy).toBeChecked();
   await expect(page.getByRole('heading', { name: 'Pending (2)' })).toBeVisible();
@@ -89,7 +90,8 @@ test('review proposals individually and in a batch before changing the policy', 
   expect(upload.status).toBe('automatic');
   expect(await call('propose_image', image)).toEqual(upload);
   await page.goto(base);
-  const cover = page.locator('#universe-content img[src^="/api/universe/"]');
+  await expect(page.locator('#universe-content')).toContainText('Final draft');
+  const cover = page.locator('#universe-content img[src*="/api/universe/"]');
   await expect
     .poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
