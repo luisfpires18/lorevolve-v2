@@ -243,7 +243,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
         disabled={busy || !!warning || !typeId || profile.invalid}
       />
       {warning && <Notice tone="error">{warning}</Notice>}
-      <div className="grid min-w-0 items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)] xl:gap-10">
+      <div className="entry-layout grid min-w-0 items-start gap-6 xl:gap-10">
         <div className="entry-writing grid min-w-0 gap-5">
           <Field
             label={labels.label + ' name'}
@@ -257,21 +257,25 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
           />
           <RichTextEditor value={description} onChange={setDescription} targets={targets} />
         </div>
-        <div className="grid min-w-0 gap-6">
-          <TypePicker label="Type" empty="Choose a type" value={typeId} onChange={setType} />
-          {profile.fields}
-          {inherited.length > 0 && (
+        <div className="entry-support grid min-w-0 gap-6">
+          <div className="grid min-w-0 gap-5">
+            <TypePicker label="Type" empty="Choose a type" value={typeId} onChange={setType} />
+            {profile.fields}
+            <PictureSection entry={entry} />
+          </div>
+          <div className="grid min-w-0 gap-6">
+            {inherited.length > 0 && (
+              <section className="grid min-w-0 gap-3">
+                <h2 className="text-lg">Type fields</h2>
+                <ValueFields {...shared} fields={inherited} />
+              </section>
+            )}
             <section className="grid min-w-0 gap-3">
-              <h2 className="text-lg">Type fields</h2>
-              <ValueFields {...shared} fields={inherited} />
+              <h2 className="text-lg">{labels.label}-only fields</h2>
+              <ValueFields {...shared} fields={fields} />
+              <Definitions fields={fields} onChange={update} compact />
             </section>
-          )}
-          <section className="grid min-w-0 gap-3">
-            <h2 className="text-lg">{labels.label}-only fields</h2>
-            <ValueFields {...shared} fields={fields} />
-            <Definitions fields={fields} onChange={update} compact />
-          </section>
-          <PictureSection entry={entry} />
+          </div>
         </div>
       </div>
     </form>

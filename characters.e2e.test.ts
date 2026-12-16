@@ -75,10 +75,22 @@ test('author, frame and find a character by alias and status', async ({ page }) 
   await create(page);
   await portraits(page);
   await check(page, 'profile-1440-dark');
+  await page.setViewportSize({ width: 2560, height: 1240 });
+  await expectWideLayout(page);
+  await link(page, 'Edit character').click();
+  await expect(link(page, 'Cancel')).toBeVisible();
+  await expectWideLayout(page);
+  await link(page, 'Cancel').click();
+  await page.setViewportSize({ width: 1440, height: 950 });
   await link(page, 'Back to characters').click();
+  const size = page.getByLabel('Items per page');
+  await expect(size).toHaveValue('24');
+  await size.selectOption('12');
+  await expect(page.getByLabel('Sort by name')).toHaveCount(0);
   const search = page.getByRole('searchbox', { name: 'Search characters' });
   await search.fill('starling');
   await button(page, 'Filters').click();
+  await page.getByLabel('Sort by name').selectOption('desc');
   const status = page.getByLabel('Filter by status');
   await status.selectOption('Idea');
   const open = page.getByRole('button', { name: /Preview Aster Reed/ });
@@ -87,9 +99,11 @@ test('author, frame and find a character by alias and status', async ({ page }) 
   await expect(open).toBeVisible();
   await check(page, 'filters-1440-dark');
   await button(page, 'Reset filters').click();
+  await expect(size).toHaveValue('12');
   await button(page, 'List').click();
   await open.press('Enter');
   await check(page, 'preview-1440-dark');
+  await expectCenteredPreview(page);
   await page.keyboard.press('Escape');
   await expect(open).toBeFocused();
   await button(page, 'Grid').click();
@@ -101,9 +115,38 @@ test('author, frame and find a character by alias and status', async ({ page }) 
   }
   await open.click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await expectCenteredPreview(page);
   await check(page, 'preview-320-light');
   await link(page, 'Open character').click();
   await link(page, 'Edit character').click();
   await expect(page.getByLabel('Manual age')).toHaveValue('28');
   await check(page, 'edit-320-light');
 });
+
+async function expectWideLayout(page: Page) {
+  const layout = page.locator('.entry-layout');
+  await expect(layout).toBeVisible();
+  const dimensions = await layout.evaluate((el) => ({
+    width: el.clientWidth,
+    columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
+    overflow: document.documentElement.scrollWidth > innerWidth,
+  }));
+  expect(dimensions.width).toBeGreaterThan(2200);
+  expect(dimensions.columns).toBe(3);
+  expect(dimensions.overflow).toBe(false);
+}
+
+async function expectCenteredPreview(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Quick preview' });
+  await expect(dialog).toBeVisible();
+  expect(
+    await dialog.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return (
+        el.matches(':modal') &&
+        Math.abs(rect.left + rect.right - document.documentElement.clientWidth) <= 2 &&
+        Math.abs(rect.top + rect.bottom - innerHeight) <= 2
+      );
+    }),
+  ).toBe(true);
+}

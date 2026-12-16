@@ -35,7 +35,7 @@ export function Search({ criteria, update, children }: SearchProps & { children:
     );
   const used = fields.filter(({ field }) => field.id in filters || extra.includes(field.id));
   function reset() {
-    update({});
+    update({ limit: criteria.limit });
     setExtra([]);
   }
   const typePicker = (
@@ -74,12 +74,19 @@ export function Search({ criteria, update, children }: SearchProps & { children:
             <span className="max-[23rem]:sr-only">{filteredLabel(count)}</span>
           </span>
         </Button>
-        <NameOrder
-          value={sort}
-          update={(value) => {
-            update({ ...criteria, sort: value });
+        <Select
+          label="Items per page"
+          value={criteria.limit}
+          onChange={(event) => {
+            update({ ...criteria, limit: Number(event.target.value) });
           }}
-        />
+        >
+          {[12, 24, 48, 96].map((size) => (
+            <option key={size} value={size}>
+              {size} per page
+            </option>
+          ))}
+        </Select>
         {children}
         {canReset(q, count, sort, extra) && (
           <Button variant="quiet" onClick={reset}>
@@ -90,6 +97,13 @@ export function Search({ criteria, update, children }: SearchProps & { children:
       {expanded && (
         <div className="grid gap-3 rounded-control bg-surface p-4 sm:grid-cols-2">
           {typePicker}
+          <NameOrder
+            fullWidth
+            value={sort}
+            update={(value) => {
+              update({ ...criteria, sort: value });
+            }}
+          />
           {domain === 'character' && (
             <StatusPicker
               filter

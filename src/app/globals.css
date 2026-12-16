@@ -212,6 +212,30 @@ main.page-column:has(.universe-workspace) {
   padding: 0;
 }
 
+/* Give the writing, portrait and field columns the space available inside the rail. */
+@container (min-width: 43rem) {
+  .entry-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+  }
+  .entry-layout > .entry-support,
+  .entry-layout > .entry-copy {
+    display: grid;
+    gap: 1.5rem;
+  }
+}
+
+@container (min-width: 68rem) {
+  .entry-layout:has(.entry-art, .entry-writing) {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1.2fr));
+  }
+  .entry-art img {
+    max-height: min(72dvh, 52rem);
+  }
+  .entry-layout > .entry-support {
+    display: contents;
+  }
+}
+
 .entry-writing input[name='name'] {
   font-family: var(--font-serif);
   font-size: var(--text-2xl);

@@ -109,7 +109,7 @@ function useCatalogueQuery() {
   const [previous, setPrevious] = useState('');
   if (type !== previous) {
     setPrevious(type);
-    if (type) update({ typeId: type });
+    if (type) update({ typeId: type, limit: criteria.limit });
   }
   return { route: type ? 'catalogue' : hash, criteria, update };
 }
@@ -164,7 +164,8 @@ export function CollectionWorkspace({ state, version, universeId, save, domain, 
     >
       <div
         className={
-          ['catalogue', 'types', 'trash'].includes(route) || route.startsWith('entry/')
+          ['catalogue', 'types', 'trash', 'new-entry'].includes(route) ||
+          /^(entry|edit)\//.test(route)
             ? 'grid gap-5 wrap-anywhere'
             : 'grid max-w-6xl gap-5 wrap-anywhere'
         }
@@ -189,7 +190,7 @@ export function CollectionWorkspace({ state, version, universeId, save, domain, 
           </div>
         )}
         {busy && <p role="status">Saving changes…</p>}
-        <div className="grid min-w-0 gap-4 sm:gap-5" id="lore-page" key={route}>
+        <div className="@container grid min-w-0 gap-4 sm:gap-5" id="lore-page" key={route}>
           <Pages route={route} criteria={criteria} update={update} />
         </div>
       </div>
