@@ -78,6 +78,13 @@ Crimson. The opt-in starts enabled. `effectiveAccent` uses an available valid un
 only when enabled. No universe data is loaded here. Both ThemeSwitch instances share a
 browser save queue so the last choice wins. Text and fills change together to retain contrast.
 
+## Change once, change everywhere
+
+Share the implementation of recurring patterns from shell and catalogue through editors, media,
+feedback and recovery. Use typed configuration, composition, slots and semantic tokens. Extend
+existing components and migrate duplicates in affected surfaces. Create a component only for
+new behavior. Verify shared changes on each consumer before closing UI issues.
+
 ## Components
 
 Field, Select and TextArea share fieldClasses for boundaries, focus, errors and disabled states. SubmitButton keeps focus while busy. Signed-in theme choices use icons and a filled selection. The compact public switch keeps its underline. The shared Icon uses a 24-unit viewBox with 1.7 stroke, round caps and no independent accessible name. Name the containing action. Reserve shadow-overlay for Menu and dialogs.
