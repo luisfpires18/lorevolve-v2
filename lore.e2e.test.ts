@@ -61,14 +61,19 @@ async function types(page: Page) {
   await page.reload();
   const findType = page.getByRole('searchbox', { name: 'Search types' });
   await findType.fill('great');
-  await expect(page.getByRole('link', { name: /^Greatsword.*here/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Weapon.*here/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Rune.*here/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^Greatsword.*1 field.*2 inherited/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Weapon.*1 field/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Rune.*1 field/ })).toHaveCount(0);
   await button(page, 'Grid').click();
   await expect(findType).toHaveValue('great');
   await button(page, 'List').click();
   await findType.clear();
   await button(page, 'Expand Weapon').click();
+  const edges = await page
+    .getByText('1 field', { exact: true })
+    .evaluateAll((counts) => counts.map((count) => count.getBoundingClientRect().right));
+  expect(edges).toHaveLength(5);
+  expect(new Set(edges).size).toBe(1);
   await shot(page, 'types');
   await link(page, 'Back to lore').click();
   await expect(page.getByText('No entries yet.', { exact: false })).toBeVisible();
@@ -370,7 +375,7 @@ test('keyboard drafting, cancelled navigation and inherited changes keep the sav
   await finish(page, 'Crescent');
   await link(page, 'Types').click();
   await page.setViewportSize({ width: 320, height: 820 });
-  await page.getByRole('link', { name: /^Weapon.*here/ }).press('Enter');
+  await page.getByRole('link', { name: /^Weapon.*1 field/ }).press('Enter');
   await expect(page.getByText('Changes apply to 2 subtypes and 1 active entry.')).toBeVisible();
   await page.getByLabel('Field kind').selectOption('number');
   await expect(page.getByText(/Crescent.*would be affected/)).toBeVisible();
@@ -380,7 +385,7 @@ test('keyboard drafting, cancelled navigation and inherited changes keep the sav
   await expect(page.getByText(/Duplicate field/)).toBeVisible();
   await page.getByLabel('Field name').fill('Place of origin');
   await button(page, 'Save type').click();
-  await page.getByRole('link', { name: /^Greatsword.*here/ }).click();
+  await page.getByRole('link', { name: /^Greatsword.*1 field.*2 inherited/ }).click();
   await expect(page.getByText('From Weapon')).toBeVisible();
   await expect(page.getByText('From Sword')).toBeVisible();
   await page.getByLabel('Parent type').selectOption({ label: 'Profession' });

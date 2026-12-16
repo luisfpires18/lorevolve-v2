@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Definition, LoreType } from '../../../../modules/lore';
+import { effectiveFields, type Definition, type LoreType } from '../../../../modules/lore';
 import { Field, TextArea } from '../../../../ui/field';
 import { Select } from '../../../../ui/select';
 import { useCollection, typePath } from './context';
@@ -46,6 +46,12 @@ export function TypePicker({
       ))}
     </Select>
   );
+}
+
+export function inheritedFields(state: Parameters<typeof effectiveFields>[0], typeId: string) {
+  return state.types.some((t) => t.id === typeId && !t.trashed)
+    ? effectiveFields(state, typeId)
+    : [];
 }
 
 export function fieldSources(types: LoreType[]) {
