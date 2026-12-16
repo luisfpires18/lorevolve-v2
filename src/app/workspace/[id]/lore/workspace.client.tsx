@@ -62,6 +62,8 @@ function useRestorePosition(route: string) {
     // Browser history restoration and dialog teardown can reset focus during
     // the navigation task. Restore the opener after both have completed.
     const frame = requestAnimationFrame(() => {
+      // Skip to content can run after the route commits but before this frame.
+      if (document.activeElement?.matches('#universe-content, a[href="#main"]')) return;
       window.scrollTo(0, y);
       const target = route === 'catalogue' ? document.getElementById(opener.current) : null;
       if (target) target.focus({ preventScroll: true });
