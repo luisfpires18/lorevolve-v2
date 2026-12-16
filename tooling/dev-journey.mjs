@@ -30,8 +30,13 @@ async function signIn(account, width) {
   return page;
 }
 
-async function create(page, name) {
+async function create(page, name, additional = false) {
   await page.goto('/workspace');
+  if (additional) {
+    await page.getByRole('button', { name: 'New universe', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'New universe' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Universe name' })).toBeFocused();
+  }
   await page.getByLabel('Universe name').fill(name);
   await page.getByRole('button', { name: 'Create universe' }).click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -152,7 +157,7 @@ async function appearance(page, path, second, call) {
 }
 
 async function verifyLore(page, other, first, foreign) {
-  const id = await create(page, 'Weapons of Order');
+  const id = await create(page, 'Weapons of Order', true);
   const path = '/workspace/' + id;
   const client = await connectMcp(page, id);
   await client.expectDenied(first);
@@ -172,7 +177,7 @@ async function journey() {
   const b = await signIn(accounts[1], 390);
   console.log('Desktop and mobile sign-in passed.');
   const id = await create(a, 'Smoke atlas');
-  const second = await create(a, 'Second atlas');
+  const second = await create(a, 'Second atlas', true);
   const foreign = await create(b, 'Mobile atlas');
   const path = '/workspace/' + id;
   await a.getByRole('link', { name: 'Switch universe' }).click();
