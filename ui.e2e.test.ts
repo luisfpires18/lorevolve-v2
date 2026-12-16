@@ -30,11 +30,13 @@ for (const theme of THEMES) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow, `sideways scroll at ${String(width)}`).toBe(0);
-      const name = await page.getByRole('textbox', { name: 'Name' }).boundingBox();
-      const picture = await page.getByRole('group', { name: 'Profile picture' }).boundingBox();
-      if (!name || !picture) throw Error('Profile controls are missing');
-      if (width >= 1024) expect(picture.x).toBeGreaterThan(name.x + name.width);
-      else expect(picture.y).toBeGreaterThan(name.y + name.height);
+      const picture = await page.getByLabel('Add picture', { exact: true }).boundingBox();
+      const portrait = await page.locator('main').getByText('A', { exact: true }).boundingBox();
+      if (!picture || !portrait) throw Error('Profile picture controls are missing');
+      expect(Math.abs(portrait.x + portrait.width / 2 - width / 2)).toBeLessThan(1);
+      expect(picture.x).toBeLessThan(portrait.x + portrait.width);
+      expect(picture.height).toBeGreaterThanOrEqual(44);
+      await expect(page.getByRole('tablist')).toHaveCount(0);
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations, `axe at ${String(width)}`).toEqual([]);
     }
@@ -60,6 +62,12 @@ for (const { name, path, signedIn } of BASELINES) {
         await page.setViewportSize({ width, height: 700 });
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        // The profile controls are visibly disabled until the client is ready.
+        if (name === 'account') {
+          for (const control of [/^Edit name$/, /^Password/, /^Appearance/]) {
+            await expect(page.getByRole('button', { name: control })).toBeEnabled();
+          }
+        }
         // Turnstile draws its own frame in a closed shadow root, so its box is masked whole.
         const turnstile = page.locator('form > div:has(input[name="cf-turnstile-response"])');
         if (name === 'sign-in') await expect(turnstile).toBeVisible();
@@ -76,10 +84,11 @@ test('controls are at least 44px tall', async ({ page }) => {
   await signIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/account');
-  for (const name of ['Password', 'Appearance', 'Profile']) {
-    await page.getByRole('tab', { name }).click();
-    await expect(page.getByRole('tabpanel', { name })).toBeVisible();
-    if (name === 'Profile') await openMenu(page);
+  for (const name of ['Password', 'Appearance', 'Edit name']) {
+    const trigger = page.getByRole('button', { name: new RegExp('^' + name) });
+    await trigger.click();
+    if (name === 'Edit name') await openMenu(page);
+    else await expect(trigger).toHaveAttribute('aria-expanded', 'true');
     const targets = page.locator(
       'main button, main input:not([type=hidden]):not([type=radio]):not([type=checkbox]), label:has(input:is([type=radio],[type=checkbox])), header a, header button',
     );
@@ -96,7 +105,8 @@ test('controls are at least 44px tall', async ({ page }) => {
 test('keyboard reaches every control in order with a visible focus ring', async ({ page }) => {
   await signIn(page);
   await page.goto('/account');
-  await expect(page.getByRole('tab', { name: 'Profile' })).toBeEnabled();
+  const edit = page.getByRole('button', { name: 'Edit name' });
+  await expect(edit).toBeEnabled();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   const system = page.locator('header').getByRole('radio', { name: 'System' });
   const picture = page.getByLabel('Add picture', { exact: true });
@@ -109,15 +119,15 @@ test('keyboard reaches every control in order with a visible focus ring', async 
     home,
     menu,
     page.getByRole('link', { name: 'My Universes' }),
-    page.getByRole('tab', { name: 'Profile' }),
-    name,
-    save,
     picture,
+    edit,
   ]) {
     await page.keyboard.press('Tab');
     await expect(stop).toBeFocused();
   }
-  await page.keyboard.press('Shift+Tab');
+  await edit.press('Enter');
+  await expect(name).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(save).toBeFocused();
   await expect(save).toHaveCSS('outline-style', 'solid');
   // The skip link is on screen as soon as it has focus.
@@ -184,6 +194,7 @@ test('saving the name confirms it and keeps the fresh value', async ({ page }) =
   await signIn(page);
   await page.goto('/account');
   await expect(page).toHaveTitle('Account · LorEvolve');
+  await page.getByRole('button', { name: 'Edit name' }).click();
   const name = page.getByRole('textbox', { name: 'Name' });
   await expect(async () => {
     await name.fill('Grace');
@@ -191,12 +202,15 @@ test('saving the name confirms it and keeps the fresh value', async ({ page }) =
     await expect(page.getByRole('status')).toHaveText('Name saved.', { timeout: 2000 });
   }).toPass();
   await page.reload();
+  await expect(page.getByRole('heading', { name: 'Grace' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit name' }).click();
   await expect(name).toHaveValue('Grace');
 });
 
 test('an empty name shows its error under the field and keeps the input', async ({ page }) => {
   await signIn(page);
   await page.goto('/account');
+  await page.getByRole('button', { name: 'Edit name' }).click();
   const name = page.getByRole('textbox', { name: 'Name' });
   await expect(async () => {
     await name.fill('   ');
@@ -215,28 +229,33 @@ test('an empty name shows its error under the field and keeps the input', async 
   await expect(page.getByText('Enter a name.')).toHaveCount(0);
 });
 
-test('account tabs retain edits and follow keyboard and browser navigation', async ({ page }) => {
+test('profile disclosures retain edits and follow keyboard and browser navigation', async ({
+  page,
+}) => {
   await signIn(page);
   await page.goto('/account');
   const input = page.getByRole('textbox', { name: 'Name' });
+  const control = (name: string) => page.getByRole('button', { name: new RegExp('^' + name) });
+  await control('Edit name').click();
+  const original = await input.inputValue();
   await input.fill('My draft');
-  const tab = (name: string) => page.getByRole('tab', { name });
-  await expect(tab('Profile')).toBeEnabled();
-  await tab('Profile').press('ArrowRight');
-  await expect(tab('Password')).toBeFocused();
-  await expect(page.getByRole('tabpanel', { name: 'Password' })).toBeVisible();
+  await control('Password').press('Enter');
+  await expect(control('Password')).toBeFocused();
+  await expect(page.getByLabel('Current password')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await tab('Password').press('End');
-  await expect(tab('Appearance')).toBeFocused();
+  await control('Appearance').press('Space');
+  await expect(control('Appearance')).toBeFocused();
+  await expect(page.getByLabel('Current password')).toBeHidden();
   await expect(page).toHaveURL(/#appearance$/);
   await page.goBack();
-  await expect(tab('Password')).toHaveAttribute('aria-selected', 'true');
-  await tab('Password').press('Home');
+  await expect(control('Password')).toHaveAttribute('aria-expanded', 'true');
   await expect(input).toHaveValue('My draft');
-  await tab('Profile').press('ArrowLeft');
-  await expect(tab('Appearance')).toBeFocused();
+  await input.press('Escape');
+  await expect(control('Edit name')).toBeFocused();
+  await expect(page.getByRole('heading', { name: original, exact: true })).toBeVisible();
+  await control('Appearance').press('Enter');
   await page.reload();
-  await expect(page.getByRole('tabpanel', { name: 'Appearance' })).toBeVisible();
+  await expect(control('Appearance')).toHaveAttribute('aria-expanded', 'true');
   const heading = page.getByRole('heading', { level: 1 });
   const account = await heading.boundingBox();
   await page.getByRole('link', { name: 'My Universes' }).click();

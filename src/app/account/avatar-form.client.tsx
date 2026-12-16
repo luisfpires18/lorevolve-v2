@@ -3,7 +3,7 @@
 import { usePicture } from './accent-settings.client';
 import { useHydrated } from '../../ui/use-hydrated';
 import { AccountPicture } from './account-picture.client';
-import { useId, useRef, useState, useEffect } from 'react';
+import { useId, useRef, useState, useEffect, type ReactNode } from 'react';
 import {
   authMessage,
   AVATAR_MAX_BYTES,
@@ -23,7 +23,7 @@ interface Draft {
   source: File | string;
 }
 
-export function AvatarForm({ initial }: { initial: string }) {
+export function AvatarForm({ initial, children }: { initial: string; children: ReactNode }) {
   const hydrated = useHydrated();
   const hint = useId();
   const trigger = useRef<HTMLElement | null>(null);
@@ -85,54 +85,52 @@ export function AvatarForm({ initial }: { initial: string }) {
     }
   }
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <div className="relative flex min-w-0 flex-col items-center gap-3 px-4 pb-7 text-center">
+      <div className="relative grid justify-items-center">
         <AccountPicture name={initial} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap gap-2">
-            <Field
-              name="avatar"
-              label={current ? 'Replace picture' : 'Add picture'}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              disabled={!!busy}
-              aria-describedby={hint}
-              ref={readSelection}
-              onChange={(event) => {
-                readSelection(event.currentTarget);
-              }}
-            />
-            {current ? (
-              <>
-                <Button
-                  variant="secondary"
-                  aria-label="Re-crop picture"
-                  disabled={!hydrated || !!busy}
-                  onClick={(event) => {
-                    trigger.current = event.currentTarget;
-                    void edit(current);
-                  }}
-                >
-                  Re-crop
-                </Button>
-                <Button
-                  variant="secondary"
-                  aria-label="Remove picture"
-                  disabled={!hydrated || !!busy}
-                  onClick={() => {
-                    void remove();
-                  }}
-                >
-                  Remove
-                </Button>
-              </>
-            ) : null}
-          </div>
-          <p className="mt-2 text-sm text-muted" id={hint}>
-            PNG, JPEG or WebP up to 2 MB. Only you can see it.
-          </p>
+        <div className="absolute top-21 left-1/2 ml-5">
+          <Field
+            name="avatar"
+            fileIcon="M9 4h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"
+            label={current ? 'Replace picture' : 'Add picture'}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            disabled={!!busy}
+            aria-describedby={hint}
+            ref={readSelection}
+            onChange={(event) => {
+              readSelection(event.currentTarget);
+            }}
+          />
         </div>
       </div>
+      <p className="sr-only" id={hint}>
+        PNG, JPEG or WebP up to 2 MB. Only you can see it.
+      </p>
+      {children}
+      {current ? (
+        <div className="flex flex-wrap justify-center gap-x-1">
+          <Button
+            variant="quiet"
+            disabled={!hydrated || !!busy}
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              void edit(current);
+            }}
+          >
+            Re-crop<span className="sr-only"> picture</span>
+          </Button>
+          <Button
+            variant="quiet"
+            disabled={!hydrated || !!busy}
+            onClick={() => {
+              void remove();
+            }}
+          >
+            Remove picture
+          </Button>
+        </div>
+      ) : null}
       {busy ? <p role="status">{busy}</p> : null}
       {message ? <Notice ref={focusOnMount}>{message}</Notice> : null}
       {error ? (
