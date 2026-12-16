@@ -174,11 +174,32 @@ async function sizes(page: Page) {
   await page.keyboard.press('Enter');
   await expect(button(page, 'Close preview')).toBeFocused();
   await shot(page, 'preview');
+  const dialog = page.getByRole('dialog', { name: 'Quick preview' });
+  await expect(dialog).toContainText(blade);
+  await button(page, 'Cards').click();
+  await expect(dialog).toContainText(blade);
+  await expect(preview).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Next entry').click();
+  await expect(dialog.getByRole('heading', { name: blade })).toHaveCount(0);
+  await button(page, 'Previous entry').click();
+  await expect(dialog.getByRole('heading', { name: blade })).toBeVisible();
+  await button(page, 'List').click();
   await page.keyboard.press('Escape');
   await expect(preview).toBeFocused();
+  await button(page, 'Select entries').click();
+  const selected = page.getByRole('checkbox', { name: 'Select ' + blade });
+  await selected.check();
+  await button(page, 'Cards').click();
+  await expect(selected).toBeChecked();
+  await button(page, 'List').click();
+  await expect(selected).toBeChecked();
+  await button(page, 'Cancel selection').click();
 }
 
 async function filters(page: Page) {
+  await page.getByLabel('Search lore').fill('Missing entry');
+  await expect(page.getByText('No matching entries.', { exact: false })).toBeVisible();
+  await button(page, 'Reset filters').click();
   await button(page, 'Filters').click();
   await page.getByLabel('Search lore').fill('Dawn');
   await page.getByLabel('Filter by type').selectOption({ label: 'Weapon' });

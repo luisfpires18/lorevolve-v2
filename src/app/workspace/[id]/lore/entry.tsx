@@ -13,18 +13,53 @@ import { RichText, RichTextEditor } from '../../../../ui/rich-text.client';
 import { typePath, preview, useLore } from './context';
 import { Definitions, Facts, TypePicker, ValueInput, withValue } from './fields';
 import { LoreImage, LorePictureEditor } from './images.client';
+import { excerpt } from './summary';
 import { Removal } from './removal';
 
 const link = (id: string) => '#entry/' + id;
-export function EntryDetails({ entry, compact = false }: { entry: Entry; compact?: boolean }) {
+function EntryFacts({ entry, compact }: { entry: Entry; compact: boolean }) {
   const { state, universeId } = useLore();
   const fields = [...effectiveFields(state, entry.typeId), ...entry.fields];
   const incoming = backlinks(state, entry.id);
+  return (
+    <div className="grid min-w-0 gap-4">
+      {!compact && entry.image && (
+        <div className="aspect-square overflow-hidden rounded-control bg-surface">
+          <LoreImage entry={entry} universeId={universeId} original />
+        </div>
+      )}
+      {fields.length > 0 && <Facts fields={fields} values={entry.values} />}
+      {incoming.length > 0 && (
+        <div className="mt-2">
+          <h2 className="text-lg">Mentioned in</h2>
+          <ul>
+            {incoming.map((item) => (
+              <li key={item.id}>
+                <a href={link(item.id)} className="link-row">
+                  {item.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+export function EntryDetails({ entry, compact = false }: { entry: Entry; compact?: boolean }) {
+  const { state, universeId } = useLore();
   const Title = compact ? 'h2' : 'h1';
   return (
     <>
+      {compact && entry.image && (
+        <div className="max-h-60 overflow-hidden rounded-control [&_img]:max-h-60 [&_img]:h-auto">
+          <LoreImage entry={entry} universeId={universeId} original />
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">{typePath(state.types, entry.typeId)}</p>
+        <p className="text-base font-semibold text-primary">
+          {typePath(state.types, entry.typeId)}
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           {compact && (
             <a href={link(entry.id)} className="link-row">
@@ -39,39 +74,17 @@ export function EntryDetails({ entry, compact = false }: { entry: Entry; compact
       <article className={compact ? 'grid gap-6' : 'grid items-start gap-8 lg:grid-cols-[3fr_2fr]'}>
         <div className="grid min-w-0 gap-4">
           <Title>{entry.name}</Title>
-          <div className="h-1 w-12 bg-primary" />
           {entry.description.length ? (
             <RichText
-              value={entry.description}
+              value={compact ? excerpt(entry.description) : entry.description}
               targets={state.entries.filter((e) => !e.trashed)}
               link={link}
             />
           ) : (
             <p className="text-muted">No description yet.</p>
           )}
-          {incoming.length > 0 && (
-            <div className="mt-4 border-t border-border pt-4">
-              <h2>Mentioned in</h2>
-              <ul>
-                {incoming.map((item) => (
-                  <li key={item.id}>
-                    <a href={link(item.id)} className="link-row">
-                      {item.name}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
-        <div className="grid min-w-0 gap-4">
-          {entry.image && (
-            <div className="aspect-square overflow-hidden rounded-control bg-surface">
-              <LoreImage entry={entry} universeId={universeId} original={!compact} />
-            </div>
-          )}
-          {fields.length > 0 && <Facts fields={fields} values={entry.values} />}
-        </div>
+        <EntryFacts entry={entry} compact={compact} />
       </article>
       {!compact && (
         <div className="mt-8 border-t border-border pt-4">

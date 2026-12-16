@@ -237,7 +237,7 @@ private screen. The notification carries no account data.
 
 - PictureEditor shares file selection, crop restoration and removal between universe settings
   and Lore. LorePictureEditor binds the entry revision and returns the saved record. LoreImage
-  renders one thumbnail or its initial fallback across results, preview and details.
+  uses the private crop in results and the original in preview and details. With no art, use TypeIcon in the catalogue and retain a readable name everywhere.
 - AI Changes uses Difference for both domains. LoreSummary names the record, affected records
   and operation. Permanent deletion adds a separate confirmation for both single and batch approval.
 
@@ -245,7 +245,14 @@ private screen. The notification carries no account data.
 
 - LoreWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
 - The catalogue groups its title, Tabs and actions above search. Cards fill the remaining width with a 15rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Lore articles and forms stay left-aligned and limited to 64rem.
-- Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button accepts a thumbnail, title and type path. Native modal preview returns focus to that button on dismissal. The full article reuses the same details with space for an original and its facts.
+- Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button opens a quick preview. Preserve the client-side view preference and query across navigation.
 - Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.
 - RichTextEditor adds selection formatting and @ search to TextArea. RichText renders structured spans in the preview and article as text, emphasis and accessible links. Unavailable entries keep their IDs and show a neutral label.
 - Removal uses one inline confirmation for live and trashed records, including selected rows. Recovery shows saved facts and checks field mappings through the same operation as submission.
+
+### Browsing Lore · #88
+
+- The approved A+C catalogue pairs a fluid grid with the compact list. Summary uses a private crop, a serif title, the type and a short description. TypeIcon gives entries without artwork a smaller visual anchor. Excerpts resolve mentions against active entries only.
+- In the compact layout, align name, type and excerpt in columns. Drop the excerpt when the row narrows. Keep a single list of results and a persistent Cards/List switch so layout changes preserve selection, filters and preview.
+- Search uses a labelled search field and sort control. Keep the primary type filter visible on wide screens. On phones, group it with field filters, keep active filter counts and provide Reset filters. Preserve zero and false values.
+- Preview reuses EntryDetails and Facts. At 56rem and above its native dialog sits beside the results and allows continued browsing. Below that width it opens a modal sheet. Previous and Next follow the visible page. Escape and Close return focus to the current record.

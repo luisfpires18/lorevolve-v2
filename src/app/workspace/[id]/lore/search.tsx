@@ -6,6 +6,9 @@ import { Field } from '../../../../ui/field';
 import { Select } from '../../../../ui/select';
 import { TypePicker, ValueInput, withValue } from './fields';
 import { typePath, useLore } from './context';
+function filteredLabel(count: number) {
+  return count ? 'Filters (' + String(count) + ')' : 'Filters';
+}
 function canReset(q: string, count: number, sort: string, extra: string[]) {
   return !!q || count > 0 || sort === 'desc' || extra.length > 0;
 }
@@ -35,12 +38,27 @@ export function Search({ criteria, update, children }: SearchProps & { children:
     update({});
     setExtra([]);
   }
+  const typePicker = (
+    <TypePicker
+      label="Filter by type"
+      empty="All types"
+      value={typeId}
+      onChange={(id) => {
+        update({ ...criteria, typeId: id || undefined });
+      }}
+    />
+  );
   const count = Object.keys(filters).length + Number(!!typeId);
+
   return (
-    <div className="grid gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-2 sm:justify-start sm:gap-3">
-        <div className="min-w-40 flex-1 basis-full sm:max-w-2xl sm:basis-40">
+    <div className="grid gap-3 max-md:has-[button[aria-expanded=false]]:sticky max-md:top-0 max-md:z-10 max-md:bg-background max-md:py-1">
+      <div className="flex flex-wrap items-center justify-between gap-1 sm:justify-start sm:gap-3 [&_label]:sr-only">
+        <div className="relative min-w-40 flex-1 basis-full sm:basis-40 [&_input]:pl-10">
+          <span className="absolute left-3 top-3 pointer-events-none text-muted">
+            <Icon path="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6" />
+          </span>
           <Field
+            placeholder="Search lore"
             label="Search lore"
             name="search"
             type="search"
@@ -51,19 +69,21 @@ export function Search({ criteria, update, children }: SearchProps & { children:
             }}
           />
         </div>
+        {!expanded && <div className="hidden w-40 lg:block">{typePicker}</div>}
         <Button
           variant="quiet"
           aria-expanded={expanded}
+          title="Filters"
           onClick={() => {
             setExpanded(!expanded);
           }}
         >
           <span className="flex items-center gap-2">
             <Icon path="M3 5h18M6 12h12M9 19h6" />
-            Filters{count > 0 ? ' (' + String(count) + ')' : ''}
+            <span className="max-[23rem]:sr-only">{filteredLabel(count)}</span>
           </span>
         </Button>
-        <div className="sm:ml-auto">
+        <div className="w-24">
           <Select
             label="Sort by name"
             value={sort}
@@ -84,14 +104,7 @@ export function Search({ criteria, update, children }: SearchProps & { children:
       </div>
       {expanded && (
         <div className="grid gap-3 rounded-control bg-surface p-4 sm:grid-cols-2">
-          <TypePicker
-            label="Filter by type"
-            empty="All types"
-            value={typeId}
-            onChange={(id) => {
-              update({ ...criteria, typeId: id || undefined });
-            }}
-          />
+          {typePicker}
           {fields.length > 0 && (
             <Select
               label="Add field filter"

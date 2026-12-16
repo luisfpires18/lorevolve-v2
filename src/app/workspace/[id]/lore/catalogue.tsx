@@ -1,73 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { query, type Entry, type Query } from '../../../../modules/lore';
 import { Icon } from '../icon';
 import { Button, buttonClasses } from '../../../../ui/button';
 import { Checkbox } from '../../../../ui/checkbox';
 import { Results } from '../../../../ui/results';
 import { Notice } from '../../../../ui/notice';
-import { typePath, useLore, usePreference } from './context';
-import { LoreImage } from './images.client';
-import { EntryDetails } from './entry';
+import { useLore, usePreference } from './context';
+import { Summary } from './summary';
+import { Preview, reveal } from './preview';
 import { Removal } from './removal';
 import { Tabs } from './tabs';
 import { Search, type SearchProps } from './search';
-
-function Summary({ entry, list }: { entry: Entry; list: boolean }) {
-  const { state, universeId } = useLore();
-  return (
-    <>
-      <span
-        className={
-          list
-            ? 'size-11 shrink-0 overflow-hidden rounded-inner'
-            : 'size-20 shrink-0 overflow-hidden rounded-control'
-        }
-      >
-        <LoreImage entry={entry} universeId={universeId} />
-      </span>
-      <span
-        className={
-          list
-            ? 'flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4'
-            : 'grid min-w-0 flex-1 gap-1'
-        }
-      >
-        <span className="line-clamp-2 font-serif text-base font-semibold">{entry.name}</span>
-        <span className="line-clamp-2 text-sm font-normal text-muted">
-          {typePath(state.types, entry.typeId)}
-        </span>
-      </span>
-    </>
-  );
-}
-function Preview({ entry, close }: { entry: Entry; close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => {
-      dialog?.close();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-label="Quick preview"
-      onCancel={close}
-      className="fixed inset-y-0 mr-0 ml-auto h-dvh max-h-dvh w-full max-w-md bg-background p-5 text-foreground backdrop:bg-foreground/30 sm:p-8"
-    >
-      <div className="grid gap-5">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <span className="text-sm font-semibold text-muted">Quick preview</span>
-          <Button variant="secondary" onClick={close}>
-            Close preview
-          </Button>
-        </div>
-        <EntryDetails entry={entry} compact />
-      </div>
-    </dialog>
-  );
-}
 
 function Matches({
   entries,
@@ -79,7 +22,21 @@ function Matches({
   selecting: boolean;
 }) {
   const { remember } = useLore();
-  const [preview, setPreview] = useState<Entry>();
+  const [active, setActive] = useState('');
+  const [recent, setRecent] = useState('');
+  const position = entries.findIndex((item) => item.id === active);
+  const preview = entries[position];
+  if (active && !preview) setActive('');
+  function show(id: string) {
+    setActive(id);
+    setRecent(id);
+    remember(id);
+    reveal(id);
+  }
+  function close() {
+    setActive('');
+    reveal(active, true);
+  }
   const [selected, setSelected] = useState<string[]>([]);
   const items = entries.filter((item) => selected.includes(item.id));
   return (
@@ -87,54 +44,68 @@ function Matches({
       {items.length > 0 && (
         <Removal key={items.map((e) => e.id).join()} destination="catalogue" items={items} />
       )}
-      <Results list={list}>
-        {entries.map((entry) => (
-          <li
-            key={entry.id}
-            className={
-              list
-                ? 'flex items-center gap-2 py-1 hover:bg-surface'
-                : 'flex items-center gap-2 rounded-control bg-surface p-3 hover:bg-highlight'
-            }
-          >
-            {selecting && (
-              <Checkbox
-                checked={selected.includes(entry.id)}
-                onChange={(checked) => {
-                  setSelected(
-                    checked ? [...selected, entry.id] : selected.filter((id) => id !== entry.id),
-                  );
+      <div
+        className={
+          preview ? 'grid items-start gap-6 min-[56rem]:grid-cols-[minmax(0,1fr)_21rem]' : 'min-w-0'
+        }
+      >
+        <Results list={list}>
+          {entries.map((entry) => (
+            <li
+              key={entry.id}
+              className={[
+                '@container flex min-w-0 items-center gap-2 hover:bg-highlight max-md:[&_button]:scroll-mt-44',
+                list ? 'py-0.5 px-2' : 'rounded-control bg-surface p-3',
+                entry.id === active || selected.includes(entry.id)
+                  ? 'ring-2 ring-primary ring-inset'
+                  : entry.id === recent && !active
+                    ? 'ring-1 ring-control-border ring-inset'
+                    : '',
+              ].join(' ')}
+            >
+              {selecting && (
+                <Checkbox
+                  checked={selected.includes(entry.id)}
+                  onChange={(checked) => {
+                    setSelected(
+                      checked ? [...selected, entry.id] : selected.filter((id) => id !== entry.id),
+                    );
+                  }}
+                >
+                  <span className="sr-only">Select {entry.name}</span>
+                </Checkbox>
+              )}
+              <Button
+                variant="result"
+                aria-haspopup="dialog"
+                aria-pressed={entry.id === active}
+                id={'preview-' + entry.id}
+                onClick={() => {
+                  if (entry.id === active) close();
+                  else show(entry.id);
                 }}
               >
-                <span className="sr-only">Select {entry.name}</span>
-              </Checkbox>
-            )}
-            <Button
-              variant="result"
-              aria-haspopup="dialog"
-              id={'preview-' + entry.id}
-              onClick={() => {
-                remember(entry.id);
-                setPreview(entry);
-              }}
-            >
-              <span className="sr-only">Preview </span>
-              <Summary entry={entry} list={list} />
-            </Button>
-          </li>
-        ))}
-      </Results>
-      {preview && (
-        <Preview
-          entry={preview}
-          close={() => {
-            setPreview(undefined);
-            requestAnimationFrame(() =>
-              document.getElementById('preview-' + preview.id)?.focus({ preventScroll: true }),
-            );
-          }}
-        />
-      )}
+                <span className="sr-only">Preview </span>
+                <Summary entry={entry} list={list} />
+              </Button>
+            </li>
+          ))}
+        </Results>
+        {preview && (
+          <Preview
+            entry={preview}
+            close={close}
+            step={
+              entries.length > 1
+                ? (delta) => {
+                    const next = entries[(position + delta + entries.length) % entries.length];
+                    if (next) show(next.id);
+                  }
+                : undefined
+            }
+          />
+        )}
+      </div>
     </>
   );
 }
@@ -164,23 +135,35 @@ function CatalogueHeader({
   setSelecting: (value: boolean) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:justify-start sm:gap-x-6">
-      <h1 className="text-xl sm:text-2xl">
+    <div className="flex flex-wrap items-center justify-between gap-1 sm:justify-start sm:gap-x-5">
+      <h1 className="text-2xl tracking-tight sm:text-3xl">
         Lore{' '}
-        <span className="ml-1 font-sans text-base font-normal text-muted" role="status">
-          {total}
+        <span
+          className="ml-1 font-sans text-base font-normal tracking-normal text-muted"
+          role="status"
+        >
+          {total} <span className="max-sm:sr-only">{total === 1 ? 'entry' : 'entries'}</span>
         </span>
       </h1>
-      <Tabs route="catalogue" />
+      <div className="max-lg:[&_a]:hidden [&_a[aria-current=page]]:hidden">
+        <Tabs route="catalogue" />
+      </div>
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {total > 0 && (
           <Button
             variant="quiet"
+            aria-pressed={selecting}
+            title={selecting ? 'Cancel selection' : 'Select entries'}
             onClick={() => {
               setSelecting(!selecting);
             }}
           >
-            {selecting ? 'Cancel selection' : 'Select entries'}
+            <span className="sm:hidden">
+              <Icon path="M4 5h16v15H4zM8 12l3 3 6-7" />
+            </span>
+            <span className="max-sm:sr-only">
+              {selecting ? 'Cancel selection' : 'Select entries'}
+            </span>
           </Button>
         )}
         <a
@@ -218,10 +201,10 @@ export function Catalogue({ criteria, update }: SearchProps) {
           <div
             role="group"
             aria-label="Catalogue layout"
-            className="flex items-center rounded-control bg-surface"
+            className="flex items-center rounded-control bg-rail p-0.5 [&_button[aria-pressed=true]]:bg-highlight [&_button[aria-pressed=true]]:text-primary"
           >
             <Button
-              variant="swatch"
+              variant="quiet"
               aria-label="Cards"
               title="Cards"
               aria-pressed={view !== 'list'}
@@ -230,9 +213,10 @@ export function Catalogue({ criteria, update }: SearchProps) {
               }}
             >
               <Icon path="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+              <span className="hidden pl-2 xl:inline">Cards</span>
             </Button>
             <Button
-              variant="swatch"
+              variant="quiet"
               aria-label="List"
               title="List"
               aria-pressed={view === 'list'}
@@ -241,6 +225,7 @@ export function Catalogue({ criteria, update }: SearchProps) {
               }}
             >
               <Icon path="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12" />
+              <span className="hidden pl-2 xl:inline">List</span>
             </Button>
           </div>
         </Search>
@@ -256,7 +241,7 @@ export function Catalogue({ criteria, update }: SearchProps) {
       ) : (
         <p className="text-muted">
           {hasTypes
-            ? 'No matching entries. Try another search or add an entry.'
+            ? 'No matching entries. Try another search or reset your filters.'
             : 'Create a type such as Rune or Profession to start your collection.'}
         </p>
       )}
