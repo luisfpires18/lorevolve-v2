@@ -5,7 +5,7 @@ const commit=delivery.runs[0].commit;
 const draft=delivery.version!=='final';
 const pages={revisions:'Revisions',compare:'Compare',screens:'Screens',journeys:'Workflows',recordings:'Recordings',results:'Results'};
 const subjects={catalogue:'Catalogue',preview:'List & preview',overview:'Overview',profile:'Article',editor:'Editor',plain:'Without art'};
-const state={revision:'universes',rw:matchMedia('(max-width:660px)').matches?390:2560,rt:'dark',tab:'compare',subject:'catalogue',width:1440,theme:'dark',left:'approval',full:false,screen:'catalogue',sw:1440,sm:'dark',item:'',movie:'keyboard'};
+const state={revision:'account',rw:matchMedia('(max-width:660px)').matches?390:2560,rt:'dark',tab:'compare',subject:'catalogue',width:1440,theme:'dark',left:'approval',full:false,screen:'catalogue',sw:1440,sm:'dark',item:'',movie:'keyboard'};
 const icon={
 catalogue:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
 preview:'M3 4h18v16H3z M14 4v16 M6 8h5 M6 12h5 M6 16h5',
@@ -38,13 +38,18 @@ const notes={
 const legacy={catalogue:'catalogue',preview:'catalogue',profile:'profile',editor:'edit',overview:'shell',plain:'article'};
 const original={catalogue:'catalogue-art',preview:'preview',profile:'profile',editor:'edit',overview:'overview',plain:'profile-no-art'};
 const changes={
+ account:['Account profile','The portrait sits in the middle of the Saltmere banner. The name and email stay together, with a pencil beside the name. The tabs and dividing line are gone.'],
+ avatar:['Uploaded picture','The camera opens the existing photo picker. A saved crop appears here and in the account menu. This example uses a fictional portrait.','account'],
+ 'edit-name':['Edit name','Choose the pencil to edit your name in place. Escape cancels the edit and returns focus to the pencil.','account'],
+ password:['Password','The password form expands below the profile. A saved link to the form still works.'],
+ appearance:['Appearance','Open Appearance to see the same theme and accent controls as in quick settings. The profile stays visible above them.'],
  universes:['My Universes','The title and creation action share one row. Search, sorting and the layout switch sit directly above the worlds. Account actions live in the header.'],
  'universes-list':['Universe list','Switch to compact rows without losing the search or sort order.','universes'],
  'universes-search':['Universe search','Find a universe by name or by a phrase from its description.','universes'],
  'universes-no-results':['No matching worlds','An unmatched search keeps the toolbar available.','universes'],
  'new-universe':['Create another universe','New universe opens a focused form. Escape closes it and returns focus to the button.','universes'],
  'first-world':['First universe','The first name field stays visible until you have a world to search.'],
- 'account-menu':['Account menu','The avatar and name open a short menu. Account profile opens the full tabbed page. Settings opens appearance controls.'],
+ 'account-menu':['Account menu','The avatar and name open a short menu. Account profile opens My profile. Settings opens appearance controls.'],
  settings:['Quick settings','Compare the previous Account appearance page with the new dialog. Both paths use the same theme and accent preferences.'],
  overview:['Universe overview','The banner stays. Six equal cards link to the same destinations as the sidebar.'],
  'overview-empty':['Empty overview','The first action uses a button with the same styling as the other primary actions.'],
@@ -57,15 +62,17 @@ const changes={
  'types-search':['Type search','Searching for Greatsword keeps Weapon and Sword visible. Clearing the search restores the previous branches.','types']
 };
 function revisions(){
- const {revision:k,rw:w,rt:t}=state;
+ const {revision:k,rw,rt:t}=state;
+ const account=['account','avatar','edit-name','password','appearance'].includes(k);
+ const w=account&&rw===2560?1440:rw;
  const [name,note,prior=k]=changes[k];
  const suffix='-'+w+'-'+t;
  const key=(value)=>value==='overview'&&w===390?'overview-extended':value;
- const before=files['prior-'+key(prior)+suffix],after=files['revised-'+key(k)+suffix];
+ const before=files['prior-'+key(prior)+suffix],after=files[account?k+suffix+'-world':'revised-'+key(k)+suffix];
  const choices=Object.fromEntries(Object.entries(changes).map(([v,[label]])=>[v,label]));
  return title('Review the revisions','Local application captures with disposable worlds. Select a screen, then use Inspect to see the details.')+
  '<div class="controls"><div class="mode">'+select('revision','Compare changes',choices)+'</div><div class="mode">'+group('rw','Viewport',{2560:'Desktop',390:'Phone'})+group('rt','Appearance',{dark:'Dark',light:'Light'})+'</div></div>'+
- '<p class="evidence revision-note">'+esc(note)+'</p><div class="pair'+(w===390?' phone':'')+'">'+image(before.src,'Before · '+changes[prior][0],w+' px · f6f6f41')+image(after.src,'Revised · '+name,w+' px · '+commit.slice(0,7))+'</div>';
+ '<p class="evidence revision-note">'+esc(note)+'</p><div class="pair'+(w===390?' phone':'')+'">'+image(before.src,'Before · '+changes[prior][0],w+' px · '+(account?'9b56c46':'f6f6f41'))+image(after.src,'Revised · '+name,w+' px · '+commit.slice(0,7))+'</div>';
 }
 function compare(){
  const {subject:s,width:w,theme:t}=state;

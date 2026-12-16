@@ -1,7 +1,7 @@
 const delivery = {
   "runs": [
     {
-      "commit": "e7ecc5d81269313c096d6a4b57c9ad49bc8dd879",
+      "commit": "cf1ed9c498daba4354d5aedced79ed125c5bc576",
       "mode": "matrix",
       "browser": "159.0.4402.55",
       "checks": [
@@ -20,7 +20,7 @@ const delivery = {
       "warnings": 0
     },
     {
-      "commit": "e7ecc5d81269313c096d6a4b57c9ad49bc8dd879",
+      "commit": "cf1ed9c498daba4354d5aedced79ed125c5bc576",
       "mode": "journey",
       "browser": "159.0.4402.55",
       "checks": [
@@ -1213,92 +1213,92 @@ const delivery = {
     "appearance-1440-dark-world": {
       "src": "captures/final/appearance-1440-dark-world.png",
       "width": 1440,
-      "height": 900
+      "height": 1105
     },
     "appearance-1440-light-world": {
       "src": "captures/final/appearance-1440-light-world.png",
       "width": 1440,
-      "height": 900
+      "height": 1105
     },
     "appearance-390-dark-world": {
       "src": "captures/final/appearance-390-dark-world.png",
       "width": 390,
-      "height": 844
+      "height": 1153
     },
     "appearance-390-light-world": {
       "src": "captures/final/appearance-390-light-world.png",
       "width": 390,
-      "height": 844
+      "height": 1153
     },
     "appearance-320-dark-world": {
       "src": "captures/final/appearance-320-dark-world.png",
       "width": 320,
-      "height": 800
+      "height": 1157
     },
     "appearance-320-light-world": {
       "src": "captures/final/appearance-320-light-world.png",
       "width": 320,
-      "height": 800
+      "height": 1157
     },
     "appearance-768-dark-world": {
       "src": "captures/final/appearance-768-dark-world.png",
       "width": 768,
-      "height": 1024
+      "height": 1121
     },
     "appearance-768-light-world": {
       "src": "captures/final/appearance-768-light-world.png",
       "width": 768,
-      "height": 1024
+      "height": 1121
     },
     "appearance-1024-dark-world": {
       "src": "captures/final/appearance-1024-dark-world.png",
       "width": 1024,
-      "height": 768
+      "height": 1121
     },
     "appearance-1024-light-world": {
       "src": "captures/final/appearance-1024-light-world.png",
       "width": 1024,
-      "height": 768
+      "height": 1121
     },
     "appearance-1920-dark-world": {
       "src": "captures/final/appearance-1920-dark-world.png",
       "width": 1920,
-      "height": 1080
+      "height": 1105
     },
     "appearance-1920-light-world": {
       "src": "captures/final/appearance-1920-light-world.png",
       "width": 1920,
-      "height": 1080
+      "height": 1105
     },
     "password-1440-dark-world": {
       "src": "captures/final/password-1440-dark-world.png",
       "width": 1440,
-      "height": 900
+      "height": 1011
     },
     "password-1440-light-world": {
       "src": "captures/final/password-1440-light-world.png",
       "width": 1440,
-      "height": 900
+      "height": 1011
     },
     "password-390-dark-world": {
       "src": "captures/final/password-390-dark-world.png",
       "width": 390,
-      "height": 844
+      "height": 1023
     },
     "password-390-light-world": {
       "src": "captures/final/password-390-light-world.png",
       "width": 390,
-      "height": 844
+      "height": 1023
     },
     "password-320-dark-world": {
       "src": "captures/final/password-320-dark-world.png",
       "width": 320,
-      "height": 800
+      "height": 1023
     },
     "password-320-light-world": {
       "src": "captures/final/password-320-light-world.png",
       "width": 320,
-      "height": 800
+      "height": 1023
     },
     "password-768-dark-world": {
       "src": "captures/final/password-768-dark-world.png",
@@ -1313,12 +1313,12 @@ const delivery = {
     "password-1024-dark-world": {
       "src": "captures/final/password-1024-dark-world.png",
       "width": 1024,
-      "height": 768
+      "height": 979
     },
     "password-1024-light-world": {
       "src": "captures/final/password-1024-light-world.png",
       "width": 1024,
-      "height": 768
+      "height": 979
     },
     "password-1920-dark-world": {
       "src": "captures/final/password-1920-dark-world.png",
@@ -2102,6 +2102,106 @@ const delivery = {
       "width": 390,
       "height": 844
     },
+    "prior-account-1440-dark": {
+      "src": "captures/final/prior-account-1440-dark.png",
+      "width": 1440,
+      "height": 900
+    },
+    "prior-account-1440-light": {
+      "src": "captures/final/prior-account-1440-light.png",
+      "width": 1440,
+      "height": 900
+    },
+    "prior-account-390-dark": {
+      "src": "captures/final/prior-account-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-account-390-light": {
+      "src": "captures/final/prior-account-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-password-1440-dark": {
+      "src": "captures/final/prior-password-1440-dark.png",
+      "width": 1440,
+      "height": 900
+    },
+    "prior-password-1440-light": {
+      "src": "captures/final/prior-password-1440-light.png",
+      "width": 1440,
+      "height": 900
+    },
+    "prior-password-390-dark": {
+      "src": "captures/final/prior-password-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-password-390-light": {
+      "src": "captures/final/prior-password-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-appearance-1440-dark": {
+      "src": "captures/final/prior-appearance-1440-dark.png",
+      "width": 1440,
+      "height": 900
+    },
+    "prior-appearance-1440-light": {
+      "src": "captures/final/prior-appearance-1440-light.png",
+      "width": 1440,
+      "height": 900
+    },
+    "prior-appearance-390-dark": {
+      "src": "captures/final/prior-appearance-390-dark.png",
+      "width": 390,
+      "height": 844
+    },
+    "prior-appearance-390-light": {
+      "src": "captures/final/prior-appearance-390-light.png",
+      "width": 390,
+      "height": 844
+    },
+    "avatar-1440-light-world": {
+      "src": "captures/final/avatar-1440-light-world.png",
+      "width": 1440,
+      "height": 900
+    },
+    "avatar-1440-dark-world": {
+      "src": "captures/final/avatar-1440-dark-world.png",
+      "width": 1440,
+      "height": 900
+    },
+    "avatar-390-light-world": {
+      "src": "captures/final/avatar-390-light-world.png",
+      "width": 390,
+      "height": 844
+    },
+    "avatar-390-dark-world": {
+      "src": "captures/final/avatar-390-dark-world.png",
+      "width": 390,
+      "height": 844
+    },
+    "edit-name-1440-light-world": {
+      "src": "captures/final/edit-name-1440-light-world.png",
+      "width": 1440,
+      "height": 900
+    },
+    "edit-name-1440-dark-world": {
+      "src": "captures/final/edit-name-1440-dark-world.png",
+      "width": 1440,
+      "height": 900
+    },
+    "edit-name-390-light-world": {
+      "src": "captures/final/edit-name-390-light-world.png",
+      "width": 390,
+      "height": 844
+    },
+    "edit-name-390-dark-world": {
+      "src": "captures/final/edit-name-390-dark-world.png",
+      "width": 390,
+      "height": 844
+    },
     "baselines": {
       "src": "captures/final/baselines.jpg",
       "width": 1720,
@@ -2203,8 +2303,8 @@ const delivery = {
   ],
   "ci": [
     {
-      "title": "CI run 49834249617",
-      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49834249617"
+      "title": "CI run 49850360190",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49850360190"
     },
     {
       "title": "CI run 49803071610",
@@ -2295,16 +2395,36 @@ const delivery = {
       "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49832316447"
     },
     {
-      "title": "CI run 49833633133",
-      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49833633133"
+      "title": "CI run 49840697908",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49840697908"
+    },
+    {
+      "title": "CI run 49840691787",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49840691787"
+    },
+    {
+      "title": "CI run 49848583248",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49848583248"
+    },
+    {
+      "title": "CI run 49848575802",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49848575802"
+    },
+    {
+      "title": "CI run 49849800952",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49849800952"
     },
     {
       "title": "CI run 49813246417",
       "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49813246417"
     },
     {
-      "title": "CI run 49833633219",
-      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49833633219"
+      "title": "CI run 49847095785",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49847095785"
+    },
+    {
+      "title": "CI run 49849811339",
+      "url": "https://github.com/luisfpires18/lorevolve-v2/actions/runs/49849811339"
     }
   ],
   "version": "final",
