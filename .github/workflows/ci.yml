@@ -51,6 +51,7 @@ jobs:
           name: browser-results
           path: |
             test-results/
+            !test-results/session.json
             baselines/
           if-no-files-found: ignore
           retention-days: 7
