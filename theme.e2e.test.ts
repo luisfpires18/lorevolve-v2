@@ -17,7 +17,7 @@ test('accent and opt-in belong to the account, even without storage', async ({ p
   });
   await register(page);
   const first = await page.context().cookies();
-  await page.goto('/account');
+  await page.goto('/account#appearance');
   const input = page.getByLabel('Custom HEX');
   const follow = page.getByRole('checkbox', { name: 'Use universe accent when available' });
   const save = page.getByRole('button', { name: 'Save accent' });
@@ -55,7 +55,7 @@ test('accent and opt-in belong to the account, even without storage', async ({ p
   await expect.poll(() => sheet.textContent()).not.toContain('--primary:');
   await register(page);
   const second = await page.context().cookies();
-  await page.goto('/account');
+  await page.goto('/account#appearance');
   await expect(input).toHaveValue('#dc143c');
   await expect(follow).toBeChecked();
   await page.getByRole('button', { name: 'Emerald' }).click();
@@ -67,9 +67,9 @@ test('accent and opt-in belong to the account, even without storage', async ({ p
   await expect(input).toHaveValue('#dc143c');
   await page.context().clearCookies();
   await page.context().addCookies(first);
-  await page.goto('/account');
+  await page.goto('/account#appearance');
   await expect(page).toHaveURL(/sign-in/);
   await page.context().addCookies(second);
-  await page.goto('/account');
+  await page.goto('/account#appearance');
   await expect(follow).toBeChecked();
 });

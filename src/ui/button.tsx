@@ -8,6 +8,7 @@ const BASE =
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:translate-y-0';
 
 const VARIANTS = {
+  tab: '-mb-px inline-flex min-h-11 items-center justify-center border-b-2 border-transparent px-2 text-sm font-medium text-muted hover:text-foreground aria-selected:border-primary aria-selected:font-semibold aria-selected:text-foreground sm:px-4',
   quiet: 'px-3 text-foreground hover:bg-highlight hover:text-primary',
   danger: 'gap-2 px-3 text-danger hover:bg-surface hover:underline',
   result: 'min-w-0 flex-1 gap-3 text-left hover:text-primary',
@@ -21,7 +22,8 @@ const VARIANTS = {
 // className and style are not accepted: the look comes from the variant only.
 export type ButtonVariant = keyof typeof VARIANTS;
 
-export const buttonClasses = (variant: ButtonVariant) => `${BASE} ${VARIANTS[variant]}`;
+export const buttonClasses = (variant: ButtonVariant) =>
+  variant === 'tab' ? VARIANTS.tab : `${BASE} ${VARIANTS[variant]}`;
 
 interface ButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
   variant?: ButtonVariant;

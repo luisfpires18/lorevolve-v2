@@ -231,3 +231,7 @@ main.page-column:has(.universe-workspace) {
   margin-top: 0.75rem;
   background: var(--primary);
 }
+
+.auth-illustration {
+  background: url('/beacon.webp') center / cover;
+}
