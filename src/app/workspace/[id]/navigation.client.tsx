@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { UniversePicture, type Identity } from '../universe-picture.client';
-import { useLocation } from './lore/context';
+import { useLocation } from './_collection/context';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,19 +11,20 @@ import { Button } from '../../../ui/button';
 import { destinations } from './destinations';
 import { Icon } from '../../../ui/icon';
 
-function loreDestination(route: string) {
+function sectionHash(route: string) {
   const section = route.split('/')[0];
-  if (section === 'type' || section === 'types' || section === 'new-type') return '/lore#types';
-  if (section === 'trash' || section === 'restore') return '/lore#trash';
-  return '/lore';
+  if (section === 'type' || section === 'types' || section === 'new-type') return '#types';
+  if (section === 'trash' || section === 'restore') return '#trash';
+  return '';
 }
 
 function Navigation({ universe, close }: { universe: Identity; close?: () => void }) {
   const base = '/workspace/' + universe.id;
   const path = usePathname();
   const route = useLocation();
-  const inLore = path === base + '/lore';
-  const current = inLore ? base + loreDestination(route) : path;
+  const collection = path === base + '/characters' ? '/characters' : '/lore';
+  const browsing = path === base + collection;
+  const current = browsing ? path + sectionHash(route) : path;
   return (
     <nav aria-label="Universe" className="flex flex-col gap-1">
       <Link
@@ -42,9 +43,12 @@ function Navigation({ universe, close }: { universe: Identity; close?: () => voi
         <Icon path="m7 9 5-5 5 5m-10 6 5 5 5-5" />
       </Link>
       {destinations.map(([suffix, label, icon]) => {
-        const active = current === base + suffix;
+        const target = suffix.replace('/lore#', collection + '#');
+        const active = current === base + target;
         const hash =
-          inLore && suffix.startsWith('/lore') ? suffix.slice('/lore'.length) || '#catalogue' : '';
+          browsing && target.startsWith(collection)
+            ? target.slice(collection.length) || '#catalogue'
+            : '';
         const Item = hash ? 'a' : Link;
         return (
           <div key={suffix}>

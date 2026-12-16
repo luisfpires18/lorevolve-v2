@@ -10,19 +10,21 @@ import {
 } from '../../../../ui/collection';
 import { usePreference } from '../../../../ui/use-preference';
 import { TypeBranch, typeTree } from './type-tree';
-import { LoreHeader } from './tabs';
+import { CatalogueTitle } from './tabs';
 import { Button, buttonClasses } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
-import { useLore, preview } from './context';
+import { useCollection, preview } from './context';
 import { Definitions } from './definitions';
 import { fieldSources, Facts, TypePicker } from './fields';
 
 import { Removal } from './removal';
 
 export function Types() {
-  const { state, universeId } = useLore();
-  const [value, setValue] = usePreference('lore:collapsed:' + universeId);
-  const [view, setView] = usePreference('types:layout');
+  const { state, universeId, domain, labels } = useCollection();
+  const [value, setValue] = usePreference(domain + ':collapsed:' + universeId);
+  const [view, setView] = usePreference(
+    domain === 'lore' ? 'types:layout' : 'character:types:layout',
+  );
   const [search, setSearch] = useState('');
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
   const [hidden, setHidden] = useState<string[]>([]);
@@ -36,9 +38,9 @@ export function Types() {
   const branches = typeTree(active, search, order);
   return (
     <>
-      <LoreHeader route="types" total={active.length}>
+      <CatalogueTitle route="types" total={active.length}>
         <NewLink href="#new-type">New type</NewLink>
-      </LoreHeader>
+      </CatalogueTitle>
       {active.length > 0 && (
         <CollectionTools>
           <SearchField
@@ -60,7 +62,7 @@ export function Types() {
       )}
       {!active.length ? (
         <p className="text-muted">
-          Create your first type, such as Rune or Profession, before adding entries.
+          Create your first type, such as {labels.examples}, before adding {labels.plural}.
         </p>
       ) : !branches.size ? (
         <p role="status" className="text-muted">
@@ -87,7 +89,7 @@ export function Types() {
 }
 
 function TypeImpact({ type }: { type?: LoreType }) {
-  const { state } = useLore();
+  const { state, labels } = useCollection();
   if (!type) return null;
   const affected = descendants(state, type.id);
   const children = affected.size - 1;
@@ -97,7 +99,7 @@ function TypeImpact({ type }: { type?: LoreType }) {
   return (
     <p className="text-sm text-muted">
       Changes apply to {children} {children === 1 ? 'subtype' : 'subtypes'} and {count} active{' '}
-      {count === 1 ? 'entry' : 'entries'}.
+      {count === 1 ? labels.single : labels.plural}.
     </p>
   );
 }
@@ -111,7 +113,8 @@ function initialType(type?: LoreType, parent?: string) {
   };
 }
 export function EditType({ type, parent }: { type?: LoreType; parent?: string }) {
-  const { state, save, busy } = useLore();
+  const collection = useCollection();
+  const { state, save, busy } = collection;
   const [initial] = useState(() => initialType(type, parent));
   const { id } = initial;
   const [name, setName] = useState(initial.name);
@@ -129,7 +132,7 @@ export function EditType({ type, parent }: { type?: LoreType; parent?: string })
     ? effectiveFields(state, parentId)
     : [];
   const warning =
-    name.trim() && fields.every((f) => f.name.trim()) ? preview(state, [change]).error : '';
+    name.trim() && fields.every((f) => f.name.trim()) ? preview(collection, [change]).error : '';
   return (
     <>
       <h1>{type ? 'Edit type' : 'New type'}</h1>

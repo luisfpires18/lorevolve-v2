@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import type { Definition, LoreType } from '../../../../modules/lore';
 import { Field, TextArea } from '../../../../ui/field';
 import { Select } from '../../../../ui/select';
-import { useLore, typePath } from './context';
+import { useCollection, typePath } from './context';
 
 export const labels = {
   text: 'Text',
@@ -24,7 +25,7 @@ export function TypePicker({
   onChange: (id: string) => void;
   exclude?: string;
 }) {
-  const { state } = useLore();
+  const { state } = useCollection();
   const options = state.types
     .filter((t) => !t.trashed && t.id !== exclude)
     .map((t) => ({ id: t.id, label: typePath(state.types, t.id) }))
@@ -65,18 +66,32 @@ export function Facts({
   values?: Record<string, string | number | boolean>;
 }) {
   return (
+    <FactList
+      rows={fields.map((field) => ({
+        id: field.id,
+        name: field.name,
+        source: sources?.get(field.id),
+        value: values
+          ? display(values[field.id])
+          : labels[field.kind] + (field.required ? ' · Required' : ''),
+      }))}
+    />
+  );
+}
+export function FactList({
+  rows,
+}: {
+  rows: { id: string; name: string; source?: string; value: ReactNode }[];
+}) {
+  return (
     <dl className="divide-y divide-border border-y border-border">
-      {fields.map((field) => (
-        <div key={field.id} className="grid grid-cols-2 gap-3 py-2">
+      {rows.map(({ id, name, source, value }) => (
+        <div key={id} className="grid grid-cols-2 gap-3 py-2">
           <dt className="text-sm text-muted">
-            {field.name}
-            {sources?.has(field.id) && <span className="block">From {sources.get(field.id)}</span>}
+            {name}
+            {source && <span className="block">From {source}</span>}
           </dt>
-          <dd className="text-sm font-medium whitespace-pre-wrap">
-            {values
-              ? display(values[field.id])
-              : labels[field.kind] + (field.required ? ' · Required' : '')}
-          </dd>
+          <dd className="text-sm font-medium whitespace-pre-wrap">{value}</dd>
         </div>
       ))}
     </dl>

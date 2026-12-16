@@ -1,4 +1,5 @@
-import { LoreHeader } from './tabs';
+import { CharacterFacts, Identity } from './character';
+import { CatalogueTitle } from './tabs';
 import { useState } from 'react';
 import {
   effectiveFields,
@@ -8,19 +9,20 @@ import {
   type Change,
 } from '../../../../modules/lore';
 import { Button, buttonClasses } from '../../../../ui/button';
-import { Checkbox } from '../../../../ui/checkbox';
+import { SelectRow } from '../../../../ui/checkbox';
 import { Select } from '../../../../ui/select';
 import { Field } from '../../../../ui/field';
 import { Notice } from '../../../../ui/notice';
 import { Results } from '../../../../ui/results';
-import { preview, useLore } from './context';
+import { preview, useCollection } from './context';
 import { TypePicker, Facts } from './fields';
-import { LoreImage } from './images.client';
+import { EntryImage } from './images.client';
 import { Removal } from './removal';
 
 function RestoreAction({ changes }: { changes: Change[] }) {
-  const { state, save, busy } = useLore();
-  const { error } = preview(state, changes);
+  const collection = useCollection();
+  const { save, busy } = collection;
+  const { error } = preview(collection, changes);
   return (
     <>
       {error && <Notice tone="error">{error}</Notice>}
@@ -42,7 +44,7 @@ function RestoreAction({ changes }: { changes: Change[] }) {
 }
 
 function RestoreType({ type }: { type: LoreType }) {
-  const { state } = useLore();
+  const { state } = useCollection();
   const [parent, setParent] = useState(type.parentId ?? '');
   const available = state.types.some((t) => t.id === parent && !t.trashed);
   return (
@@ -100,7 +102,7 @@ function savedSchema(entry: Entry) {
   return entry.snapshot ?? { name: '', fields: [] };
 }
 function RestoreEntry({ entry }: { entry: Entry }) {
-  const { state, universeId } = useLore();
+  const { state, universeId } = useCollection();
   const [typeId, setType] = useState(entry.typeId);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const original = savedSchema(entry);
@@ -125,10 +127,12 @@ function RestoreEntry({ entry }: { entry: Entry }) {
           <h2>Saved details</h2>
           <div className="flex items-center gap-3">
             <span className="size-20 shrink-0 overflow-hidden rounded-control">
-              <LoreImage entry={entry} universeId={universeId} />
+              <EntryImage entry={entry} universeId={universeId} />
             </span>
             <p>Original type · {original.name}</p>
           </div>
+          <Identity entry={entry} />
+          <CharacterFacts entry={entry} />
           <Facts fields={[...fields, ...entry.fields]} values={entry.values} />
         </section>
         <section className="grid min-w-0 gap-4">
@@ -206,7 +210,7 @@ function RestoreEntry({ entry }: { entry: Entry }) {
 }
 
 export function Trash() {
-  const { state, universeId, save, busy } = useLore();
+  const { state, universeId, save, busy, labels } = useCollection();
   const [selected, setSelected] = useState<string[]>([]);
   const records = [...state.entries, ...state.types]
     .filter((r) => r.trashed)
@@ -214,7 +218,7 @@ export function Trash() {
   const items = records.filter((r) => selected.includes(r.id));
   return (
     <>
-      <LoreHeader route="trash" total={records.length} />
+      <CatalogueTitle route="trash" total={records.length} />
       {records.length > 0 && (
         <p className="text-muted">
           Choose Restore to review saved details. Restoring a selection uses the original types and
@@ -239,7 +243,7 @@ export function Trash() {
       )}
       {!records.length && (
         <p className="text-muted">
-          Trash is empty. Entries and types you move here can be restored.
+          Trash is empty. You can restore {labels.plural} and types you move here.
         </p>
       )}
       <Results list>
@@ -249,23 +253,12 @@ export function Trash() {
             className="flex min-w-0 flex-wrap items-center gap-3 py-4 wrap-anywhere"
           >
             <div className="flex min-w-0 basis-full items-center gap-2 sm:basis-60 sm:grow">
-              <div className="w-11 shrink-0">
-                <Checkbox
-                  checked={selected.includes(record.id)}
-                  onChange={(checked) => {
-                    setSelected(
-                      checked
-                        ? [...selected, record.id]
-                        : selected.filter((id) => id !== record.id),
-                    );
-                  }}
-                >
-                  <span className="sr-only">Select {record.name}</span>
-                </Checkbox>
-              </div>
+              <SelectRow id={record.id} selected={selected} update={setSelected}>
+                {record.name}
+              </SelectRow>
               {!('parentId' in record) && (
                 <span className="size-12 shrink-0 overflow-hidden rounded-inner">
-                  <LoreImage entry={record} universeId={universeId} />
+                  <EntryImage entry={record} universeId={universeId} />
                 </span>
               )}
               <div className="min-w-0 flex-1">

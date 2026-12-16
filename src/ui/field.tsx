@@ -23,6 +23,14 @@ function fileClasses(icon?: string) {
   );
 }
 
+function FieldError({ id, error }: { id: string; error?: string }) {
+  return error ? (
+    <p id={id + '-error'} role="alert" className="text-sm text-danger">
+      {error}
+    </p>
+  ) : null;
+}
+
 // A labelled text input. The hint and the error sit under their own field and are announced with it.
 export function Field({ name, label, hint, error, fileIcon, ...input }: FieldProps) {
   // Generated ids: two forms on one page may both have a field called "email".
@@ -67,19 +75,19 @@ export function Field({ name, label, hint, error, fileIcon, ...input }: FieldPro
           {hint}
         </p>
       ) : null}
-      {error ? (
-        <p id={errorId} role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
+      <FieldError id={id} error={error} />
     </div>
   );
 }
 
 export function TextArea({
   label,
+  error,
   ...props
-}: Omit<ComponentProps<'textarea'>, 'id' | 'className' | 'style'> & { label: string }) {
+}: Omit<ComponentProps<'textarea'>, 'id' | 'className' | 'style'> & {
+  label: string;
+  error?: string;
+}) {
   const id = useId();
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -89,9 +97,12 @@ export function TextArea({
       <textarea
         {...props}
         id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? id + '-error' : props['aria-describedby']}
         className={`${fieldClasses} resize-y py-2`}
         rows={props.rows ?? 4}
       />
+      <FieldError id={id} error={error} />
     </div>
   );
 }

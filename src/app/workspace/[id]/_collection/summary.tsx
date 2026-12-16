@@ -1,7 +1,8 @@
+import { isCharacter } from '@/modules/character';
 import type { Entry } from '../../../../modules/lore';
 import { printSpan } from '../../../../ui/inline';
-import { typePath, useLore } from './context';
-import { LoreImage } from './images.client';
+import { typePath, useCollection } from './context';
+import { EntryImage } from './images.client';
 import { TypeIcon } from './type-icon';
 
 export function excerpt(description: Entry['description']) {
@@ -33,18 +34,33 @@ function thumb(list: boolean, art: string | null) {
     : 'size-14 shrink-0 self-start overflow-hidden rounded-control [&_svg]:size-7';
 }
 
+function ResultType({ entry, path, name }: { entry: Entry; path: string; name: string }) {
+  return (
+    <span
+      className="flex items-center gap-1 text-sm font-normal text-muted [&_svg]:size-4"
+      title={path}
+    >
+      <TypeIcon name={name} />
+      <span className="line-clamp-2">
+        {isCharacter(entry) && <>{entry.profile.status} · </>}
+        {name}
+      </span>
+      {name !== path && <span className="sr-only">{path}</span>}
+    </span>
+  );
+}
+
 export function Summary({ entry, list }: { entry: Entry; list: boolean }) {
-  const { state, universeId } = useLore();
+  const { state, universeId, targets } = useCollection();
   const path = typePath(state.types, entry.typeId);
   const name = state.types.find((type) => type.id === entry.typeId)?.name ?? '';
-  const targets = state.entries.filter((item) => !item.trashed);
   const text = excerpt(entry.description)
     .map((span) => printSpan(span, targets))
     .join('');
   return (
     <>
       <span className={thumb(list, entry.image)}>
-        <LoreImage entry={entry} universeId={universeId} type={name} />
+        <EntryImage entry={entry} universeId={universeId} type={name} />
       </span>
       <span
         className={
@@ -62,14 +78,7 @@ export function Summary({ entry, list }: { entry: Entry; list: boolean }) {
         >
           {entry.name}
         </span>
-        <span
-          className="flex items-center gap-1 text-sm font-normal text-muted [&_svg]:size-4"
-          title={path}
-        >
-          <TypeIcon name={name} />
-          <span className="line-clamp-2">{name}</span>
-          {name !== path && <span className="sr-only">{path}</span>}
-        </span>
+        <ResultType entry={entry} path={path} name={name} />
         {text && (list || entry.name.length < 35) && (
           <span
             className={

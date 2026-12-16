@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { query, type Entry, type Lore } from '../../../modules/lore';
 import { ButtonLink } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
-import { LoreImage } from './lore/images.client';
-import { TypeIcon } from './lore/type-icon';
+import { EntryImage } from './_collection/images.client';
+import { TypeIcon } from './_collection/type-icon';
 
 // Match catalogue scope, including each subtype in its ancestors' totals.
 function branches(state: Lore) {
@@ -59,7 +59,7 @@ function EntryLinks({
             >
               <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-control bg-highlight text-primary">
                 {image ? (
-                  <LoreImage entry={{ id, image, name }} universeId={universeId} />
+                  <EntryImage entry={{ id, image, name }} universeId={universeId} />
                 ) : (
                   <TypeIcon name={type} />
                 )}

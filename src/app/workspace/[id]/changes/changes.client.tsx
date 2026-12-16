@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Button } from '@/ui/button';
-import { Checkbox } from '@/ui/checkbox';
+import { Checkbox, SelectRow } from '@/ui/checkbox';
 import { useHydrated } from '@/ui/use-hydrated';
 import { Notice } from '@/ui/notice';
 import { changeTitle, Difference, type Proposal } from './difference';
@@ -156,16 +156,9 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
               aria-label={item.id.slice(0, 8)}
               className="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)] items-start border-b border-border py-5"
             >
-              <Checkbox
-                checked={chosen.includes(item.id)}
-                onChange={(value) => {
-                  select(value ? [...chosen, item.id] : chosen.filter((id) => id !== item.id));
-                }}
-              >
-                <span className="sr-only">
-                  Select {changeTitle(item)} · {item.id.slice(0, 8)}
-                </span>
-              </Checkbox>
+              <SelectRow id={item.id} selected={chosen} update={select}>
+                {changeTitle(item)} · {item.id.slice(0, 8)}
+              </SelectRow>
               <div className="min-w-0 space-y-3">
                 <Difference item={item} universe={universe} />
                 {failed.includes(item.id) && (

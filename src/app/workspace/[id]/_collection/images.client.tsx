@@ -1,16 +1,17 @@
 'use client';
+import { useCollection } from './context';
 import { TypeIcon } from './type-icon';
 import Image from 'next/image';
 import { useState } from 'react';
 import type { Entry, Lore } from '../../../../modules/lore';
-import { PictureEditor } from '../../../../ui/picture-editor.client';
+import { PictureEditor, PictureHint } from '../../../../ui/picture-editor.client';
 
 type Props = { entry: Pick<Entry, 'id' | 'name' | 'image'>; universeId: string };
 type Saved = { state: Lore; version: number; errors: string[] };
 
 const pictureUrl = (id: string, image: string) => '/api/lore/' + id + '/' + image;
 
-export function LoreImage({
+export function EntryImage({
   entry,
   universeId,
   original = false,
@@ -42,7 +43,7 @@ export function LoreImage({
   );
 }
 
-export function LorePictureEditor({
+export function EntryPictureEditor({
   entry,
   universeId,
   version,
@@ -51,15 +52,16 @@ export function LorePictureEditor({
   version: number;
   onSaved: (result: Saved) => void;
 }) {
+  const { labels, domain } = useCollection();
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted">
-        PNG, JPEG or WebP up to 2 MB. Picture changes save immediately.
-      </p>
+      <PictureHint kind={labels.picture} />
       <PictureEditor
-        kind="picture"
+        kind={labels.picture}
         url={entry.image ? pictureUrl(universeId, entry.image) + '?entry=' + entry.id : null}
-        endpoint={pictureUrl(universeId, entry.id)}
+        endpoint={
+          pictureUrl(universeId, entry.id) + (domain === 'character' ? '?domain=character' : '')
+        }
         version={version}
         onSaved={async (response) => {
           const saved = await response.json<Saved>();
@@ -68,7 +70,7 @@ export function LorePictureEditor({
       >
         {entry.image ? (
           <div className="size-24 overflow-hidden rounded-control border border-border">
-            <LoreImage entry={entry} universeId={universeId} />
+            <EntryImage entry={entry} universeId={universeId} />
           </div>
         ) : null}
       </PictureEditor>

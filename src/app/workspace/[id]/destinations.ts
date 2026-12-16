@@ -5,7 +5,13 @@ export const destinations = [
     '/lore',
     'Lore',
     'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
-    'Browse the people, places and ideas in this world.',
+    'Browse the places and ideas in this world.',
+  ],
+  [
+    '/characters',
+    'Characters',
+    'M16 21v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm3-3a4 4 0 0 1 0 7m1 3a5 5 0 0 1 3 5v2',
+    'Explore profiles, portraits and references to Lore.',
   ],
   [
     '/lore#types',

@@ -1,11 +1,12 @@
+import { CharacterFacts, Identity } from './character';
 import { useId, useRef, useState } from 'react';
 import { backlinks, effectiveFields, type Entry } from '../../../../modules/lore';
 import { Button, buttonClasses } from '../../../../ui/button';
 import { RichText } from '../../../../ui/rich-text.client';
 import { Icon } from '../../../../ui/icon';
-import { typePath, useLore } from './context';
+import { typePath, useCollection } from './context';
 import { Facts, fieldSources } from './fields';
-import { LoreImage } from './images.client';
+import { EntryImage } from './images.client';
 import { Removal } from './removal';
 import { excerpt } from './summary';
 import { TypeIcon } from './type-icon';
@@ -13,7 +14,8 @@ import { TypeIcon } from './type-icon';
 const link = (id: string) => '#entry/' + id;
 
 function MentionedIn({ entry, compact }: { entry: Entry; compact: boolean }) {
-  const { state, universeId } = useLore();
+  const { state, universeId, domain } = useCollection();
+  if (domain === 'character') return null;
   const incoming = backlinks(state, entry.id);
   if (!incoming.length) return null;
   const Title = compact ? 'h3' : 'h2';
@@ -30,7 +32,7 @@ function MentionedIn({ entry, compact }: { entry: Entry; compact: boolean }) {
                 className="flex items-center gap-3 py-3 text-foreground no-underline hover:text-primary"
               >
                 <span className="size-11 shrink-0 overflow-hidden rounded-control">
-                  <LoreImage entry={item} universeId={universeId} type={type} />
+                  <EntryImage entry={item} universeId={universeId} type={type} />
                 </span>
                 <span className="grid min-w-0 flex-1 gap-1">
                   <span className="font-serif font-medium leading-snug">{item.name}</span>
@@ -47,11 +49,12 @@ function MentionedIn({ entry, compact }: { entry: Entry; compact: boolean }) {
 }
 
 function EntryFacts({ entry }: { entry: Entry }) {
-  const { state } = useLore();
+  const { state, labels } = useCollection();
   const inherited = effectiveFields(state, entry.typeId);
   const type = state.types.find((item) => item.id === entry.typeId);
   return (
     <>
+      <CharacterFacts entry={entry} />
       {inherited.length > 0 && (
         <section>
           <h2 className="mb-2 text-lg">Type fields</h2>
@@ -64,7 +67,7 @@ function EntryFacts({ entry }: { entry: Entry }) {
       )}
       {entry.fields.length > 0 && (
         <section>
-          <h2 className="mb-2 text-lg">Entry-only fields</h2>
+          <h2 className="mb-2 text-lg">{labels.label}-only fields</h2>
           <Facts fields={entry.fields} values={entry.values} />
         </section>
       )}
@@ -74,7 +77,7 @@ function EntryFacts({ entry }: { entry: Entry }) {
 }
 
 function EntryHeader({ entry }: { entry: Entry }) {
-  const { state } = useLore();
+  const { state, labels } = useCollection();
   const [expanded, setExpanded] = useState(false);
   const panel = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -98,14 +101,14 @@ function EntryHeader({ entry }: { entry: Entry }) {
           <a href={'#edit/' + entry.id} className={buttonClasses('primary') + ' no-underline'}>
             <Icon path="M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4" />
             <span>
-              Edit<span className="max-sm:sr-only"> entry</span>
+              Edit<span className="max-sm:sr-only"> {labels.single}</span>
             </span>
           </a>
           <Button
             ref={trigger}
             variant="swatch"
-            aria-label="Entry actions"
-            title="Entry actions"
+            aria-label={labels.label + ' actions'}
+            title={labels.label + ' actions'}
             aria-expanded={expanded}
             aria-controls={panel}
             onClick={() => {
@@ -120,47 +123,50 @@ function EntryHeader({ entry }: { entry: Entry }) {
         {expanded && <Removal items={[entry]} destination="catalogue" />}
       </div>
       <h1 className="text-2xl tracking-tight sm:text-3xl">{entry.name}</h1>
+      <Identity entry={entry} />
     </header>
   );
 }
 
 function EntryText({ entry, compact }: { entry: Entry; compact: boolean }) {
-  const { state } = useLore();
+  const { targets, domain, universeId } = useCollection();
   if (!entry.description.length) return <p className="text-muted">No description yet.</p>;
   return (
     <RichText
       value={compact ? excerpt(entry.description) : entry.description}
-      targets={state.entries.filter((item) => !item.trashed)}
-      link={link}
+      targets={targets}
+      link={domain === 'character' ? (id) => '/workspace/' + universeId + '/lore' + link(id) : link}
     />
   );
 }
 
 function QuickDetails({ entry }: { entry: Entry }) {
-  const { state, universeId } = useLore();
+  const { state, universeId, labels } = useCollection();
   const fields = [...effectiveFields(state, entry.typeId), ...entry.fields];
   return (
     <article className="grid min-w-0 gap-3">
       {entry.image && (
         <div className="overflow-hidden rounded-control [&_img]:max-h-60">
-          <LoreImage entry={entry} universeId={universeId} original />
+          <EntryImage entry={entry} universeId={universeId} original />
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-primary">{typePath(state.types, entry.typeId)}</p>
         <div className="flex flex-wrap items-center gap-3">
           <a href={link(entry.id)} className={buttonClasses('primary') + ' no-underline'}>
-            Open entry
+            Open {labels.single}
           </a>
           <a href={'#edit/' + entry.id} className={buttonClasses('secondary') + ' no-underline'}>
-            Edit entry
+            Edit {labels.single}
           </a>
         </div>
       </div>
       <h2 className="text-2xl" aria-live="polite">
         {entry.name}
       </h2>
+      <Identity entry={entry} />
       <EntryText entry={entry} compact />
+      <CharacterFacts entry={entry} />
       {fields.length > 0 && <Facts fields={fields} values={entry.values} />}
       <MentionedIn entry={entry} compact />
     </article>
@@ -168,7 +174,7 @@ function QuickDetails({ entry }: { entry: Entry }) {
 }
 
 export function EntryDetails({ entry, compact = false }: { entry: Entry; compact?: boolean }) {
-  const { universeId } = useLore();
+  const { universeId } = useCollection();
   if (compact) return <QuickDetails entry={entry} />;
   return (
     <article className="grid max-w-6xl items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] lg:gap-8 xl:gap-12">
@@ -181,7 +187,7 @@ export function EntryDetails({ entry, compact = false }: { entry: Entry; compact
       <div className="contents lg:grid lg:gap-6">
         {entry.image && (
           <div className="order-1 min-w-0 overflow-hidden rounded-control">
-            <LoreImage entry={entry} universeId={universeId} original />
+            <EntryImage entry={entry} universeId={universeId} original />
           </div>
         )}
         <div className="order-3 grid min-w-0 gap-6 [&_dd]:text-base [&_dd]:font-semibold [&_dt]:text-base [&_dl>div]:py-3 [&_dl>div]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
