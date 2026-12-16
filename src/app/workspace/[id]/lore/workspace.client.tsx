@@ -41,7 +41,7 @@ function Pages({
   update: (criteria: Query) => void;
 }) {
   const [view, id] = route.split('/');
-  if (!route) return <p role="status">Loading loreâ€¦</p>;
+  if (!route) return <p role="status">Loading lore…</p>;
   if (view === 'catalogue') return <Catalogue criteria={criteria} update={update} />;
   if (view === 'trash') return <Trash />;
   if (view === 'types') return <Types />;
@@ -192,7 +192,7 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
             </Button>
           </div>
         )}
-        {busy && <p role="status">Saving changesâ€¦</p>}
+        {busy && <p role="status">Saving changes…</p>}
         <div className="grid min-w-0 gap-5" id="lore-page" tabIndex={-1} key={route}>
           <Pages route={route} criteria={criteria} update={update} />
         </div>

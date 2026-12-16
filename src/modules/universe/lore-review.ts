@@ -1,6 +1,6 @@
 import { and, eq, exists, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
-import { type Change, type Lore, backlinks } from '../lore';
+import { type Change, type Entry, type Lore, backlinks } from '../lore';
 import { cleanupLoreImages, stageLoreImage, verifyLoreImage } from '../lore/server';
 import { loreImageReferences, prepareLore, previewLore, snapshot } from './lore';
 import {
@@ -25,6 +25,41 @@ function category(change: Change) {
   if (change.op === 'entry' || change.op === 'type')
     return change.create ? 'lore.create' : 'lore.update';
   return 'lore.' + change.op;
+}
+
+function mentionLabels(state: Lore, change: Change, prior?: Entry) {
+  const names = new Map<string, string>();
+  const spans = change.op === 'entry' ? change.description : [];
+  for (const span of [...(prior?.description ?? []), ...spans])
+    if ('mention' in span) names.set(span.mention, 'Unavailable entry');
+  for (const entry of state.entries)
+    if (!entry.trashed && names.has(entry.id)) names.set(entry.id, entry.name);
+  return names;
+}
+
+function fieldLabels(state: Lore, change: Change, prior?: Entry) {
+  const mapping = change.op === 'restore' ? change.mapping : undefined;
+  const fields = new Set([
+    ...Object.keys(prior?.values ?? {}),
+    ...Object.keys(change.op === 'entry' ? change.values : {}),
+    ...Object.values(mapping ?? {}),
+  ]);
+  return [...state.types, prior?.snapshot, prior, 'fields' in change ? change : undefined]
+    .flatMap((item) => item?.fields ?? [])
+    .filter((field) => fields.has(field.id));
+}
+
+function labelsFor(state: Lore, change: Change) {
+  const prior = state.entries.find((r) => r.id === change.id);
+  const names = mentionLabels(state, change, prior);
+  const oldType = state.types.find((r) => r.id === change.id);
+  const ids = new Set([prior?.typeId, oldType?.parentId]);
+  if ('typeId' in change) ids.add(change.typeId);
+  if ('parentId' in change) ids.add(change.parentId);
+  for (const type of state.types) if (ids.has(type.id)) names.set(type.id, type.name);
+  if (prior?.snapshot) names.set(prior.typeId, prior.snapshot.name);
+  fieldLabels(state, change, prior).forEach((field) => names.set(field.id, field.name));
+  return Object.fromEntries(names);
 }
 
 function previous(state: Lore, id: string) {
@@ -83,7 +118,11 @@ async function submit(conn: Connection, input: Input, change: Change, fingerprin
       connectionId: conn.id,
       batchId: input.batchId ?? id,
       createdAt: now,
-      before: JSON.stringify({ ...previous(base.state, change.id), fingerprint }),
+      before: JSON.stringify({
+        ...previous(base.state, change.id),
+        labels: labelsFor(base.state, change),
+        fingerprint,
+      }),
       after: JSON.stringify(change),
       status,
       decidedAt: sql`case when (${status})='pending' then null else ${now} end`,

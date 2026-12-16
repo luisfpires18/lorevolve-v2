@@ -14,21 +14,29 @@ function Value({
   value,
   universe,
   preview,
+  labels,
 }: {
   field: string;
   value: unknown;
   universe: string;
   preview: boolean;
+  labels: Record<string, string>;
 }) {
   if (value == null || value === '') return <span className="text-muted">None</span>;
   if (field === 'coverKey' || field === 'iconKey' || field === 'image') {
     if (!preview || typeof value !== 'string') return <>Image on file at review time</>;
     return <ReviewImage field={field} universe={universe} value={value} />;
   }
-  return <>{readable(field, value)}</>;
+  return <>{readable(field, value, labels)}</>;
 }
 
-function readable(field: string, value: unknown) {
+function readable(field: string, value: unknown, labels: Record<string, string>) {
+  if ((field === 'typeId' || field === 'parentId') && typeof value === 'string')
+    return labels[value] ?? value;
+  return formatValue(field, value, labels);
+}
+
+function formatValue(field: string, value: unknown, labels: Record<string, string>) {
   if (field === 'fields' && Array.isArray(value)) {
     return (
       (value as Definition[])
@@ -46,14 +54,25 @@ function readable(field: string, value: unknown) {
   if (field === 'description' && Array.isArray(value)) {
     return (
       (value as Entry['description'])
-        .map((span) => ('mention' in span ? '@' + span.mention : span.text))
+        .map((span) =>
+          'mention' in span ? '@' + (labels[span.mention] ?? span.mention) : span.text,
+        )
         .join('') || 'None'
     );
   }
+  return formatMapping(field, value, labels);
+}
+
+function formatMapping(field: string, value: unknown, labels: Record<string, string>) {
   if (value && typeof value === 'object')
     return (
       Object.entries(value)
-        .map(([k, v]) => k + ' · ' + JSON.stringify(v))
+        .map(
+          ([k, v]) =>
+            (labels[k] ?? k) +
+            ' · ' +
+            (field === 'mapping' ? (labels[String(v)] ?? String(v)) : JSON.stringify(v)),
+        )
         .join('\n') || 'None'
     );
   return String(value);
@@ -98,7 +117,7 @@ function LoreSummary({ item }: { item: Proposal }) {
   return (
     <div>
       <h3 className="font-serif text-lg font-semibold">
-        {label[item.kind]} Â· {title}
+        {label[item.kind]} · {title}
       </h3>
       {item.kind === 'lore.erase' && item.status === 'pending' && (
         <p className="text-danger">
@@ -107,7 +126,7 @@ function LoreSummary({ item }: { item: Proposal }) {
       )}
       {affected.length > 0 && (
         <p>
-          Related records ({affected.length}) Â· {affected.join(', ')}
+          Related records ({affected.length}) · {affected.join(', ')}
         </p>
       )}
       <p className="text-sm text-muted">{String(after.id)}</p>
@@ -134,7 +153,7 @@ export function Difference({ item, universe }: { item: Proposal; universe: strin
         )
         .map((field) => (
           <div key={field}>
-            <h3 className="mb-1 font-semibold capitalize">{field.replace(/Key$/, '')}</h3>
+            <h3 className="mb-1 font-semibold capitalize">{field.replace(/(Key|Id)$/, '')}</h3>
             <dl className="grid gap-1 text-sm sm:grid-cols-2">
               {(['before', 'after'] as const).map((side) => (
                 <div
@@ -149,6 +168,7 @@ export function Difference({ item, universe }: { item: Proposal; universe: strin
                   <dd className="whitespace-pre-wrap">
                     <Value
                       field={field}
+                      labels={(item.before.labels ?? {}) as Record<string, string>}
                       value={item[side][field]}
                       universe={universe}
                       preview={item.status === 'pending'}

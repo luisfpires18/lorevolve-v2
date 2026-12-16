@@ -262,6 +262,8 @@ async function touch(page: Page) {
   await shot(page, 'preview-mobile');
   await link(page, 'Open entry').tap();
   await expect(link(page, 'Edit entry')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Quick preview' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1, name: blade })).toBeVisible();
   await page.goBack();
   await expect(button(page, 'Preview ' + blade)).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 940 });
