@@ -1,128 +1,87 @@
 import { useState } from 'react';
 import { descendants, effectiveFields, type LoreType, type Change } from '../../../../modules/lore';
 import { Field } from '../../../../ui/field';
+import {
+  CollectionTools,
+  NewLink,
+  SearchField,
+  NameOrder,
+  ViewSwitch,
+} from '../../../../ui/collection';
+import { usePreference } from '../../../../ui/use-preference';
+import { TypeBranch, typeTree } from './type-tree';
+import { LoreHeader } from './tabs';
 import { Button, buttonClasses } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
-import { useLore, usePreference, preview } from './context';
+import { useLore, preview } from './context';
 import { Definitions } from './definitions';
 import { fieldSources, Facts, TypePicker } from './fields';
-import { TypeIcon } from './type-icon';
-import { Icon } from '../icon';
+
 import { Removal } from './removal';
-
-interface Branch {
-  parent: string | null;
-  childrenByParent: Map<string | null, LoreType[]>;
-  collapsed: string[];
-  toggle: (id: string) => void;
-  level: number;
-  inherited: number;
-}
-
-function FieldCount({ type, inherited }: { type: LoreType; inherited: number }) {
-  return (
-    <span className="text-sm font-normal text-muted">
-      {type.fields.length} {type.fields.length === 1 ? 'field' : 'fields'} here
-      {inherited > 0 && <> · {inherited} inherited</>}
-    </span>
-  );
-}
-function TypeBranch(props: Branch) {
-  const { parent, childrenByParent, collapsed, toggle, level } = props;
-  return (
-    <ul
-      className={level > 0 && level < 5 ? 'ml-1 border-l border-border pl-1 sm:ml-5 sm:pl-3' : ''}
-    >
-      {childrenByParent.get(parent)?.map((type) => {
-        const children = childrenByParent.get(type.id);
-        const expanded = !collapsed.includes(type.id);
-        return (
-          <li key={type.id}>
-            <div className="flex items-center gap-1 rounded-control py-1 hover:bg-surface sm:gap-2">
-              {children ? (
-                <Button
-                  variant="swatch"
-                  aria-label={(expanded ? 'Collapse ' : 'Expand ') + type.name}
-                  aria-expanded={expanded}
-                  onClick={() => {
-                    toggle(type.id);
-                  }}
-                >
-                  <Icon path={expanded ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'} />
-                </Button>
-              ) : (
-                <span className="grid w-11 shrink-0 place-items-center text-muted">
-                  <TypeIcon name={type.name} />
-                </span>
-              )}
-              <a
-                className="link-row min-w-0 flex-1 flex-wrap gap-x-4 font-semibold text-foreground no-underline hover:underline"
-                href={'#type/' + type.id}
-              >
-                {type.name}
-                <FieldCount type={type} inherited={props.inherited} />
-              </a>
-              <a
-                href={'#new-type/' + type.id}
-                className="link-row min-w-11 justify-center gap-1 px-2 text-sm no-underline hover:underline"
-                aria-label={'Add subtype to ' + type.name}
-              >
-                <Icon path="M12 5v14M5 12h14" />
-                <span className="hidden sm:inline">Add subtype</span>
-              </a>
-            </div>
-            {children && expanded && (
-              <TypeBranch
-                {...props}
-                parent={type.id}
-                level={level + 1}
-                inherited={props.inherited + type.fields.length}
-              />
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 export function Types() {
   const { state, universeId } = useLore();
   const [value, setValue] = usePreference('lore:collapsed:' + universeId);
-  const collapsed = value.split(',').filter(Boolean);
+  const [view, setView] = usePreference('types:layout');
+  const [search, setSearch] = useState('');
+  const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+  const [hidden, setHidden] = useState<string[]>([]);
+  const collapsed = search.trim() ? hidden : value.split(',').filter(Boolean);
   function toggle(id: string) {
-    setValue(
-      (collapsed.includes(id) ? collapsed.filter((v) => v !== id) : [...collapsed, id]).join(','),
-    );
+    const next = collapsed.includes(id) ? collapsed.filter((v) => v !== id) : [...collapsed, id];
+    if (search.trim()) setHidden(next);
+    else setValue(next.join(','));
   }
-  const branches = new Map<string | null, LoreType[]>();
-  const active = state.types.filter((t) => !t.trashed).sort((a, b) => a.name.localeCompare(b.name));
-  for (const type of active) {
-    const branch = branches.get(type.parentId) ?? [];
-    branch.push(type);
-    branches.set(type.parentId, branch);
-  }
+  const active = state.types.filter((t) => !t.trashed);
+  const branches = typeTree(active, search, order);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1>Lore types</h1>
-        <a href="#new-type" className={buttonClasses('primary') + ' no-underline'}>
-          New type
-        </a>
-      </div>
-      <p className="text-muted">
-        {active.length
-          ? 'Select a type to edit its name, parent or fields. Subtypes inherit all parent fields.'
-          : 'Create your first type, such as Rune or Profession, before adding entries.'}
-      </p>
-      <TypeBranch
-        parent={null}
-        level={0}
-        inherited={0}
-        childrenByParent={branches}
-        toggle={toggle}
-        collapsed={collapsed}
-      />
+      <LoreHeader route="types" total={active.length}>
+        <NewLink href="#new-type">New type</NewLink>
+      </LoreHeader>
+      {active.length > 0 && (
+        <CollectionTools>
+          <SearchField
+            label="Search types"
+            value={search}
+            update={(v) => {
+              setSearch(v);
+              setHidden([]);
+            }}
+          />
+          <NameOrder value={order} update={setOrder} />
+          <ViewSwitch
+            list={view !== 'cards'}
+            change={(list) => {
+              setView(list ? 'list' : 'cards');
+            }}
+          />
+        </CollectionTools>
+      )}
+      {!active.length ? (
+        <p className="text-muted">
+          Create your first type, such as Rune or Profession, before adding entries.
+        </p>
+      ) : !branches.size ? (
+        <p role="status" className="text-muted">
+          No matching types. Try another name.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-muted">
+            Select a type to edit its name, parent or fields. Subtypes inherit all parent fields.
+          </p>
+          <TypeBranch
+            parent={null}
+            level={0}
+            grid={view === 'cards'}
+            inherited={0}
+            childrenByParent={branches}
+            toggle={toggle}
+            collapsed={collapsed}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -216,7 +175,7 @@ export function EditType({ type, parent }: { type?: LoreType; parent?: string })
           <Button type="submit" disabled={busy || !!warning}>
             Save type
           </Button>
-          <a href="#types" className="link-row">
+          <a href="#types" className={buttonClasses('quiet') + ' no-underline'}>
             Cancel
           </a>
         </div>

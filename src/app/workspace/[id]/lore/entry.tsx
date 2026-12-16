@@ -5,7 +5,7 @@ import {
   type Definition,
   type Change,
 } from '../../../../modules/lore';
-import { Button } from '../../../../ui/button';
+import { Button, buttonClasses } from '../../../../ui/button';
 import { Field } from '../../../../ui/field';
 import { Notice } from '../../../../ui/notice';
 import { RichTextEditor } from '../../../../ui/rich-text.client';
@@ -183,7 +183,10 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
         <h1>{entry ? 'Edit entry' : 'New entry'}</h1>
         {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
         <div className="ml-auto flex items-center gap-4">
-          <a href={entry ? link(id) : '#catalogue'} className="link-row text-foreground">
+          <a
+            href={entry ? link(id) : '#catalogue'}
+            className={buttonClasses('quiet') + ' no-underline'}
+          >
             Cancel
           </a>
           <Button type="submit" disabled={busy || !!warning || !typeId}>

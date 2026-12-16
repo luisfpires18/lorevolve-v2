@@ -1,5 +1,6 @@
 'use client';
 
+import { usePicture } from './accent-settings.client';
 import { useHydrated } from '../../ui/use-hydrated';
 import Image from 'next/image';
 import { useId, useRef, useState, useEffect } from 'react';
@@ -58,11 +59,11 @@ function Picture({ version, initial }: { version: string | null; initial: string
   );
 }
 
-export function AvatarForm({ version, initial }: { version: string | null; initial: string }) {
+export function AvatarForm({ initial }: { initial: string }) {
   const hydrated = useHydrated();
   const hint = useId();
   const trigger = useRef<HTMLElement | null>(null);
-  const [current, setCurrent] = useState(version);
+  const [current, setCurrent] = usePicture();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');

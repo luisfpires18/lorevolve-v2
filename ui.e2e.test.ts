@@ -118,6 +118,8 @@ test('keyboard reaches every control in order with a visible focus ring', async 
   await expect(skip).toBeInViewport();
   // Arrow keys move through the theme options.
   await openMenu(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
   await system.focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('header').getByRole('radio', { name: 'Light' })).toBeChecked();

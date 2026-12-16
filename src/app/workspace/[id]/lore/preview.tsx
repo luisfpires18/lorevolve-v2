@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Icon } from '../icon';
+import { Icon } from '../../../../ui/icon';
 import { Button } from '../../../../ui/button';
 import type { Entry } from '../../../../modules/lore';
 import { EntryDetails } from './profile';

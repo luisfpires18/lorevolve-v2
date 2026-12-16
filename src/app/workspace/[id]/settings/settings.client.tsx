@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { useSavedColour } from '@/app/account/accent-settings.client';
 import type { Universe } from '@/modules/universe';
 import { accentTokens, validHex } from '@/ui/accent';
 import { AccentPicker } from '@/ui/accent-picker.client';
@@ -12,8 +13,6 @@ type Details = Pick<Universe, 'name' | 'description' | 'accent'>;
 
 interface SettingsProps {
   initial: Details;
-  accountAccent: string;
-  enabled: boolean;
   save: (patch: Details) => Promise<string>;
   children: ReactNode;
 }
@@ -40,11 +39,9 @@ function Preview({ colour, name }: { colour: string; name: string }) {
 function Appearance({
   name,
   accent,
-  enabled,
-  accountAccent,
   setAccent,
-}: Pick<SettingsProps, 'enabled' | 'accountAccent'> &
-  Pick<Details, 'name' | 'accent'> & { setAccent: (value: string | null) => void }) {
+}: Pick<Details, 'name' | 'accent'> & { setAccent: (value: string | null) => void }) {
+  const { accent: accountAccent, useUniverseAccent: enabled } = useSavedColour();
   return (
     <>
       <div className="mt-3">
@@ -86,13 +83,7 @@ function changed(initial: Details, current: Details) {
   );
 }
 
-export function UniverseSettings({
-  initial,
-  accountAccent,
-  enabled,
-  save,
-  children,
-}: SettingsProps) {
+export function UniverseSettings({ initial, save, children }: SettingsProps) {
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
   const [accent, setAccent] = useState(initial.accent);
@@ -150,13 +141,7 @@ export function UniverseSettings({
             maxLength={2000}
             rows={4}
           />
-          <Appearance
-            accent={accent}
-            name={name}
-            enabled={enabled}
-            accountAccent={accountAccent}
-            setAccent={setAccent}
-          />
+          <Appearance accent={accent} name={name} setAccent={setAccent} />
           {error && <Notice tone="error">{error}</Notice>}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={!dirty || !valid}>

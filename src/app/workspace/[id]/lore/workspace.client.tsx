@@ -151,12 +151,12 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
     >
       <div
         className={
-          route === 'catalogue' || route.startsWith('entry/')
+          ['catalogue', 'types', 'trash'].includes(route) || route.startsWith('entry/')
             ? 'grid gap-5 wrap-anywhere'
             : 'grid max-w-6xl gap-5 wrap-anywhere'
         }
       >
-        {route && route !== 'catalogue' && <Tabs route={route} />}
+        {route && !['catalogue', 'types', 'trash'].includes(route) && <Tabs route={route} />}
         {snapshot.errors.length > 0 && (
           <Notice tone="error" ref={errors}>
             {snapshot.errors.join(' ')}

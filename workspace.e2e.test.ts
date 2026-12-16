@@ -31,18 +31,32 @@ test('the account menu works by keyboard and closes when it should', async ({ pa
   // Tab continues from the button into the panel, in reading order.
   await menuButton(page).focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Workspace', exact: true })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Account profile', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(menuButton(page)).toBeFocused();
 
   // Focus leaving the panel closes it; so does a click outside.
   await openMenu(page);
-  await page.getByRole('link', { name: 'Manage your account' }).focus();
+  await page.getByRole('textbox', { name: 'Universe name' }).focus();
   await expect(panel).toBeHidden();
   await openMenu(page);
   await page.getByRole('heading', { level: 1 }).click();
   await expect(panel).toBeHidden();
+
+  await openMenu(page);
+  await panel.getByRole('button', { name: 'Settings', exact: true }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(panel).toBeHidden();
+  await expect(dialog.getByRole('button', { name: 'Close Settings' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('radio', { checked: true })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Save accent' })).toBeEnabled();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(menuButton(page)).toBeFocused();
 
   // Following a link in the menu closes it.
   await openMenu(page);
@@ -107,7 +121,8 @@ test('two accounts in one browser never see each other', async ({ page }) => {
   await expect(menuButton(page)).toContainText('Bea');
 
   await page.context().clearCookies();
-  await page.getByRole('link', { name: 'Manage your account' }).click();
+  await openMenu(page);
+  await page.getByRole('link', { name: 'Account profile' }).click();
   await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
   // The header was rendered for B and is not rendered again on a client navigation: it must go.
   await expect(menuButton(page)).toHaveCount(0);
@@ -179,6 +194,20 @@ test('private universes keep separate identities across reloads, switches and de
   await expect(page.getByRole('navigation', { name: 'Universe' })).toBeHidden();
   await page.getByRole('button', { name: 'Show sidebar' }).click();
   await page.getByRole('link', { name: 'Switch universe' }).click();
+  const search = page.getByRole('searchbox', { name: 'Search universes' });
+  await search.fill('Quiet Rivers');
+  await expect(page.getByRole('status')).toContainText(['1', 'No matching universes']);
+  await search.fill('western');
+  await expect(page.getByRole('link', { name })).toBeVisible();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(search).toHaveValue('western');
+  const create = page.getByRole('button', { name: 'New universe' });
+  await create.click();
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(create).toBeFocused();
+  await create.click();
+  await expect(field).toBeFocused();
   await field.fill(name);
   await submit.click();
   await expect(heading).toBeVisible();

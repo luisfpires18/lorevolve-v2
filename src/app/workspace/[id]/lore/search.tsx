@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { Query } from '../../../../modules/lore';
-import { Icon } from '../icon';
+import { Icon } from '../../../../ui/icon';
 import { Button } from '../../../../ui/button';
-import { Field } from '../../../../ui/field';
+import { CollectionTools, SearchField, NameOrder } from '../../../../ui/collection';
 import { Select } from '../../../../ui/select';
 import { TypePicker, ValueInput, withValue } from './fields';
 import { typePath, useLore } from './context';
@@ -52,23 +52,14 @@ export function Search({ criteria, update, children }: SearchProps & { children:
 
   return (
     <div className="grid gap-3 max-md:has-[button[aria-expanded=false]]:sticky max-md:top-0 max-md:z-10 max-md:bg-background max-md:py-1">
-      <div className="flex flex-wrap items-center justify-between gap-1 sm:justify-start sm:gap-3 [&_label]:sr-only">
-        <div className="relative min-w-40 flex-1 basis-full sm:basis-40 [&_input]:pl-10">
-          <span className="absolute left-3 top-3 pointer-events-none text-muted">
-            <Icon path="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6" />
-          </span>
-          <Field
-            placeholder="Search lore"
-            label="Search lore"
-            name="search"
-            type="search"
-            maxLength={160}
-            value={q}
-            onChange={(event) => {
-              update({ ...criteria, q: event.target.value });
-            }}
-          />
-        </div>
+      <CollectionTools>
+        <SearchField
+          label="Search lore"
+          value={q}
+          update={(value) => {
+            update({ ...criteria, q: value });
+          }}
+        />
         {!expanded && <div className="hidden w-40 lg:block">{typePicker}</div>}
         <Button
           variant="quiet"
@@ -83,25 +74,19 @@ export function Search({ criteria, update, children }: SearchProps & { children:
             <span className="max-[23rem]:sr-only">{filteredLabel(count)}</span>
           </span>
         </Button>
-        <div className="w-24">
-          <Select
-            label="Sort by name"
-            value={sort}
-            onChange={(e) => {
-              update({ ...criteria, sort: e.target.value === 'desc' ? 'desc' : 'asc' });
-            }}
-          >
-            <option value="asc">A to Z</option>
-            <option value="desc">Z to A</option>
-          </Select>
-        </div>
+        <NameOrder
+          value={sort === 'desc' ? 'desc' : 'asc'}
+          update={(value) => {
+            update({ ...criteria, sort: value });
+          }}
+        />
         {children}
         {canReset(q, count, sort, extra) && (
           <Button variant="quiet" onClick={reset}>
             Reset filters
           </Button>
         )}
-      </div>
+      </CollectionTools>
       {expanded && (
         <div className="grid gap-3 rounded-control bg-surface p-4 sm:grid-cols-2">
           {typePicker}

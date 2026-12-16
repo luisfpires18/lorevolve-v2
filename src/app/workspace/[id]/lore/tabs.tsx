@@ -1,5 +1,7 @@
-import { Icon } from '../icon';
-import { Button } from '../../../../ui/button';
+import type { ReactNode } from 'react';
+import { CollectionHeader } from '../../../../ui/collection';
+import { Icon } from '../../../../ui/icon';
+import { Button, buttonClasses } from '../../../../ui/button';
 
 export function Tabs({ route }: { route: string }) {
   const current = route.split('/')[0];
@@ -18,18 +20,61 @@ export function Tabs({ route }: { route: string }) {
             : view.charAt(0).toUpperCase() + view.slice(1)}
         </a>
       ))}
-      {['types', 'trash', 'catalogue'].includes(route) && (
-        <Button
-          variant="swatch"
-          aria-label="Refresh lore"
-          title="Refresh lore"
-          onClick={() => {
-            location.reload();
-          }}
-        >
-          <Icon path="M20 5v5h-5M4 19v-5h5M4 10a8 8 0 0 1 15-2l1 2M20 14a8 8 0 0 1-15 2l-1-2" />
-        </Button>
-      )}
     </nav>
+  );
+}
+
+const titles = { catalogue: 'Lore', types: 'Lore types', trash: 'Trash' };
+export function LoreHeader({
+  route,
+  total,
+  children,
+}: {
+  route: keyof typeof titles;
+  total: number;
+  children?: ReactNode;
+}) {
+  const count =
+    route === 'catalogue' ? (
+      <>
+        {total} <span className="max-sm:sr-only">{total === 1 ? 'entry' : 'entries'}</span>
+      </>
+    ) : (
+      total
+    );
+  return (
+    <CollectionHeader
+      title={titles[route]}
+      count={count}
+      tools={
+        <>
+          <div className="collapsed-routes hidden [&_a[aria-current=page]]:hidden [&_a[data-view=catalogue]]:hidden">
+            <Tabs route={route} />
+          </div>
+          <Button
+            variant="swatch"
+            aria-label="Refresh lore"
+            title="Refresh lore"
+            onClick={() => {
+              location.reload();
+            }}
+          >
+            <Icon path="M20 5v5h-5M4 19v-5h5M4 10a8 8 0 0 1 15-2l1 2M20 14a8 8 0 0 1-15 2l-1-2" />
+          </Button>
+        </>
+      }
+    >
+      {route !== 'catalogue' && (
+        <a
+          className={buttonClasses('quiet') + ' no-underline'}
+          href="#catalogue"
+          title="Back to lore"
+        >
+          <Icon path="M19 12H5m7-7-7 7 7 7" />
+          <span className="max-lg:sr-only lg:ml-2">Back to lore</span>
+        </a>
+      )}
+      {children}
+    </CollectionHeader>
   );
 }

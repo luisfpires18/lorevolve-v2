@@ -1,9 +1,16 @@
 'use client';
 
 import { useId, useState, useSyncExternalStore } from 'react';
+import { Icon } from './icon';
 import { THEME_KEY, THEMES, type Theme } from './theme';
 
 const LABELS: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+const symbols = {
+  system: 'M3 4h18v13H3zM12 17v3m-4 0h8',
+  light:
+    'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+  dark: 'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',
+};
 const CHANGE = 'themechange';
 // Both account controls share one queue in the browser, including across route transitions.
 let saving = Promise.resolve();
@@ -60,12 +67,23 @@ export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }
   };
   return (
     <>
-      <fieldset className="flex rounded-control bg-rail p-0.5">
+      <fieldset
+        className={
+          save
+            ? 'grid w-full max-w-lg grid-cols-3 gap-1 rounded-control bg-rail p-1'
+            : 'flex rounded-control bg-rail p-0.5'
+        }
+      >
         <legend className="sr-only">Theme</legend>
         {THEMES.map((theme) => (
           <label
             key={theme}
-            className="flex min-h-11 cursor-pointer items-center rounded-inner px-2 text-sm sm:px-3 font-medium text-muted transition-control hover:text-foreground has-checked:bg-highlight has-checked:text-primary has-checked:font-semibold has-checked:underline has-checked:underline-offset-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+            className={
+              (save
+                ? 'flex-col gap-1 py-1 sm:flex-row sm:gap-2 has-checked:bg-action has-checked:text-action-foreground hover:has-checked:text-action-foreground'
+                : 'has-checked:bg-highlight has-checked:text-primary has-checked:underline has-checked:underline-offset-4') +
+              ' flex justify-center min-h-11 cursor-pointer items-center rounded-inner px-2 text-sm sm:px-3 font-medium text-muted transition-control hover:text-foreground has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
+            }
           >
             <input
               type="radio"
@@ -81,6 +99,7 @@ export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }
               }}
               className="sr-only"
             />
+            {save && <Icon path={symbols[theme]} />}
             {LABELS[theme]}
           </label>
         ))}
