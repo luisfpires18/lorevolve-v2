@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Button } from '@/ui/button';
 import { Checkbox } from '@/ui/checkbox';
+import { useHydrated } from '@/ui/use-hydrated';
 import { Notice } from '@/ui/notice';
 import { Difference, type Proposal } from './difference';
 
@@ -48,6 +49,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
   const [failed, setFailed] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const hydrated = useHydrated();
   const [busy, start] = useTransition();
   const pending = changes.filter((c) => c.status === 'pending');
   const history = changes.filter((c) => c.status !== 'pending');
@@ -79,12 +81,12 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
       const retry = results.filter((item) => item.status === 'failed').map((item) => item.id);
       setFailed((previous) => previous.filter((id) => !items.includes(id)).concat(retry));
       select((previous) => previous.filter((id) => !items.includes(id) || retry.includes(id)));
-      setMessage(results.map((item) => `${item.id.slice(0, 8)} · ${item.status}`).join(', '));
+      setMessage(results.map((item) => `${item.id.slice(0, 8)} � ${item.status}`).join(', '));
     });
   }
   return (
     <div className="mt-4 max-w-4xl space-y-6 wrap-anywhere">
-      <fieldset disabled={busy} className="min-w-0 border-y border-border py-3">
+      <fieldset disabled={!hydrated || busy} className="min-w-0 border-y border-border py-3">
         <legend className="sr-only">Approval settings</legend>
         <Checkbox checked={automatic} onChange={policy}>
           Automatically approve new changes in this universe
@@ -94,10 +96,10 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
           deletions still need your approval.
         </p>
       </fieldset>
-      {busy && <Notice>Saving…</Notice>}
+      {busy && <Notice>Saving.</Notice>}
       {message && <Notice>{message}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
-      <fieldset disabled={busy} className="min-w-0">
+      <fieldset disabled={!hydrated || busy} className="min-w-0">
         <legend className="sr-only">Pending decisions</legend>
         <h2>Pending ({pending.length})</h2>
         {!pending.length && <p className="mt-2 text-muted">No changes waiting for review.</p>}
