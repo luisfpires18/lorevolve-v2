@@ -4,7 +4,17 @@
 
 Extract the package and open [review.html](review.html). The gallery loads its files locally. The Compare section pairs approved concepts and V1 component fixtures with V2. Local workflow and Responsive show the desktop, phone, tablet and installed browser checks. Dev deployment shows the merged Worker. Three recordings cover [the workspace](local/lore.webm), [picture framing](local/pictures.webm) and [MCP decisions](local/review.webm). The sign-in and token exchange are outside the recordings.
 
-## Delivered revision
+## Workspace update
+
+[PR #81](https://github.com/luisfpires18/lorevolve-v2/pull/81) · [2e01a4cce82c7b402a1db33127920e1dfdad7cc8](https://github.com/luisfpires18/lorevolve-v2/commit/2e01a4cce82c7b402a1db33127920e1dfdad7cc8) · [CI](https://github.com/luisfpires18/lorevolve-v2/actions/runs/49781613950) · [Dev verification](https://github.com/luisfpires18/lorevolve-v2/actions/runs/49781633114/attempts/3)
+
+The selected universe now fills the browser width. The desktop sidebar includes the universe name and collapse button. At tablet widths a drawer frees another column for results. The catalogue groups navigation, selection and creation above search. Fewer borders separate the sections. Reading and editing stay left-aligned with a 64rem limit.
+
+The first section of the [gallery](review.html) compares the original layout with the update. At [1440 px](workspace/catalogue-dark-1440.png) the catalogue grows from 816 to 1,136 px and from three to four columns. At [1920 px](workspace/catalogue-light-1920.png) it spans 1,616 px and six columns. At [768 px](workspace/catalogue-light-768.png) it fits two. The previous captures and the remainder of this report document the original M4 delivery.
+
+Checked dark and light at 320, 390, 768, 1024, 1440 and 1920 px. The regression test measures available width and card columns alongside accessibility and overflow. All seven local workspace and Lore browser cases passed. Final CI passed all 169 unit and Worker tests and 62 Chromium cases. The deployed [preview](workspace/dev/preview.png) and [approval screen](workspace/dev/ai-Approve.png) show the updated layout. Two earlier runs timed out at universe creation and token issuance. The unchanged third run passed on dev version 70299856-53bb-4521-9a2c-665d591c19cd. The dev job verified both accounts, MCP and fixture removal. Production was left untouched.
+
+## Original milestone revision
 
 | Change | Squash commit | Verification |
 | --- | --- | --- |
