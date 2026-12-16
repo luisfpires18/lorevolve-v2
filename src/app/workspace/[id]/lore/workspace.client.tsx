@@ -62,6 +62,9 @@ function useRestorePosition(route: string) {
     // Browser history restoration and dialog teardown can reset focus during
     // the navigation task. Restore the opener after both have completed.
     const frame = requestAnimationFrame(() => {
+      // The user may already have skipped the rail or focused a control in the new view.
+      if (document.activeElement?.matches('#universe-content, a[href="#main"], #lore-page *'))
+        return;
       window.scrollTo(0, y);
       const target = route === 'catalogue' ? document.getElementById(opener.current) : null;
       if (target) target.focus({ preventScroll: true });
