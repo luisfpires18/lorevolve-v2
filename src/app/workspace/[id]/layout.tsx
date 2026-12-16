@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { readUniverse } from '../../../modules/universe/server';
 import { requireActor } from '../../actor';
+import './shell.css';
 import { WorkspaceNavigation } from './navigation.client';
 
 export default async function SelectedLayout({
@@ -21,7 +22,14 @@ export default async function SelectedLayout({
       <style id="universe-accent">
         {accentRule(effectiveAccent(actor, universe.accent ?? undefined), true)}
       </style>
-      <WorkspaceNavigation id={universe.id} name={universe.name}>
+      <WorkspaceNavigation
+        universe={{
+          id: universe.id,
+          name: universe.name,
+          iconKey: universe.iconKey,
+          coverKey: universe.coverKey,
+        }}
+      >
         {children}
       </WorkspaceNavigation>
     </>

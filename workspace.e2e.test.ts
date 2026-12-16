@@ -202,3 +202,56 @@ test('private universes keep separate identities across reloads, switches and de
   await page.goto('/workspace');
   await expect(page.getByRole('heading', { name: 'No universes yet' })).toBeVisible();
 });
+test('the universe rail follows keyboard navigation, hash history and responsive changes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await register(page, 'Mira Vale');
+  await page.goto('/workspace');
+  const name = 'Saltmere ' + 'x'.repeat(90);
+  await page.getByLabel('Universe name').fill(name);
+  await page.getByRole('button', { name: 'Create universe' }).click();
+  const nav = page.getByRole('navigation', { name: 'Universe' });
+  const active = (label: string) =>
+    expect(nav.getByRole('link', { name: label, exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  await active('Overview');
+  const base = page.url();
+  await nav.getByRole('link', { name: 'Types', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await active('Types');
+  await expect(page.getByRole('heading', { name: 'Lore types' })).toBeVisible();
+  await nav.getByRole('link', { name: 'Trash', exact: true }).click();
+  await active('Trash');
+  await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
+  await expect(page.locator('#universe-content')).toBeFocused();
+  await expect(page).toHaveURL(/#trash$/);
+  await page.goBack();
+  await active('Types');
+  await page.goto(base + '/changes');
+  await active('AI Changes');
+  await nav.getByRole('link', { name: 'MCP connections' }).click();
+  await active('MCP connections');
+  await page.getByRole('button', { name: 'Hide sidebar' }).click();
+  await openMenu(page);
+  await expect(page.getByRole('navigation', { name: 'Account' })).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(menuButton(page)).toBeFocused();
+  await page.getByRole('button', { name: 'Show sidebar' }).click();
+  await active('MCP connections');
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    if (width < 1024) {
+      const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+      await trigger.press('Enter');
+      await active('MCP connections');
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
+    }
+  }
+});
