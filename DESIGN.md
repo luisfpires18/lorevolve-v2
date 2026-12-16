@@ -309,3 +309,5 @@ Difference shares operation titles, profile changes and private previews with th
 Keep the extra human confirmation for permanent deletion across both collections. Accept entry
 pictures and portraits up to 6 MiB through the shared upload and MCP paths. Keep universe
 and account limits independent.
+
+The temporary dev transfer uses Field, Button and Notice with the same versioned portrait upload as PictureEditor. Preview counts before creating records and skip existing IDs.
