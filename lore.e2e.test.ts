@@ -142,6 +142,9 @@ async function create(page: Page) {
   await link(page, 'Back to lore').click();
 }
 async function sizes(page: Page) {
+  // The hash change replaces the article with the catalogue after the link click.
+  await expect(button(page, 'Preview ' + blade)).toBeVisible();
+  const grid = page.locator('#lore-page ul');
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme });
     for (const width of [1920, 1440, 1024, 768, 390, 320]) {
@@ -150,12 +153,11 @@ async function sizes(page: Page) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
-      const catalogue = page.locator('#lore-page');
-      const bounds = await catalogue.boundingBox();
-      expect(bounds?.width).toBeGreaterThanOrEqual(width - (width >= 1024 ? 320 : 64));
-      const columns = await catalogue
-        .locator('ul')
-        .evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+      const { available, columns } = await grid.evaluate((element) => ({
+        available: element.clientWidth,
+        columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      }));
+      expect(available).toBeGreaterThanOrEqual(width - (width >= 1024 ? 320 : 64));
       const minimum = width >= 1920 ? 6 : width >= 1440 ? 4 : width >= 768 ? 2 : 1;
       expect(columns).toBeGreaterThanOrEqual(minimum);
       const { violations } = await new AxeBuilder({ page }).analyze();
