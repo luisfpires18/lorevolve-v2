@@ -18,6 +18,9 @@ test('review proposals individually and in a batch before changing the policy', 
   const id = new URL(page.url()).pathname.split('/').pop();
   if (!id) throw new Error('Missing universe');
   const call = await connectMcp(page, id);
+  await expect(page.getByLabel('token', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Access to ' + name })).toBeVisible();
+  await expect(page.getByText(/permanent deletions always require your approval/)).toBeVisible();
   const current = () => call('current_universe', {});
   const { version } = await current();
   const batchId = randomUUID();
@@ -35,6 +38,8 @@ test('review proposals individually and in a batch before changing the policy', 
   const policy = page.getByRole('checkbox', { name: /Automatically approve/ });
   await expect(policy).not.toBeChecked();
   const draft = page.getByRole('article').filter({ hasText: 'First draft' });
+  await expect(draft.getByRole('heading', { name: 'Edit universe' })).toBeVisible();
+  await expect(draft).toContainText('Integration client');
   await expect(draft).toContainText('before');
   await expect(draft).toContainText('after');
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -54,6 +59,11 @@ test('review proposals individually and in a batch before changing the policy', 
   await draft.getByRole('button', { name: 'Reject' }).press('Enter');
   await expect(draft).toContainText('rejected');
   expect((await current()).description).toBe('');
+  const summary = draft.locator('summary');
+  await expect(draft.getByText('First draft')).toBeHidden();
+  await summary.press('Enter');
+  await expect(draft.getByText('First draft')).toBeVisible();
+  await summary.press('Space');
   await policy.press('Space');
   await expect(policy).toBeChecked();
   await expect(page.getByRole('heading', { name: 'Pending (2)' })).toBeVisible();
@@ -119,6 +129,7 @@ test('review proposals individually and in a batch before changing the policy', 
   await expect(page.getByLabel('URL', { exact: true })).toHaveValue(/winter-isles-/);
   await page.getByRole('button', { name: 'Revoke access' }).click();
   await expect(page.getByText('No clients have access.')).toBeVisible();
+  await expect(page.getByText('Access revoked for Integration client.')).toBeVisible();
   await call.expectDenied();
   await page.goto('/workspace');
   await expect(page.locator('#universe-accent')).toHaveCount(0);

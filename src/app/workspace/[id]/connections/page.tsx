@@ -6,7 +6,7 @@ import { mcpUrl } from '../../../../modules/universe';
 import { changeConnection } from './actions';
 import { Connections } from './connections.client';
 
-export const metadata = { title: 'AI connections' };
+export const metadata = { title: 'MCP connections' };
 export default async function ConnectionsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const actor = await requireActor('/workspace/' + id + '/connections');
@@ -15,7 +15,7 @@ export default async function ConnectionsPage({ params }: { params: Promise<{ id
   return (
     <>
       <SessionCheck actor={actor.id} />
-      <h1>AI connections</h1>
+      <h1>MCP connections</h1>
       <Connections
         initial={await listConnections(actor, id)}
         name={universe.name}

@@ -27,8 +27,8 @@ function Preview({ colour, name }: { colour: string; name: string }) {
           key={mode}
           className={`universe-preview flex min-w-0 items-center gap-3 rounded-control border border-border bg-background p-3 text-foreground ${mode === 'Light' ? 'scheme-light' : 'scheme-dark'}`}
         >
-          <span className="text-sm">{mode}</span>
-          <span className="truncate rounded-inner bg-primary px-2 py-1 text-sm font-medium text-primary-foreground">
+          <span className="text-sm text-muted">{mode}</span>
+          <span className="truncate font-serif font-medium text-primary">
             {name.trim() || 'Universe'}
           </span>
         </div>
@@ -47,8 +47,8 @@ function Appearance({
   Pick<Details, 'name' | 'accent'> & { setAccent: (value: string | null) => void }) {
   return (
     <>
-      <div className="mt-2 border-t border-border pt-6">
-        <h2>Appearance</h2>
+      <div className="mt-3">
+        <h2 className="text-lg">Appearance</h2>
         <p className="mt-1 text-sm text-muted">
           {accent === null
             ? 'Using your account colour.'
@@ -119,14 +119,16 @@ export function UniverseSettings({
   }
 
   return (
-    <div className="mt-6 max-w-2xl">
+    <div className="mt-6 grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)] xl:gap-10">
       <form
+        className="min-w-0"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
-        <fieldset disabled={busy} className="grid min-w-0 gap-5">
+        <fieldset disabled={busy} className="grid min-w-0 gap-4">
+          <legend className="mb-4 font-serif text-lg font-semibold">World details</legend>
           <Field
             name="name"
             label="Name"
@@ -154,7 +156,7 @@ export function UniverseSettings({
             enabled={enabled}
             accountAccent={accountAccent}
             setAccent={setAccent}
-          />{' '}
+          />
           {error && <Notice tone="error">{error}</Notice>}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={!dirty || !valid}>
@@ -176,9 +178,11 @@ export function UniverseSettings({
           </div>
         </fieldset>
       </form>
-      <fieldset disabled={dirty || busy} className="mt-8 min-w-0 border-t border-border pt-6">
+      <fieldset disabled={dirty || busy} className="min-w-0 rounded-control bg-surface p-5">
+        <legend className="sr-only">Universe artwork</legend>
+        <h2 className="mb-3 text-lg">Universe artwork</h2>
         {dirty && (
-          <p className="mb-4 text-sm text-muted">
+          <p role="status" className="mb-4 text-sm font-medium">
             Save or discard your edits before changing images.
           </p>
         )}
