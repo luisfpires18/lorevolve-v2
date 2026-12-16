@@ -205,15 +205,15 @@ export function Catalogue({ criteria, update }: SearchProps) {
           >
             <Button
               variant="quiet"
-              aria-label="Cards"
-              title="Cards"
+              aria-label="Grid"
+              title="Grid"
               aria-pressed={view !== 'list'}
               onClick={() => {
                 setView('cards');
               }}
             >
               <Icon path="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
-              <span className="hidden pl-2 xl:inline">Cards</span>
+              <span className="hidden pl-2 xl:inline">Grid</span>
             </Button>
             <Button
               variant="quiet"

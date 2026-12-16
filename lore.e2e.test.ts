@@ -179,7 +179,7 @@ async function sizes(page: Page) {
   await shot(page, 'preview');
   const dialog = page.getByRole('dialog', { name: 'Quick preview' });
   await expect(dialog).toContainText(blade);
-  await button(page, 'Cards').click();
+  await button(page, 'Grid').click();
   await expect(dialog).toContainText(blade);
   await expect(preview).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Next entry').click();
@@ -192,7 +192,7 @@ async function sizes(page: Page) {
   await button(page, 'Select entries').click();
   const selected = page.getByRole('checkbox', { name: 'Select ' + blade });
   await selected.check();
-  await button(page, 'Cards').click();
+  await button(page, 'Grid').click();
   await expect(selected).toBeChecked();
   await button(page, 'List').click();
   await expect(selected).toBeChecked();
@@ -298,7 +298,7 @@ async function conflict(page: Page) {
 
 async function touch(page: Page) {
   await page.setViewportSize({ width: 390, height: 820 });
-  await button(page, 'Cards').tap();
+  await button(page, 'Grid').tap();
   await button(page, 'Preview ' + blade).tap();
   await shot(page, 'preview-mobile');
   await link(page, 'Open entry').tap();
