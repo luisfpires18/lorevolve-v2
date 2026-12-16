@@ -30,7 +30,7 @@ module.exports = {
     {
       name: 'mcp-not-to-database',
       severity: 'error',
-      from: { path: '^src/modules/[^/]+/mcp(-[^/]+)?\\.ts$' },
+      from: { path: '^src/modules/[^/]+/mcp[^/.]*\\.ts$' },
       to: { path: '^src/platform/db|/schema(\\.ts$|/)|(^|/)drizzle-orm(/|$)|^cloudflare:workers$' },
     },
     {
