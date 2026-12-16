@@ -62,6 +62,7 @@ async function types(page: Page) {
   await button(page, 'Expand Weapon').click();
   await shot(page, 'types');
   await link(page, 'Back to lore').click();
+  await expect(page.getByText('No entries yet.', { exact: false })).toBeVisible();
 }
 
 async function start(page: Page, name: string, type: string, text: string) {

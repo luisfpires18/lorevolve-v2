@@ -176,6 +176,13 @@ function CatalogueHeader({
     </div>
   );
 }
+function emptyMessage(hasTypes: boolean, entries: Entry[]) {
+  if (!hasTypes) return 'Create a type such as Rune or Profession to start your collection.';
+  if (!entries.some((entry) => !entry.trashed))
+    return 'No entries yet. Choose New entry to start writing.';
+  return 'No matching entries. Try another search or reset your filters.';
+}
+
 export function Catalogue({ criteria, update }: SearchProps) {
   const { state } = useLore();
   const [selecting, setSelecting] = useState(false);
@@ -239,11 +246,7 @@ export function Catalogue({ criteria, update }: SearchProps) {
           list={view === 'list'}
         />
       ) : (
-        <p className="text-muted">
-          {hasTypes
-            ? 'No matching entries. Try another search or reset your filters.'
-            : 'Create a type such as Rune or Profession to start your collection.'}
-        </p>
+        <p className="text-muted">{emptyMessage(hasTypes, state.entries)}</p>
       )}
       {(total > size || offset > 0) && (
         <div className="flex flex-wrap items-center justify-center gap-3">
