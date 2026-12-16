@@ -150,7 +150,7 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
         className={
           route === 'catalogue' || route.startsWith('entry/')
             ? 'grid gap-5 wrap-anywhere'
-            : 'grid max-w-5xl gap-5 wrap-anywhere'
+            : 'grid max-w-6xl gap-5 wrap-anywhere'
         }
       >
         {route && route !== 'catalogue' && <Tabs route={route} />}

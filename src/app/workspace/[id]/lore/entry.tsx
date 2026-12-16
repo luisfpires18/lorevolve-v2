@@ -219,7 +219,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
             </section>
           )}
           <section className="grid min-w-0 gap-3">
-            <h2 className="text-lg">Fields for this entry only</h2>
+            <h2 className="text-lg">Entry-only fields</h2>
             <ValueFields {...shared} fields={fields} />
             <Definitions fields={fields} onChange={update} compact />
           </section>

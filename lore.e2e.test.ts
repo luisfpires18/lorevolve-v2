@@ -335,7 +335,7 @@ test('keyboard drafting, cancelled navigation and inherited changes keep the sav
   await button(page, 'Bold').click();
   await button(page, 'Preview').click();
   await expect(page.locator('strong').filter({ hasText: 'By moonlight' })).toBeVisible();
-  await button(page, 'Continue writing').click();
+  await button(page, 'Write').click();
   page.once('dialog', async (dialog) => {
     await dialog.dismiss();
   });

@@ -99,20 +99,24 @@ export function RichTextEditor({
       >
         {(['bold', 'italic'] as const).map((mark) => (
           <Button
-            variant="quiet"
+            variant="swatch"
             key={mark}
+            aria-label={mark === 'bold' ? 'Bold' : 'Italic'}
+            title={mark === 'bold' ? 'Bold' : 'Italic'}
             disabled={reading || start === end}
             onClick={() => {
               onChange(formatRange(value, targets, start, end, mark));
               select(start, end);
             }}
           >
-            {mark === 'bold' ? <strong>Bold</strong> : <em>Italic</em>}
+            {mark === 'bold' ? <strong>B</strong> : <em>I</em>}
           </Button>
         ))}
 
         <Button
-          variant="quiet"
+          variant="swatch"
+          aria-label="Mention an entry"
+          title="Mention an entry"
           disabled={reading}
           onClick={() => {
             const prefix = mentionPrefix(text, start);
@@ -120,18 +124,18 @@ export function RichTextEditor({
             select(start + prefix.length, start + prefix.length);
           }}
         >
-          @ Mention
+          @
         </Button>
         <div className="ml-auto">
           <Button
             variant="quiet"
-            aria-pressed={reading}
+
             onClick={() => {
               setReading(!reading);
               if (reading) select(start, end);
             }}
           >
-            {reading ? 'Continue writing' : 'Preview'}
+            {reading ? 'Write' : 'Preview'}
           </Button>
         </div>
       </div>
