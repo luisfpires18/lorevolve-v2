@@ -1,34 +1,26 @@
-import { and, desc, eq, exists, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../platform/db';
+import {
+  type Actor,
+  type Connection,
+  type Proposal,
+  owned,
+  live,
+  scoped,
+  summary,
+  lookup,
+  verdict,
+} from './review-guards';
+import { decideLore, cleanProposal } from './lore-review';
 import { MetadataPatch } from './metadata';
 import { sweepUniverseMedia, universeImageExists } from './media-sweep';
-import { eligibleForAutomaticReview, MediaPatch, RequestFields } from './review-policy';
+import { MediaPatch, RequestFields } from './review-policy';
 import { universes as u, proposals as p, mcpConnections as c } from './schema';
 
-type Actor = { id: string };
-type Connection = { id: string; ownerId: string; universeId: string };
-type Proposal = typeof p.$inferSelect;
 const Edit = z.strictObject({ ...RequestFields, patch: MetadataPatch });
 const Upload = z.strictObject({ ...RequestFields, patch: MediaPatch });
 type Request = z.infer<typeof Edit> | z.infer<typeof Upload>;
-const owned = (actor: Actor, id: string) =>
-  and(eq(u.id, z.uuid().parse(id)), eq(u.ownerId, actor.id));
-const live = (conn: Connection) =>
-  and(
-    eq(c.id, conn.id),
-    eq(c.ownerId, conn.ownerId),
-    eq(c.universeId, conn.universeId),
-    isNull(c.revokedAt),
-  );
-const active = (conn: Connection) => exists(db.select({ id: c.id }).from(c).where(live(conn)));
-const scoped = (actor: Actor, id: string) =>
-  and(
-    eq(p.universeId, id),
-    eq(p.actorId, actor.id),
-    exists(db.select({ id: u.id }).from(u).where(owned(actor, id))),
-  );
-
 export async function setAutoApprove(actor: Actor, id: string, enabled: boolean) {
   const rows = await db
     .update(u)
@@ -57,22 +49,6 @@ export async function listChanges(actor: Actor, id: string) {
       after: JSON.parse(after) as Record<string, unknown>,
     }),
   );
-}
-
-const summary = ({ id, batchId, status }: Proposal) => ({ id, batchId, status });
-async function lookup(conn: Connection, filter: ReturnType<typeof eq>) {
-  const [row] = await db
-    .select()
-    .from(p)
-    .where(
-      and(
-        scoped({ id: conn.ownerId }, conn.universeId),
-        eq(p.connectionId, conn.id),
-        active(conn),
-        filter,
-      ),
-    );
-  return row;
 }
 
 export async function changeStatus(conn: Connection, id: string) {
@@ -105,21 +81,6 @@ function apply(conn: Connection, patch: Request['patch'], decisionId: string) {
     .update(u)
     .set({ ...patch, version: sql`${u.version}+1` })
     .where(and(owned({ id: conn.ownerId }, conn.universeId), exists(accepted)));
-}
-
-function verdict(conn: Connection, version: number, automatic: boolean, kind: string) {
-  const current = db
-    .select({ id: u.id })
-    .from(u)
-    .where(and(owned({ id: conn.ownerId }, conn.universeId), eq(u.version, version)));
-  const policy = db
-    .select({ id: u.id })
-    .from(u)
-    .where(and(owned({ id: conn.ownerId }, conn.universeId), eq(u.autoApprove, true)));
-  const result = automatic
-    ? sql`case when ${eligibleForAutomaticReview(kind) ? 1 : 0} and ${exists(policy)} then 'automatic' else 'pending' end`
-    : sql`'approved'`;
-  return sql<string>`case when not ${active(conn)} then 'revoked' when not ${exists(current)} then 'stale' else ${result} end`;
 }
 
 async function propose(conn: Connection, input: Request) {
@@ -174,6 +135,7 @@ async function savedResult(conn: Connection, requestId: string, patch: Request['
 }
 
 async function cleanup(row: Proposal) {
+  if (row.kind.startsWith('lore.')) return cleanProposal(row);
   if (row.status !== 'pending' && MediaPatch.safeParse(JSON.parse(row.after)).success) {
     await sweepUniverseMedia({ id: row.actorId }, row.universeId);
   }
@@ -194,7 +156,8 @@ async function decide(actor: Actor, universeId: string, id: string, approve: boo
     .update(p)
     .set({ status, decisionId, decidedAt: Date.now() })
     .where(and(filter, eq(p.status, 'pending')));
-  if (approve) {
+  if (row.kind.startsWith('lore.') && approve) await decideLore(row, decisionId);
+  else if (approve) {
     const patch = z.union([MetadataPatch, MediaPatch]).parse(JSON.parse(row.after));
     await verifyImage(universeId, patch);
     await db.batch([update, apply(conn, patch, decisionId)]);

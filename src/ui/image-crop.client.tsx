@@ -13,6 +13,7 @@ interface Props {
   picture: Picture;
   aspect: number;
   initial: unknown;
+  roundPreview?: boolean;
   onCancel: () => void;
   onSave: (crop: Crop, report: (stage: string) => void) => Promise<string | null>;
 }
@@ -43,7 +44,14 @@ function viewBox(picture: Picture, crop: Crop) {
   return [left, top, width, height].join(' ');
 }
 
-export function ImageCropDialog({ picture, aspect, initial, onCancel, onSave }: Props) {
+export function ImageCropDialog({
+  picture,
+  aspect,
+  initial,
+  onCancel,
+  onSave,
+  roundPreview = aspect === 1,
+}: Props) {
   const centered = frame(picture, aspect);
   const [crop, setCrop] = useState(() => validCrop(picture, aspect, initial) ?? centered);
   const [zoom, setZoom] = useState(() => Math.min(4, Math.max(1, centered.width / crop.width)));
@@ -119,7 +127,7 @@ export function ImageCropDialog({ picture, aspect, initial, onCancel, onSave }: 
             aria-label="Crop preview"
             viewBox={box}
             className={
-              aspect === 1 ? 'size-16 rounded-full bg-surface' : 'w-20 rounded-inner bg-surface'
+              roundPreview ? 'size-16 rounded-full bg-surface' : 'w-20 rounded-inner bg-surface'
             }
           >
             <image href={picture.url} width={picture.width} height={picture.height} />

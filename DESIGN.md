@@ -231,3 +231,19 @@ private screen. The notification carries no account data.
 - AI Changes composes Checkbox, Button and Notice with per-field differences. Individual decisions remain available during selection.
 - Settings uses AccentPicker and ImageCrop. Light and dark previews have independent colour schemes. The selected layout provides the effective accent during server rendering and removes it on exit.
 - Universe images accept PNG, JPEG or WebP up to 2 MiB and 8192 pixels per side. Covers use 16:9 and icons use 1:1. MCP accepts base64 and an optional normalized x, y, width, height rectangle.
+
+### Lore pictures and review
+
+- PictureEditor shares file selection, crop restoration and removal between universe settings
+  and Lore. LorePictureEditor binds the entry revision and returns the saved record. LoreImage
+  renders one thumbnail or its initial fallback across results, preview and details.
+- AI Changes uses Difference for both domains. LoreSummary names the record, affected records
+  and operation. Permanent deletion adds a separate confirmation for both single and batch approval.
+
+### Lore workspace
+
+- LoreWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
+- Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button accepts a thumbnail, title and type path. Native modal preview returns focus to that button on dismissal. The full article reuses the same details with space for an original and its facts.
+- Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.
+- RichTextEditor adds selection formatting and @ search to TextArea. RichText renders structured spans in the preview and article as text, emphasis and accessible links. Unavailable entries keep their IDs and show a neutral label.
+- Removal uses one inline confirmation for live and trashed records, including selected rows. Recovery shows saved facts and checks field mappings through the same operation as submission.

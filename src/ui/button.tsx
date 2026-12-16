@@ -8,11 +8,12 @@ const BASE =
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:translate-y-0';
 
 const VARIANTS = {
+  result: 'min-w-0 flex-1 gap-3 text-left hover:text-primary',
   swatch:
     'w-11 border-2 border-transparent hover:bg-highlight aria-pressed:border-primary aria-pressed:bg-highlight',
   primary: 'px-5 bg-primary text-primary-foreground hover:bg-primary-hover',
   secondary:
-    'px-5 border border-control-border bg-background text-foreground hover:border-primary hover:bg-highlight',
+    'px-5 border border-control-border bg-background text-foreground hover:border-primary hover:bg-highlight aria-pressed:border-primary aria-pressed:bg-highlight',
 };
 
 // className and style are not accepted: the look comes from the variant only.

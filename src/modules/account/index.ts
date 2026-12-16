@@ -9,7 +9,7 @@ export {
   type AuthFailure,
 } from './client';
 
-export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+export { PICTURE_MAX_BYTES as AVATAR_MAX_BYTES } from '../../media/limits';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 type Theme = (typeof THEMES)[number];

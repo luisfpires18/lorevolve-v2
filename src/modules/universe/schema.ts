@@ -13,6 +13,8 @@ export const universes = sqliteTable(
     iconKey: text('icon_key'),
     description: text('description').notNull().default(''),
     version: integer('version').notNull().default(1),
+    loreVersion: integer('lore_version').notNull().default(1),
+    loreWrite: text('lore_write'),
   },
   (t) => [index('universe_owner_idx').on(t.ownerId, t.name)],
 );
