@@ -76,6 +76,7 @@ function Matches({
   list: boolean;
   selecting: boolean;
 }) {
+  const { remember } = useLore();
   const [preview, setPreview] = useState<Entry>();
   const [selected, setSelected] = useState<string[]>([]);
   const items = entries.filter((item) => selected.includes(item.id));
@@ -112,6 +113,7 @@ function Matches({
               aria-haspopup="dialog"
               id={'preview-' + entry.id}
               onClick={() => {
+                remember(entry.id);
                 setPreview(entry);
               }}
             >

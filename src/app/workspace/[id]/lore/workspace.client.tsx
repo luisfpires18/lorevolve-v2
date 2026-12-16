@@ -41,7 +41,7 @@ function Pages({
   update: (criteria: Query) => void;
 }) {
   const [view, id] = route.split('/');
-  if (!route) return <p role="status">Loading lore…</p>;
+  if (!route) return <p role="status">Loading loreâ€¦</p>;
   if (view === 'catalogue') return <Catalogue criteria={criteria} update={update} />;
   if (view === 'trash') return <Trash />;
   if (view === 'types') return <Types />;
@@ -104,24 +104,26 @@ function useRestorePosition(route: string) {
     if (!route) return;
     const positionsByRoute = positions.current;
     const y = positionsByRoute.get(route) ?? 0;
-    window.scrollTo(0, y);
-    if (route === 'catalogue' && opener.current)
-      document.getElementById(opener.current)?.focus({ preventScroll: true });
-    else if (location.hash) document.getElementById('lore-page')?.focus({ preventScroll: true });
+    // Browser history restoration and dialog teardown can reset focus during
+    // the navigation task. Restore the opener after both have completed.
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo(0, y);
+      const target = route === 'catalogue' ? document.getElementById(opener.current) : null;
+      if (target) target.focus({ preventScroll: true });
+      else if (location.hash) document.getElementById('lore-page')?.focus({ preventScroll: true });
+    });
     function capture() {
       positionsByRoute.set(route, window.scrollY);
     }
-    function remember(event: FocusEvent) {
-      if (event.target instanceof HTMLElement && event.target.id.startsWith('preview-'))
-        opener.current = event.target.id;
-    }
     window.addEventListener('scroll', capture);
-    document.addEventListener('focusin', remember);
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener('scroll', capture);
-      document.removeEventListener('focusin', remember);
     };
   }, [route]);
+  return (id: string) => {
+    opener.current = 'preview-' + id;
+  };
 }
 
 export function LoreWorkspace({ state, version, universeId, save }: Props) {
@@ -130,7 +132,7 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
   const [busy, start] = useTransition();
   const [conflict, setConflict] = useState(false);
   const route = useLocation();
-  useRestorePosition(route);
+  const remember = useRestorePosition(route);
   const errors = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (snapshot.errors.length) errors.current?.focus();
@@ -164,6 +166,7 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
       value={{
         ...snapshot,
         universeId,
+        remember,
         busy: busy || conflict,
         onSaved: setSnapshot,
         save: submit,
@@ -189,7 +192,7 @@ export function LoreWorkspace({ state, version, universeId, save }: Props) {
             </Button>
           </div>
         )}
-        {busy && <p role="status">Saving changes…</p>}
+        {busy && <p role="status">Saving changesâ€¦</p>}
         <div className="grid min-w-0 gap-5" id="lore-page" tabIndex={-1} key={route}>
           <Pages route={route} criteria={criteria} update={update} />
         </div>

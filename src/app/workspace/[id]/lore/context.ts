@@ -8,6 +8,7 @@ export interface Snapshot {
 }
 export interface Workspace extends Snapshot {
   universeId: string;
+  remember: (id: string) => void;
   save: (changes: Change[], destination: string) => void;
   onSaved: (snapshot: Snapshot) => void;
   busy: boolean;

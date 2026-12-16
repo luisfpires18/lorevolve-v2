@@ -1,5 +1,6 @@
 // Shared by the *.e2e.test.ts files. Local email is never delivered, so tests sign the
 // verification token themselves with the placeholder secret from .dev.vars.example.
+import { setTimeout as wait } from 'node:timers/promises';
 import { createHmac, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Cookie, type Page } from '@playwright/test';
@@ -27,10 +28,21 @@ export async function register(page: Page, name = 'Ada', password = randomUUID()
   // sometimes wraps onto a third line depending on the widths of its last twelve digits.
   const email = `e2e-${randomUUID().slice(0, 28)}@example.com`;
   const origin = new URL(test.info().project.use.baseURL ?? '').origin;
-  const signUp = await page.request.post('/api/auth/sign-up/email', {
-    headers: { 'x-captcha-response': 'e2e', origin },
-    data: { name, email, password },
-  });
+  const createFixture = () =>
+    page.request.post('/api/auth/sign-up/email', {
+      headers: { 'x-captcha-response': 'e2e', origin },
+      data: { name, email, password },
+    });
+  // Shared local D1 limits sign-ups across browser contexts. Only fixture setup
+  // honors one explicit server cooldown. The sign-up UI and throttle tests never retry.
+  let signUp = await createFixture();
+  if (signUp.status() === 429) {
+    const seconds = Number(signUp.headers()['x-retry-after']);
+    expect(seconds).toBeGreaterThan(0);
+    expect(seconds).toBeLessThanOrEqual(10);
+    await wait(seconds * 1000);
+    signUp = await createFixture();
+  }
   expect(signUp.status()).toBe(200);
   await page.request.get(verifyLink(email));
   return email;
