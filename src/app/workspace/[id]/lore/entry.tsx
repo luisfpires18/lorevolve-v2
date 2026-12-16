@@ -10,7 +10,8 @@ import { Field } from '../../../../ui/field';
 import { Notice } from '../../../../ui/notice';
 import { RichTextEditor } from '../../../../ui/rich-text.client';
 import { preview, useLore } from './context';
-import { Definitions, fieldSources, TypePicker, ValueInput, withValue } from './fields';
+import { Definitions } from './definitions';
+import { fieldSources, TypePicker, ValueInput, withValue } from './fields';
 import { LorePictureEditor } from './images.client';
 
 const link = (id: string) => '#entry/' + id;
@@ -101,21 +102,35 @@ function inheritedFields(state: Parameters<typeof effectiveFields>[0], typeId: s
 function useDraftWarning(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;
-    function leave(event: BeforeUnloadEvent) {
-      event.preventDefault();
-    }
     const editor = location.href;
-    function navigate(event: HashChangeEvent) {
-      if (event.oldURL !== editor || window.confirm('Discard unsaved changes to this entry?'))
+    const discard = () => window.confirm('Discard unsaved changes to this entry?');
+    let leaving = false;
+    function leave(event: BeforeUnloadEvent) {
+      if (!leaving) event.preventDefault();
+    }
+    function follow(event: MouseEvent) {
+      const anchor = event.target instanceof Element && event.target.closest('a');
+      if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || anchor.hash === '#main')
         return;
+      if (discard()) {
+        leaving = true;
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    function back(event: PopStateEvent) {
+      if (leaving || location.href === editor || discard()) return;
       event.stopImmediatePropagation();
       history.pushState(history.state, '', editor);
     }
     window.addEventListener('beforeunload', leave);
-    window.addEventListener('hashchange', navigate, true);
+    window.addEventListener('popstate', back, true);
+    document.addEventListener('click', follow, true);
     return () => {
       window.removeEventListener('beforeunload', leave);
-      window.removeEventListener('hashchange', navigate, true);
+      window.removeEventListener('popstate', back, true);
+      document.removeEventListener('click', follow, true);
     };
   }, [dirty]);
 }

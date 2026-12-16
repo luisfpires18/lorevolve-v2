@@ -341,6 +341,12 @@ test('keyboard drafting, cancelled navigation and inherited changes keep the sav
   });
   await link(page, 'Cancel').click();
   await expect(description).toHaveValue('By moonlight');
+  page.once('dialog', async (dialog) => {
+    await dialog.dismiss();
+  });
+  await page.goBack();
+  await expect(page).toHaveURL(/#new-entry$/);
+  await expect(description).toHaveValue('By moonlight');
   await page.getByLabel('Origin').fill('Northern sea');
   await page.getByLabel('Type', { exact: true }).selectOption({ label: 'Rune' });
   await expect(button(page, 'Save entry')).toBeDisabled();
