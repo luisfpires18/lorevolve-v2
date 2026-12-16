@@ -21,6 +21,7 @@ export function SubmitButton({
       type="submit"
       variant={variant}
       aria-disabled={status.pending}
+      aria-busy={status.pending}
       onClick={(event) => {
         if (status.pending) event.preventDefault();
       }}

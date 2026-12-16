@@ -7,7 +7,7 @@ interface Props {
 }
 export function Checkbox({ checked, onChange, children }: Props) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base font-medium hover:text-primary">
       <input
         type="checkbox"
         className="size-5 shrink-0"

@@ -3,50 +3,41 @@
 Semantic tokens, the shared component inventory and the verified skill plan that every UI change
 follows.
 
-## Tokens: colors and typography
+## Approved visual identity
 
-Defined once in `src/app/globals.css` (Tailwind 4). Tailwind's default colours, radii, fonts and
-type sizes are removed there, so only the names below exist as utilities (`bg-surface`,
-`text-muted`, `rounded-control`). Add a token here and there before using a new value.
+[Owner decision #83](https://github.com/luisfpires18/lorevolve-v2/issues/83#issuecomment-7771067260) selects A + C.
+Use the original book, LorEvolve without a suffix and a labeled rail. Preserve the active universe, its private art and accent.
+[Overview](https://github.com/luisfpires18/lorevolve-v2/blob/c5085a4f9ebe827c83f0ebd9fd82e540e6ee32f9/frames/A-overview-1440-dark-world.webp) · [Grid](https://github.com/luisfpires18/lorevolve-v2/blob/c5085a4f9ebe827c83f0ebd9fd82e540e6ee32f9/ac1440grid.png) · [List and preview](https://github.com/luisfpires18/lorevolve-v2/blob/c5085a4f9ebe827c83f0ebd9fd82e540e6ee32f9/ac1440list.png) · [Article](https://github.com/luisfpires18/lorevolve-v2/blob/c5085a4f9ebe827c83f0ebd9fd82e540e6ee32f9/frames/A-profile-1440-dark-world.webp) · [Editor](https://github.com/luisfpires18/lorevolve-v2/blob/c5085a4f9ebe827c83f0ebd9fd82e540e6ee32f9/frames/A-editor-1440-dark-world.webp) · [Phone](https://github.com/luisfpires18/lorevolve-v2/blob/c5085a4f9ebe827c83f0ebd9fd82e540e6ee32f9/ac390grid.png).
 
-| Token                                | Use                                                     |
-| ------------------------------------ | ------------------------------------------------------- |
-| `background`                         | Page ground                                             |
-| `surface`                            | Second neutral: selected segment, hover fill, panels    |
-| `foreground`                         | Text                                                    |
-| `muted`                              | Secondary text, hints, placeholders (4.5:1 on grounds)  |
-| `border`                             | Dividers                                                |
-| `control-border`                     | Edges of inputs and controls (3:1 on grounds)           |
-| `primary`, `primary-hover`           | Crimson: primary action, links, selection, caret        |
-| `primary-foreground`                 | Text on `primary`                                       |
-| `danger`                             | Rust orange: error text and invalid field edge          |
-| `ring`                               | Crimson focus ring: 2px, 2px offset, on every control   |
-| `rounded-control`, `rounded-inner`   | 8px controls; 4px inside a control                      |
-| `text-sm`, `base`, `lg`, `xl`, `2xl` | Fixed rem scale, ratio about 1.2                        |
-| `text-3xl`                           | Display size, with `text-display` on wide landing pages |
-| `animate-enter`                      | The landing hero's entrance, once, `motion-safe` only   |
-| `font-sans`                          | System sans for text and controls                       |
+The desktop workspace uses the full viewport. Keep a roughly 15rem rail and 2rem desktop, 1.5rem tablet and 1rem phone gutters.
+Align headings and tools with the first result. Use 4px spacing steps, 6–12px within a control group, 12–16px between results and 24–32px between tasks.
+Fit four columns at 1440 and six at 1920 with the preview closed. Bound article prose to about 65–75 characters. Limit a writing column independently of its field rail.
+Use 44px targets outside running text. Keep keyboard focus visible, restore focus on dismissal and let long labels wrap.
 
-Headings (`h1`, `h2`), links, the focus ring, text selection and the caret are styled once in the
-base layer; screens do not restyle them.
+Avoid centered collections, duplicate mastheads, nested panels, repeated separators, pill toolbars, decorative fantasy trim, imaginary destinations, logo thumbnails and stretching artwork into square wells. Keep the primary action distinct. Reserve strong outlines for focus and inputs, surface changes for results and elevation for overlays. Never flatten a real permission boundary for aesthetics.
 
-**Accent.** Both themes are crimson (owner decision, 2026-12-15): a white crimson theme and a dark
-crimson theme. Measured contrast, worst ground of `background` and `surface`:
+## Tokens and contrast
 
-| Pair                              | Light | Dark  | Floor |
-| --------------------------------- | ----- | ----- | ----- |
-| `primary` as link text            | 7.5:1 | 4.7:1 | 4.5:1 |
-| `primary-foreground` on `primary` | 8.5:1 | 5.2:1 | 4.5:1 |
-| `danger` as text and as an edge   | 4.7:1 | 8.3:1 | 4.5:1 |
-| `ring`                            | 5.2:1 | 4.7:1 | 3:1   |
+The shared palette in `src/app/globals.css` exposes semantic Tailwind utilities. No screen-local colors, font sizes or radii.
+The light and dark columns give sRGB values. Ratios use the lowest contrast across background, rail and surface, measured using `contrast` from `src/ui/accent.ts`.
 
-The crimson tokens share hue 20 (CSS `crimson` is 20.1). In the dark theme `primary` is a lighter
-crimson with dark text on it, because one token serves both link text and button fill: a deep
-crimson fill would fail as link text on the dark grounds. `danger` is not a second red: it is a
-rust orange 25 degrees warmer than `primary` and lighter in both themes, so the pair differs in hue
-and in lightness, also under simulated protanopia and deuteranopia. Colour is never the only cue:
-links are underlined, buttons are filled, and an error is plain text under its field or inside a
-`Notice`. A future `warning` token must stay clear of `danger`.
+| Role             | Light   | Dark    | Light / dark contrast |
+| ---------------- | ------- | ------- | --------------------- |
+| background       | #f4efe5 | #1e1e1d | page                  |
+| rail             | #ebe4d7 | #161615 | navigation            |
+| surface          | #fffaf2 | #2a2a27 | results, menus        |
+| foreground       | #302a23 | #f5ecdf | 11.22 / 12.30         |
+| muted            | #665b4f | #bcb6ab | 5.23 / 7.14           |
+| border           | #d8cfc0 | #484740 | decorative only       |
+| control-border   | #807362 | #848278 | 3.65 / 3.73           |
+| primary and ring | #92283c | #ff9193 | 6.41 / 6.66           |
+| danger           | #943614 | #ffa578 | 5.94 / 7.47           |
+| warning          | #774c04 | #f4c572 | 5.89 / 8.96           |
+| success          | #23603d | #80d5a5 | 5.91 / 8.21           |
+
+Crimson is the account default. Keep action fills separate from link ink. The default `action` is #a72c44 with white text (6.80). `primary-foreground` pairs with `primary` for selections. `highlight` is a subtle tinted ground. Custom link and ring shades target 5.6 against the limiting neutral, with a 2px focus ring and 2px offset. Account and universe preferences use the same validated HEX conversion. Keep underlines or text cues for states and errors alongside color.
+
+Self-host Literata for branding, headings and reading. Source Sans 3 carries controls and body copy. IBM Plex Sans is reserved for compact rows. Use the fixed rem scale from text-sm to text-3xl, with text-display reserved for the landing headline. Use 7px control and 4px inner radii. Use shadow-overlay on floating surfaces.
 
 **Theme.** One mechanism: every colour is `light-dark(...)` and follows `color-scheme`. "System"
 is the default and needs no script. An explicit choice sets `data-theme="light"` or `"dark"` on
@@ -60,7 +51,7 @@ every device.
 colours, so nothing below that floor is supported. Storage may be blocked: the switch then still
 applies the choice for the current page.
 
-Motion: `transition-control` (150 ms, border only, motion-safe) is the one transition. The focus ring never
+Motion: `transition-control` (150 ms, colors only, motion-safe) is the one transition. The focus ring never
 animates, and the 1px press on buttons is removed under reduced motion.
 
 ## Shared identity
@@ -89,23 +80,25 @@ browser save queue so the last choice wins. Text and fills change together to re
 
 ## Components
 
+Field, Select and TextArea share fieldClasses for boundaries, focus, errors and disabled states. SubmitButton keeps focus while busy. The theme radio has a visible underline when selected. The shared workspace Icon uses a 24-unit viewBox with 1.7 stroke, round caps and no independent accessible name. Name the containing action. Reserve shadow-overlay for Menu and dialogs.
+
 Shared controls live in `src/ui`. Route compositions stay with the screens that use them. Each UI PR updates this table.
 
-| Component         | Responsibility                                                                                                                        | Variants                         | Location                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------- |
-| `Button`          | Shared button, including pressed colour swatches                                                                                      | `primary`, `secondary`, `swatch` | `src/ui/button.tsx`               |
-| `ButtonLink`      | A link that looks like the button: the main way forward on a page                                                                     | `primary`, `secondary`           | `src/ui/button.tsx`               |
-| `SubmitButton`    | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary`           | `src/ui/submit-button.client.tsx` |
-| `Checkbox`        | Labelled boolean setting with a 44px target                                                                                           | controlled                       | `src/ui/checkbox.tsx`             |
-| `AccentPicker`    | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled                       | `src/ui/accent-picker.client.tsx` |
-| `Field`           | Labelled input, including a file action; hint and error under the field and announced                                                 | hint, error                      | `src/ui/field.tsx`                |
-| `ThemeSwitch`     | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                             | `src/ui/theme-switch.client.tsx`  |
-| `Notice`          | A message about the whole form or page; errors are alerts, the rest status                                                            | `info`, `error`                  | `src/ui/notice.tsx`               |
-| `Turnstile`       | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                        | none                             | `src/ui/turnstile.client.tsx`     |
-| `LinkRequest`     | Verification and recovery link requests. Recovery requires Turnstile.                                                                 | route-local                      | `(auth)/request-link.client.tsx`  |
-| `AuthForm`        | Access and recovery form composition with pending, retry and error focus                                                              | route-local                      | `src/app/(auth)/auth-form.tsx`    |
-| `Menu`            | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor      | none                             | `src/ui/menu.client.tsx`          |
-| `ImageCropDialog` | Choose fractional image bounds with pointer, touch or keyboard and preview the result. Shared fields and buttons handle the controls. | aspect ratio                     | `src/ui/image-crop.client.tsx`    |
+| Component         | Responsibility                                                                                                                        | Variants                                                      | Location                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------- |
+| `Button`          | Shared actions, selection, result rows and explicit destruction                                                                       | `primary`, `secondary`, `quiet`, `result`, `danger`, `swatch` | `src/ui/button.tsx`               |
+| `ButtonLink`      | A link that looks like the button: the main way forward on a page                                                                     | `primary`, `secondary`                                        | `src/ui/button.tsx`               |
+| `SubmitButton`    | Submit for a `<form action>`; disabled with a pending label                                                                           | `primary`, `secondary`                                        | `src/ui/submit-button.client.tsx` |
+| `Checkbox`        | Labelled boolean setting with a 44px target                                                                                           | controlled                                                    | `src/ui/checkbox.tsx`             |
+| `AccentPicker`    | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled                                                    | `src/ui/accent-picker.client.tsx` |
+| `Field`           | Labelled input, including a file action; hint and error under the field and announced                                                 | hint, error                                                   | `src/ui/field.tsx`                |
+| `ThemeSwitch`     | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                                                          | `src/ui/theme-switch.client.tsx`  |
+| `Notice`          | A message about the whole form or page; errors are alerts, the rest status                                                            | `info`, `error`                                               | `src/ui/notice.tsx`               |
+| `Turnstile`       | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                        | none                                                          | `src/ui/turnstile.client.tsx`     |
+| `LinkRequest`     | Verification and recovery link requests. Recovery requires Turnstile.                                                                 | route-local                                                   | `(auth)/request-link.client.tsx`  |
+| `AuthForm`        | Access and recovery form composition with pending, retry and error focus                                                              | route-local                                                   | `src/app/(auth)/auth-form.tsx`    |
+| `Menu`            | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor      | none                                                          | `src/ui/menu.client.tsx`          |
+| `ImageCropDialog` | Choose fractional image bounds with pointer, touch or keyboard and preview the result. Shared fields and buttons handle the controls. | aspect ratio                                                  | `src/ui/image-crop.client.tsx`    |
 
 The root layout (`src/app/layout.tsx`) owns the skip link, the header and the page column. No Radix or shadcn/ui primitive is installed yet: none of these needs one. `Menu` is a plain
 disclosure (a button and a panel), which needs no focus management beyond Escape. Add a primitive
@@ -152,8 +145,7 @@ Errors focus the associated field or `Notice`. Only non-secret values survive a 
 A link on its own line uses the `link-row` utility for a 44px target. Links inside a sentence
 do not.
 
-Deferred until a screen needs them (from the #3 critique): a danger
-button, full-width buttons, a textarea, a
+Deferred until a screen needs them (from the #3 critique): full-width buttons, a
 show-password control, a visible required marker. A signed-in user finds the theme switch in the
 account menu and under Appearance in account settings; a signed-out visitor finds it in the header.
 

@@ -60,12 +60,12 @@ export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }
   };
   return (
     <>
-      <fieldset className="flex rounded-control border border-control-border p-0.5">
+      <fieldset className="flex rounded-control bg-rail p-0.5">
         <legend className="sr-only">Theme</legend>
         {THEMES.map((theme) => (
           <label
             key={theme}
-            className="flex min-h-11 cursor-pointer items-center rounded-inner px-2 text-sm sm:px-3 font-medium text-muted transition-control hover:text-foreground has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+            className="flex min-h-11 cursor-pointer items-center rounded-inner px-2 text-sm sm:px-3 font-medium text-muted transition-control hover:text-foreground has-checked:bg-highlight has-checked:text-primary has-checked:font-semibold has-checked:underline has-checked:underline-offset-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
           >
             <input
               type="radio"

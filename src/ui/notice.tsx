@@ -1,8 +1,8 @@
 import type { ReactNode, Ref } from 'react';
 
 const TONES = {
-  info: 'border-border bg-surface text-foreground',
-  error: 'border-danger text-danger',
+  info: 'bg-surface text-foreground',
+  error: 'border border-danger text-danger',
 };
 
 // A message about the whole form or page. Errors interrupt a screen reader; the rest wait.
@@ -21,7 +21,7 @@ export function Notice({
       ref={ref}
       tabIndex={ref ? -1 : undefined}
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`rounded-control border px-3 py-2.5 text-sm wrap-anywhere ${TONES[tone]}`}
+      className={`rounded-control px-3 py-2.5 text-sm wrap-anywhere ${TONES[tone]}`}
     >
       {children}
     </p>
