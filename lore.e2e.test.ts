@@ -144,12 +144,20 @@ async function create(page: Page) {
 async function sizes(page: Page) {
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const width of [1440, 768, 390, 320]) {
+    for (const width of [1920, 1440, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 940 });
       await shot(page, 'catalogue-' + colorScheme + '-' + String(width));
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
+      const catalogue = page.locator('#lore-page');
+      const bounds = await catalogue.boundingBox();
+      expect(bounds?.width).toBeGreaterThanOrEqual(width - (width >= 1024 ? 320 : 64));
+      const columns = await catalogue
+        .locator('ul')
+        .evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+      const minimum = width >= 1920 ? 6 : width >= 1440 ? 4 : width >= 768 ? 2 : 1;
+      expect(columns).toBeGreaterThanOrEqual(minimum);
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations).toEqual([]);
     }

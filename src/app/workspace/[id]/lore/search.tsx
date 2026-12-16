@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Query } from '../../../../modules/lore';
+import { Icon } from '../icon';
 import { Button } from '../../../../ui/button';
 import { Field } from '../../../../ui/field';
 import { Select } from '../../../../ui/select';
@@ -37,8 +38,8 @@ export function Search({ criteria, update, children }: SearchProps & { children:
   const count = Object.keys(filters).length + Number(!!typeId);
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-40 flex-1">
+      <div className="flex flex-wrap items-end justify-between gap-2 sm:justify-start sm:gap-3">
+        <div className="min-w-40 flex-1 basis-full sm:max-w-2xl sm:basis-40">
           <Field
             label="Search lore"
             name="search"
@@ -51,27 +52,32 @@ export function Search({ criteria, update, children }: SearchProps & { children:
           />
         </div>
         <Button
-          variant="secondary"
+          variant="quiet"
           aria-expanded={expanded}
           onClick={() => {
             setExpanded(!expanded);
           }}
         >
-          Filters{count > 0 ? ' (' + String(count) + ')' : ''}
+          <span className="flex items-center gap-2">
+            <Icon path="M3 5h18M6 12h12M9 19h6" />
+            Filters{count > 0 ? ' (' + String(count) + ')' : ''}
+          </span>
         </Button>
-        <Select
-          label="Sort by name"
-          value={sort}
-          onChange={(e) => {
-            update({ ...criteria, sort: e.target.value === 'desc' ? 'desc' : 'asc' });
-          }}
-        >
-          <option value="asc">A to Z</option>
-          <option value="desc">Z to A</option>
-        </Select>
+        <div className="sm:ml-auto">
+          <Select
+            label="Sort by name"
+            value={sort}
+            onChange={(e) => {
+              update({ ...criteria, sort: e.target.value === 'desc' ? 'desc' : 'asc' });
+            }}
+          >
+            <option value="asc">A to Z</option>
+            <option value="desc">Z to A</option>
+          </Select>
+        </div>
         {children}
         {canReset(q, count, sort, extra) && (
-          <Button variant="secondary" onClick={reset}>
+          <Button variant="quiet" onClick={reset}>
             Reset filters
           </Button>
         )}
