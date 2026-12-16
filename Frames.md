@@ -1,6 +1,6 @@
 # #83 · Proposed frames
 
-Owner selection pending. These are isolated visual concepts. Teal represents Weapons of Order’s override. Crimson represents the account accent. Each row links to one complete set for comparison.
+The owner selected [A + C](A-C.html). See the [implemented comparisons](delivery/index.html). These are isolated visual concepts. Teal represents Weapons of Order’s override. Crimson represents the account accent. Each row links to one complete set for comparison.
 
 ## A · V1 refined
 

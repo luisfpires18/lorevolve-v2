@@ -53,9 +53,9 @@ function report(){
  return `<div class="report"><div class="topics"><strong>First priority</strong>${Object.entries(opts.topic).map(([v,t])=>(v==='4'?'<strong>Supporting flows</strong>':'')+btn('topic',v,t)).join('')}</div><div>${select('topic',opts.topic,'Audit topic','sectionchoice')}${content}<div class="line note">${btn('topic',String((n+15)%16),'← Previous')+btn('topic',String((n+1)%16),'Next topic →')}</div></div></div>`
 }
 function decision(){
- return `<div class="decide"><h1>Start with A. Borrow B’s reading layout.</h1><p class="intro">A keeps the world in view and puts sixteen recognizable records on the desktop. B gives the Salt Archivist room for a larger portrait and an italic opening. Preserve A’s navigation around that reading layout.</p><div class="pair">${concept('A','catalogue')+concept('B','profile')}</div>
+ return `<div class="decide"><h1>Original recommendation before approval</h1><p class="intro">A keeps the world in view and puts sixteen recognizable records on the desktop. B gives the Salt Archivist room for a larger portrait and an italic opening. Preserve A’s navigation around that reading layout.</p><div class="pair">${concept('A','catalogue')+concept('B','profile')}</div>
  ${[['Overview','A · V1 refined','The writer can reopen an entry without passing through settings. The cover and type counts serve different tasks.'],['Catalogue','A · V1 refined','Keep the four-column grid. Use C’s aligned type and excerpt columns for list mode, while retaining the existing modal preview.'],['Profile','B · Premium editorial','Use B’s reading scale and original picture proportions within A’s shell. If no picture exists, keep the facts and references, with no empty image well.'],['Editor','A · V1 refined','Keep explicit save, a separate picture action and a single draft beside the fields. C’s persistent index is useful for switching records but makes it easier to leave an unfinished draft.']].map(([t,d,s])=>`<div class="line"><h2 class="minor">${t}</h2><b>${d}</b><p>${s}</p></div>`).join('')}
- <h2 class="note">Owner decision pending</h2><p>Choose A, B or C, select a mix by screen, or request revisions. The suggested combination is a proposal. A composite would need an exact frame review before implementation.</p>${btn('tab','design','Review the directions','action')}</div>`
+ <h2 class="note">A + C approved</h2><p>The owner chose A’s visual language with C’s collection tools and the reversible Grid and List switch. <a href="A-C.html">Try the approved prototype</a> or <a href="delivery/index.html">inspect the implementation</a>.</p>${btn('tab','design','Review the directions','action')}</div>`
 }
 function render(){
  $('nav').innerHTML=Object.entries(tabs).map(([k,t])=>btn('tab',k,t)).join('')
@@ -92,6 +92,3 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{if(e.target.id==='marks'){showMarks=e.target.checked;render();document.querySelector("#marks").focus({preventScroll:true})}else if(e.target.dataset.k)update(e.target.dataset.k,e.target.value)})
 window.onpopstate=()=>{read();render()}
 read();render()
-
-
-
