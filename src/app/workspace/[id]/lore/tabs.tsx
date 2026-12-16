@@ -8,6 +8,7 @@ export function Tabs({ route }: { route: string }) {
       {['catalogue', 'types', 'trash'].map((view) => (
         <a
           key={view}
+          data-view={view}
           className="link-row min-w-11 justify-center rounded-control border-0 px-1 text-muted no-underline hover:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-primary sm:px-3"
           href={'#' + view}
           aria-current={view === current ? 'page' : undefined}

@@ -1,0 +1,138 @@
+/* The single account disclosure stays in the root header for session checks.
+   Reserve its own space beside the phone title or below the scrollable rail. */
+body:has(.universe-workspace) {
+  --rail-width: 14.75rem;
+  --rail-footer: 4.5rem;
+  --rail-padding: 1rem;
+
+  .app-header {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 5;
+    border: 0;
+    background: var(--rail);
+  }
+  .app-header .page-column {
+    padding-inline: 0.5rem;
+  }
+  .header-row {
+    min-height: 3.75rem;
+  }
+  .header-brand {
+    display: none;
+  }
+  .account-initials {
+    display: grid;
+  }
+  .account-name,
+  .menu-disclosure > button svg {
+    display: none;
+  }
+  .menu-disclosure > button {
+    padding-inline: 0.25rem;
+  }
+  .menu-panel {
+    max-height: calc(100dvh - 5rem);
+  }
+  .workspace-rail {
+    width: var(--rail-width);
+    padding-bottom: var(--rail-footer);
+  }
+}
+
+.workspace-atmosphere {
+  mask-image:
+    linear-gradient(to bottom, black, transparent), linear-gradient(to right, transparent, black);
+  mask-composite: intersect;
+  opacity: 0.14;
+}
+
+@media (width >= 64rem) {
+  body:has(.universe-workspace) {
+    .app-header {
+      position: fixed;
+      inset: auto auto 0 0;
+      width: var(--rail-width);
+      height: var(--rail-footer);
+    }
+    .app-header .page-column {
+      padding-inline: var(--rail-padding);
+    }
+    .header-row {
+      height: var(--rail-footer);
+      border-top: 1px solid var(--border);
+    }
+    .menu-panel {
+      inset: auto auto 100% 0;
+      margin: 0;
+    }
+  }
+  body:has(.universe-workspace[data-collapsed='true']) {
+    --rail-width: 3.75rem;
+    --rail-padding: 0.5rem;
+  }
+  body:has(.universe-workspace[data-collapsed='false']) {
+    .account-name {
+      display: block;
+      text-align: left;
+      flex: 1;
+      min-width: 0;
+    }
+    .menu-disclosure > button svg {
+      display: block;
+    }
+    .menu-disclosure,
+    .menu-disclosure > button,
+    .menu-disclosure > button > span {
+      width: 100%;
+      min-width: 0;
+    }
+    .universe-workspace :is([data-view='types'], [data-view='trash']) {
+      display: none;
+    }
+  }
+}
+
+/* Only a loaded cover needs a scrim. Hold a dark ground under the full measure
+   of the copy, even when the saved image is white or the title wraps. */
+.universe-title:has(img) {
+  --ink-shadow: rgb(var(--cover-shadow) / 76%);
+  display: flex;
+  align-items: flex-end;
+  min-height: 20.5rem;
+  padding: 7rem 1rem 1.5rem;
+  color: var(--cover-ink);
+}
+.universe-title:has(img)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--ink-shadow) 7rem,
+    rgb(var(--cover-shadow) / 88%)
+  );
+}
+.universe-title:has(img) > div:first-child {
+  z-index: -2;
+}
+.universe-title:has(img) a:focus-visible {
+  outline-color: var(--cover-ink);
+}
+@media (width >= 48rem) {
+  .universe-title:has(img) {
+    min-height: 21.25rem;
+    padding: 2.5rem;
+  }
+  .universe-title:has(img)::before {
+    background: linear-gradient(
+      to right,
+      rgb(var(--cover-shadow) / 86%),
+      rgb(var(--cover-shadow) / 67%) 34.5rem,
+      transparent max(48rem, 76%)
+    );
+  }
+}

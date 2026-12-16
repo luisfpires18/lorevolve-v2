@@ -9,6 +9,7 @@ import { ThemeSwitch } from '../ui/theme-switch.client';
 import { saveThemeAction } from './actions';
 import { currentActor } from './actor';
 import './globals.css';
+import { SkipLink } from './skip-link.client';
 import { SignOutButton } from './sign-out-button.client';
 
 export const metadata: Metadata = {
@@ -31,19 +32,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
-        <a
-          href="#main"
-          className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-10 focus-visible:rounded-control focus-visible:bg-background focus-visible:px-4 focus-visible:py-2.5"
+        <SkipLink />
+        <header
+          className="app-header border-b border-border bg-surface"
+          data-actor={actor?.id ?? ''}
         >
-          Skip to content
-        </a>
-        <header className="border-b border-border bg-surface" data-actor={actor?.id ?? ''}>
           <div className={COLUMN}>
             {/* Positioned, so the account menu's panel hangs from this row's right edge. */}
-            <div className="relative flex min-h-16 flex-wrap items-center justify-between gap-x-1 gap-y-1 py-2">
+            <div className="header-row relative flex min-h-16 flex-wrap items-center justify-between gap-x-1 gap-y-1 py-2">
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center gap-2 font-serif text-lg font-semibold tracking-wide sm:text-xl text-foreground no-underline"
+                className="header-brand inline-flex min-h-11 items-center gap-2 font-serif text-lg font-semibold tracking-wide sm:text-xl text-foreground no-underline"
               >
                 <Image src="/brand-mark.png" unoptimized width={36} height={36} alt="" preload />
                 LorEvolve
@@ -53,7 +52,18 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   label={
                     <>
                       <span className="sr-only">Account menu,</span>
-                      <span className="max-w-16 truncate sm:max-w-40">{actor.name}</span>
+                      <span className="account-initials hidden size-9 shrink-0 place-items-center rounded-full bg-highlight text-sm text-primary">
+                        {actor.name
+                          .trim()
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((part) => Array.from(part)[0])
+                          .join('')
+                          .toUpperCase()}
+                      </span>
+                      <span className="account-name max-w-16 truncate sm:max-w-40">
+                        {actor.name}
+                      </span>
                     </>
                   }
                 >
