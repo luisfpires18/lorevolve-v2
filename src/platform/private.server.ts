@@ -3,18 +3,18 @@ import { files } from './files';
 import { ENTRY_MAX_BYTES, PICTURE_MAX_BYTES } from '../media/limits';
 import { preparePicture } from '../media/prepare.server';
 
-const widths = { cover: 1600, icon: 256, picture: 640 };
+const widths = { cover: 1600, icon: 256, picture: 640, landscape: 960 };
 
 export async function stagePicture(
   prefix: string,
-  kind: 'cover' | 'icon' | 'picture',
+  kind: keyof typeof widths,
   bytes: Uint8Array,
   crop: unknown,
   bucket: R2Bucket = files,
 ) {
-  const limit = kind === 'picture' ? ENTRY_MAX_BYTES : PICTURE_MAX_BYTES;
+  const limit = kind === 'picture' || kind === 'landscape' ? ENTRY_MAX_BYTES : PICTURE_MAX_BYTES;
   if (bytes.byteLength > limit) throw new Error('Image exceeds the upload limit.');
-  const cover = kind === 'cover';
+  const cover = kind === 'cover' || kind === 'landscape';
   const picture = await preparePicture(bytes, cover ? 16 / 9 : 1, crop, widths[kind]);
   if (!picture) throw new Error('Invalid PNG, JPEG, WebP or crop rectangle.');
   const key = crypto.randomUUID();

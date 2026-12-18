@@ -1,10 +1,6 @@
-import { ENTRY_MAX_BYTES } from '../../media/limits';
-import {
-  characterChangeSchema,
-  characterQuerySchema,
-  queryCharacters,
-  statuses,
-} from '../character';
+import { schemas, picture, tools } from './tool-schemas';
+import { queryCharacters, characterQuerySchema } from '../character';
+import { ancestors, children, queryLocations, locationQuerySchema } from '../location';
 import { z } from 'zod';
 import {
   query,
@@ -13,7 +9,6 @@ import {
   querySchema,
   trashQuerySchema,
   typeQuerySchema,
-  changeSchema,
   backlinks,
   effectiveFields,
   type Entry,
@@ -21,7 +16,7 @@ import {
 } from '../lore';
 import { readLore } from './lore';
 import { proposeLore, proposePicture } from './lore-review';
-import { MetadataPatch, type Universe } from './metadata';
+import { type Universe } from './metadata';
 import { proposeChange, changeStatus } from './review';
 import { proposeUniverseImage } from './media';
 
@@ -29,94 +24,6 @@ type Context = {
   connection: { id: string; ownerId: string; universeId: string };
   universe: Universe;
 };
-const key = z.string().min(1).max(96);
-const proposal = { requestId: key, batchId: key.optional(), version: z.int().nonnegative() };
-const fraction = z.number().min(0).max(1);
-const picture = z
-  .strictObject({
-    ...proposal,
-    id: z.uuid(),
-    base64: z
-      .string()
-      .min(1)
-      .max(Math.ceil(ENTRY_MAX_BYTES / 3) * 4)
-      .optional(),
-    crop: z
-      .strictObject({ x: fraction, y: fraction, width: fraction, height: fraction })
-      .optional(),
-    remove: z.boolean().optional(),
-  })
-  .refine((value) =>
-    value.remove ? !value.base64 && !value.crop : !!value.base64 || !!value.crop,
-  );
-const schemas = {
-  current_universe: z.strictObject({}),
-  propose_change: z.strictObject({ ...proposal, patch: MetadataPatch }),
-  change_status: z.strictObject({ id: z.uuid() }),
-  propose_image: z.strictObject({
-    ...proposal,
-    kind: z.enum(['cover', 'icon']),
-    base64: z.string().min(1).max(2796204),
-    crop: z
-      .strictObject({ x: fraction, y: fraction, width: fraction, height: fraction })
-      .optional(),
-  }),
-  lore_types: typeQuerySchema,
-  lore_entries: querySchema,
-  lore_detail: z.strictObject({ id: z.uuid() }),
-  lore_backlinks: z.strictObject({ id: z.uuid() }),
-  lore_trash: trashQuerySchema,
-  propose_lore: z.strictObject({ ...proposal, version: z.int().positive(), change: changeSchema }),
-  propose_lore_image: picture,
-  character_types: typeQuerySchema,
-  characters: characterQuerySchema,
-  character_detail: z.strictObject({ id: z.uuid() }),
-  character_trash: trashQuerySchema,
-  propose_character: z.strictObject({
-    ...proposal,
-    version: z.int().positive(),
-    change: characterChangeSchema,
-  }),
-  propose_character_image: picture,
-};
-const descriptions = {
-  character_types:
-    'List character types with custom definitions. Returns the shared collection version.',
-  characters:
-    'Search by name or alias and filter by status, type subtree and typed fields. Returns summaries and version.',
-  character_detail:
-    'Read a complete active character profile or type including effective fields. Mentions reference lore_detail IDs.',
-  character_trash: 'Search trashed characters and types with recovery snapshots.',
-  propose_character:
-    'Use characters version and a unique requestId. For new types and characters supply a lowercase UUID and create:true. Use op entry with full profile, aliases, status (' +
-    statuses.join(', ') +
-    '), optional signed years or ISO dates, manual age, fields and values. Mentions target active Lore. Restore and erase require review.',
-  propose_character_image:
-    'Upload, crop or remove a private character portrait. Same constraints as propose_lore_image.',
-  lore_types:
-    'List nested lore types with parent IDs and own fields. Omit parentId for all levels or use null for roots. Returns the Lore version.',
-  lore_entries:
-    'Search active entry summaries by name, type subtree and exact typed values keyed by field UUID. Returns the Lore version.',
-  lore_detail:
-    'Read a type or entry with effective fields, structured mentions and local definitions.',
-  lore_backlinks: 'List active entries mentioning the given entry.',
-  lore_trash: 'Search recoverable types and entries with original definitions.',
-  propose_lore:
-    'Use version from lore_types or lore_entries. Supply a new lowercase UUID and create:true for new records. Send complete fields and values on edits. Restore may map source field IDs to target IDs. Restore and erase require review. Reuse requestId on retry.',
-  propose_lore_image:
-    'Use the Lore version and entry ID. Upload base64 up to 6 MiB, re-crop with a normalized square rectangle, or remove:true. Reuse requestId on retry.',
-  current_universe: 'Read the authorized universe and its current version.',
-  propose_change:
-    'Propose metadata changes against the current version. Reuse requestId on retry. Set accent to null to inherit.',
-  change_status: 'Read the decision on your proposal by its ID.',
-  propose_image:
-    'Propose a private image up to 2 MiB as standard base64. Optional normalized crop (16:9 cover or square icon). Reuse requestId on retry.',
-};
-const tools = Object.entries(schemas).map(([name, schema]) => ({
-  name,
-  description: descriptions[name as keyof typeof descriptions],
-  inputSchema: z.toJSONSchema(schema, { io: 'input' }),
-}));
 const error = (code: number, message: string) => ({ error: { code, message } });
 const call = z.object({
   name: z.enum(Object.keys(schemas) as (keyof typeof schemas)[]),
@@ -139,7 +46,37 @@ function detail(state: Lore, id: string) {
   };
 }
 
-const collectionFor = (name: string) => (name.startsWith('character') ? 'character' : 'lore');
+const collectionFor = (name: string) =>
+  name.startsWith('location') ? 'location' : name.startsWith('character') ? 'character' : 'lore';
+function profileRead(state: Lore, version: number, name: keyof typeof schemas, args: unknown) {
+  if (name === 'locations' || name === 'characters') {
+    const page =
+      name === 'locations'
+        ? queryLocations(state, locationQuerySchema.parse(args))
+        : queryCharacters(state, characterQuerySchema.parse(args));
+    return {
+      version,
+      total: page.total,
+      items: page.items.map((e) => ({
+        ...summary(e),
+        status: e.profile.status,
+        aliases: e.profile.aliases,
+        ...('parentId' in e.profile ? { parentId: e.profile.parentId } : {}),
+      })),
+    };
+  }
+  if (name === 'location_detail') {
+    const { id } = schemas.location_detail.parse(args);
+    return {
+      version,
+      ...detail(state, id),
+      ancestors: ancestors(state, id).map(summary),
+      children: children(state, id).map(summary),
+    };
+  }
+
+  throw new Error('Unknown read.');
+}
 async function reads(connection: Context['connection'], name: keyof typeof schemas, args: unknown) {
   const domain = collectionFor(name);
   const { version, state } = await readLore(
@@ -147,22 +84,9 @@ async function reads(connection: Context['connection'], name: keyof typeof schem
     connection.universeId,
     domain,
   );
+  if (name.endsWith('_types'))
+    return { version, ...queryTypes(state, typeQuerySchema.parse(args)) };
   switch (name) {
-    case 'characters': {
-      const page = queryCharacters(state, characterQuerySchema.parse(args));
-      return {
-        version,
-        total: page.total,
-        items: page.items.map((e) => ({
-          ...summary(e),
-          status: e.profile.status,
-          aliases: e.profile.aliases,
-        })),
-      };
-    }
-    case 'character_types':
-    case 'lore_types':
-      return { version, ...queryTypes(state, typeQuerySchema.parse(args)) };
     case 'lore_entries': {
       const page = query(state, querySchema.parse(args));
       return { version, total: page.total, items: page.items.map(summary) };
@@ -175,6 +99,7 @@ async function reads(connection: Context['connection'], name: keyof typeof schem
         version,
         items: backlinks(state, schemas.lore_backlinks.parse(args).id).map(summary),
       };
+    case 'location_trash':
     case 'character_trash':
     case 'lore_trash': {
       const page = queryTrash(state, trashQuerySchema.parse(args));
@@ -187,25 +112,30 @@ async function reads(connection: Context['connection'], name: keyof typeof schem
       };
     }
     default:
-      throw new Error('Unknown read.');
+      return profileRead(state, version, name, args);
   }
 }
 
+function isCollectionProposal(name: string) {
+  return name === 'propose_location' || name === 'propose_character' || name === 'propose_lore';
+}
 async function execute(
   { connection, universe }: Context,
   name: keyof typeof schemas,
   args: unknown,
 ) {
+  if (isCollectionProposal(name))
+    return proposeLore(connection, {
+      ...schemas[name].parse(args),
+      domain: collectionFor(name.replace('propose_', '')),
+    });
   switch (name) {
-    case 'propose_character':
-      return proposeLore(connection, {
-        ...schemas.propose_character.parse(args),
-        domain: 'character',
-      });
+    case 'propose_location_image':
     case 'propose_character_image':
-      return proposePicture(connection, { ...picture.parse(args), domain: 'character' });
-    case 'propose_lore':
-      return proposeLore(connection, schemas.propose_lore.parse(args));
+      return proposePicture(connection, {
+        ...picture.parse(args),
+        domain: collectionFor(name.replace('propose_', '')),
+      });
     case 'propose_lore_image':
       return proposePicture(connection, picture.parse(args));
     default:

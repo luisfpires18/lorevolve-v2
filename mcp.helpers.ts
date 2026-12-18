@@ -18,6 +18,12 @@ const advertised = [
   'character_trash',
   'propose_character',
   'propose_character_image',
+  'location_types',
+  'locations',
+  'location_detail',
+  'location_trash',
+  'propose_location',
+  'propose_location_image',
 ];
 
 export async function connectMcp(page: Page, id: string) {

@@ -1,3 +1,4 @@
+import { locationUsesImage } from '../location/server';
 import { characterUsesImage } from '../character/server';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
@@ -26,7 +27,7 @@ export async function readEntryPicture(
             eq(p.actorId, actor.id),
             eq(p.universeId, id),
             eq(p.status, 'pending'),
-            sql`${p.kind} in ('lore.image','character.image')`,
+            sql`${p.kind} in ('lore.image','character.image','location.image')`,
             sql`json_extract(${p.after},'$.image')=${key}`,
           ),
         )
@@ -36,7 +37,8 @@ export async function readEntryPicture(
     }
     return (
       (await entryUsesImage(actor.id, id, key, entryId)) ||
-      characterUsesImage(actor.id, id, key, entryId)
+      (await characterUsesImage(actor.id, id, key, entryId)) ||
+      locationUsesImage(actor.id, id, key, entryId)
     );
   });
 }
@@ -55,7 +57,11 @@ export async function publishEntryPicture(
   if (!entry || snapshot.version !== version) return null;
   const image =
     bytes || crop !== undefined
-      ? await stageLoreImage(id, entry.image, { bytes: bytes ?? undefined, crop })
+      ? await stageLoreImage(id, entry.image, {
+          bytes: bytes ?? undefined,
+          crop,
+          landscape: domain === 'location',
+        })
       : null;
   const candidates = [entry.image, image].filter((key): key is string => key !== null);
   try {

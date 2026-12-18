@@ -13,7 +13,12 @@ export {
 } from './model';
 
 export function isCharacter(entry: Entry): entry is Character {
-  return 'profile' in entry;
+  return (
+    'profile' in entry &&
+    !!entry.profile &&
+    typeof entry.profile === 'object' &&
+    !('parentId' in entry.profile)
+  );
 }
 
 export const characterQuerySchema = querySchema.extend({ status: z.enum(statuses).optional() });

@@ -1,0 +1,115 @@
+import { z } from 'zod';
+import { ENTRY_MAX_BYTES } from '../../media/limits';
+import { characterChangeSchema, characterQuerySchema, statuses } from '../character';
+import { locationChangeSchema, locationQuerySchema } from '../location';
+import { querySchema, trashQuerySchema, typeQuerySchema, changeSchema } from '../lore';
+import { MetadataPatch } from './metadata';
+const key = z.string().min(1).max(96);
+const proposal = { requestId: key, batchId: key.optional(), version: z.int().nonnegative() };
+const fraction = z.number().min(0).max(1);
+export const picture = z
+  .strictObject({
+    ...proposal,
+    id: z.uuid(),
+    base64: z
+      .string()
+      .min(1)
+      .max(Math.ceil(ENTRY_MAX_BYTES / 3) * 4)
+      .optional(),
+    crop: z
+      .strictObject({ x: fraction, y: fraction, width: fraction, height: fraction })
+      .optional(),
+    remove: z.boolean().optional(),
+  })
+  .refine((value) =>
+    value.remove ? !value.base64 && !value.crop : !!value.base64 || !!value.crop,
+  );
+export const schemas = {
+  current_universe: z.strictObject({}),
+  propose_change: z.strictObject({ ...proposal, patch: MetadataPatch }),
+  change_status: z.strictObject({ id: z.uuid() }),
+  propose_image: z.strictObject({
+    ...proposal,
+    kind: z.enum(['cover', 'icon']),
+    base64: z.string().min(1).max(2796204),
+    crop: z
+      .strictObject({ x: fraction, y: fraction, width: fraction, height: fraction })
+      .optional(),
+  }),
+  lore_types: typeQuerySchema,
+  lore_entries: querySchema,
+  lore_detail: z.strictObject({ id: z.uuid() }),
+  lore_backlinks: z.strictObject({ id: z.uuid() }),
+  lore_trash: trashQuerySchema,
+  propose_lore: z.strictObject({ ...proposal, version: z.int().positive(), change: changeSchema }),
+  propose_lore_image: picture,
+  character_types: typeQuerySchema,
+  characters: characterQuerySchema,
+  character_detail: z.strictObject({ id: z.uuid() }),
+  character_trash: trashQuerySchema,
+  propose_character: z.strictObject({
+    ...proposal,
+    version: z.int().positive(),
+    change: characterChangeSchema,
+  }),
+  propose_character_image: picture,
+  location_types: typeQuerySchema,
+  locations: locationQuerySchema,
+  location_detail: z.strictObject({ id: z.uuid() }),
+  location_trash: trashQuerySchema,
+  propose_location: z.strictObject({
+    ...proposal,
+    version: z.int().positive(),
+    change: locationChangeSchema,
+  }),
+  propose_location_image: picture,
+};
+const descriptions = {
+  location_types:
+    'Read nested location types and their own field definitions. Type parents control inheritance only.',
+  locations:
+    'Search names and aliases. Filter by status, type subtree, fields, direct parentId (null for roots) or ancestorId (inclusive subtree). Returns version.',
+  location_detail:
+    'Read a place with ancestors in root order, direct children, effective fields and Lore mentions, or a location type.',
+  location_trash: 'Search trashed locations and types with recovery snapshots.',
+  propose_location:
+    'Use locations version, unique requestId and optional batchId. Create with lowercase UUID and create:true. Submit complete type or entry. Set profile.parentId to a location ID or null for a root. Mentions reference active Lore. Restore and erase require review.',
+  propose_location_image:
+    'Upload up to 6 MiB, re-crop a private landscape with a normalized 16:9 rectangle or remove:true. Reuse requestId on retry.',
+  character_types:
+    'List character types with custom definitions. Returns the shared collection version.',
+  characters:
+    'Search by name or alias and filter by status, type subtree and typed fields. Returns summaries and version.',
+  character_detail:
+    'Read a complete active character profile or type including effective fields. Mentions reference lore_detail IDs.',
+  character_trash: 'Search trashed characters and types with recovery snapshots.',
+  propose_character:
+    'Use characters version and a unique requestId. For new types and characters supply a lowercase UUID and create:true. Use op entry with full profile, aliases, status (' +
+    statuses.join(', ') +
+    '), optional signed years or ISO dates, manual age, fields and values. Mentions target active Lore. Restore and erase require review.',
+  propose_character_image:
+    'Upload, crop or remove a private character portrait. Same constraints as propose_lore_image.',
+  lore_types:
+    'List nested lore types with parent IDs and own fields. Omit parentId for all levels or use null for roots. Returns the Lore version.',
+  lore_entries:
+    'Search active entry summaries by name, type subtree and exact typed values keyed by field UUID. Returns the Lore version.',
+  lore_detail:
+    'Read a type or entry with effective fields, structured mentions and local definitions.',
+  lore_backlinks: 'List active entries mentioning the given entry.',
+  lore_trash: 'Search recoverable types and entries with original definitions.',
+  propose_lore:
+    'Use version from lore_types or lore_entries. Supply a new lowercase UUID and create:true for new records. Send complete fields and values on edits. Restore may map source field IDs to target IDs. Restore and erase require review. Reuse requestId on retry.',
+  propose_lore_image:
+    'Use the Lore version and entry ID. Upload base64 up to 6 MiB, re-crop with a normalized square rectangle, or remove:true. Reuse requestId on retry.',
+  current_universe: 'Read the authorized universe and its current version.',
+  propose_change:
+    'Propose metadata changes against the current version. Reuse requestId on retry. Set accent to null to inherit.',
+  change_status: 'Read the decision on your proposal by its ID.',
+  propose_image:
+    'Propose a private image up to 2 MiB as standard base64. Optional normalized crop (16:9 cover or square icon). Reuse requestId on retry.',
+};
+export const tools = Object.entries(schemas).map(([name, schema]) => ({
+  name,
+  description: descriptions[name as keyof typeof descriptions],
+  inputSchema: z.toJSONSchema(schema, { io: 'input' }),
+}));

@@ -1,0 +1,49 @@
+import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { db } from '../../platform/db';
+import type { Lore } from '../lore';
+import { guardedRows } from '../lore/server';
+import { locations as c } from './schema';
+
+const owned = (ownerId: string, universeId: string) =>
+  and(eq(c.universeId, universeId), eq(c.ownerId, ownerId));
+
+export function loadLocations(ownerId: string, universeId: string) {
+  return db.select({ id: c.id, payload: c.payload }).from(c).where(owned(ownerId, universeId));
+}
+
+export function storeLocations(
+  ownerId: string,
+  universeId: string,
+  state: Lore,
+  ids: string[],
+  guard: SQL,
+) {
+  return db
+    .insert(c)
+    .select(guardedRows(ownerId, universeId, state, ids, guard))
+    .onConflictDoUpdate({
+      target: [c.universeId, c.ownerId, c.id],
+      set: { payload: sql`excluded.payload` },
+    });
+}
+
+export async function locationUsesImage(
+  ownerId: string,
+  universeId: string,
+  key: string,
+  locationId?: string,
+) {
+  const row = await db
+    .select({ id: c.id })
+    .from(c)
+    .where(
+      and(
+        owned(ownerId, universeId),
+        locationId === undefined ? undefined : eq(c.id, locationId),
+        sql`json_extract(${c.payload},'$.image')=${key}`,
+      ),
+    )
+    .limit(1)
+    .get();
+  return Boolean(row);
+}
