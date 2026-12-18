@@ -128,3 +128,26 @@ it('retains the character profile and portrait through Trash, restoration and re
   expect(applyCharacter(trash, { op: 'restore', id }, [])).toEqual(original);
   expect(applyCharacter(trash, { op: 'erase', id }, [])).toEqual(state);
 });
+
+it('removes multiple local fields without losing other values or changing the profile', () => {
+  const local = { ...level, id: uuid(), name: 'Score' };
+  const hidden = { ...level, id: uuid(), name: 'Hidden', kind: 'boolean' as const };
+  const kept = { ...level, id: uuid(), name: 'Rank' };
+  const values = { ...create.values, [kept.id]: 2 };
+  const saved = applyCharacter(
+    state,
+    {
+      ...create,
+      fields: [local, hidden, kept],
+      values: { ...values, [local.id]: 0, [hidden.id]: false },
+    },
+    [],
+  );
+  const edit = { ...create, create: false, fields: [kept], values };
+  expect(() => applyCharacter(saved, edit, [])).toThrow(/Clear/);
+  const removal = { ...edit, removedFieldIds: [local.id, hidden.id] };
+  expect(characterChangeSchema.safeParse(removal).success).toBe(false);
+  const result = applyCharacter(saved, removal, []).entries[0];
+  expect(result).toMatchObject({ profile, fields: [kept] });
+  expect(result?.values).toEqual(values);
+});

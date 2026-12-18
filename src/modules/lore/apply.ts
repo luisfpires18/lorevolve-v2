@@ -1,5 +1,5 @@
 import {
-  changeSchema,
+  workspaceChangeSchema,
   imageSchema,
   type Change,
   type Lore,
@@ -74,7 +74,7 @@ export function apply(lore: Lore, input: Change): Lore {
 // independently of the records receiving the update.
 export function applyWithTargets(lore: Lore, input: Change, targets: Entry[]): Lore {
   const parsed =
-    input.op === 'image' ? imageSchema.safeParse(input) : changeSchema.safeParse(input);
+    input.op === 'image' ? imageSchema.safeParse(input) : workspaceChangeSchema.safeParse(input);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
     throw new Error(

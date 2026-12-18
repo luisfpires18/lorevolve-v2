@@ -1,9 +1,9 @@
-import { applyCharacter, characterChangeSchema, type CharacterChange } from '../character';
+import { applyCharacter, characterWorkspaceChangeSchema, type CharacterChange } from '../character';
 import { loadCharacters, storeCharacters } from '../character/server';
 import { and, eq, exists, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../platform/db';
-import { apply, changeSchema, type Change, type Lore } from '../lore';
+import { apply, workspaceChangeSchema, type Change, type Lore } from '../lore';
 import { assembleLore, loadRecords, storeRecords, cleanupLoreImages } from '../lore/server';
 import { universes as u, proposals as p } from './schema';
 
@@ -181,7 +181,7 @@ export async function saveLore(
   domain: Domain = 'lore',
 ) {
   const changes = z
-    .array(domain === 'character' ? characterChangeSchema : changeSchema)
+    .array(domain === 'character' ? characterWorkspaceChangeSchema : workspaceChangeSchema)
     .min(1)
     .max(100)
     .parse(input);
