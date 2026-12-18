@@ -5,14 +5,14 @@ Create folders only when a slice needs them.
 
 ## Layout
 
-| Path                           | Holds                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `src/app`                      | Routes, layouts, Server Actions, Route Handlers. Thin: call operations.  |
-| `src/modules/<name>`           | Business modules. Admitted: `account`, `universe`, `lore`, `character`.  |
-| `src/modules/<name>/index.ts`  | Client-safe public contract.                                             |
-| `src/modules/<name>/server.ts` | Server-only public contract (operations).                                |
-| `src/ui`                       | Shared UI. Never imports business modules.                               |
-| `src/platform`                 | Cloudflare bindings, database, email. The only place for `cloudflare:*`. |
+| Path                           | Holds                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| `src/app`                      | Routes, layouts, Server Actions, Route Handlers. Thin: call operations.             |
+| `src/modules/<name>`           | Business modules. Admitted: `account`, `universe`, `lore`, `character`, `location`. |
+| `src/modules/<name>/index.ts`  | Client-safe public contract.                                                        |
+| `src/modules/<name>/server.ts` | Server-only public contract (operations).                                           |
+| `src/ui`                       | Shared UI. Never imports business modules.                                          |
+| `src/platform`                 | Cloudflare bindings, database, email. The only place for `cloudflare:*`.            |
 
 ## Rules
 
@@ -93,6 +93,15 @@ hierarchy, structured text and recovery rules. Character mentions target authori
 in the same universe. Universe coordinates both through the same revision, grant, review and
 private media operations. Scope proposals and redaction to the owning collection. Keep data in
 separate tables and compose the same workspace presentation for both collections.
+
+## Location ownership (#137)
+
+Location owns its records, types, tombstones and geographical containment. Stable record IDs
+identify places independently of names. A parent place never contributes field definitions.
+Keep type inheritance in the shared Lore rules and reject containment cycles, including paths
+through Trash. Mentions target authorized Lore in the same universe. Universe coordinates the
+same revision, grant, review and private image operations for all three collections. Reuse
+the collection workspace and its media controls. Political organizations remain separate.
 
 ## Platform
 

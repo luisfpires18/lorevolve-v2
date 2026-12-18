@@ -1,6 +1,6 @@
 // Gate config. Changes here need governance approval (see AGENTS.md "Protected files").
 // Module admissions: add a module here only through an approved issue.
-const APPROVED_MODULES = ['account', 'universe', 'lore', 'character'];
+const APPROVED_MODULES = ['account', 'universe', 'lore', 'character', 'location'];
 
 const approved = APPROVED_MODULES.join('|');
 const PUBLIC_ENTRY = '^src/modules/[^/]+/(index|server)\\.tsx?$';
@@ -25,7 +25,7 @@ module.exports = {
       name: 'account-independent',
       severity: 'error',
       from: { path: '^src/modules/account/' },
-      to: { path: '^src/modules/(universe|lore|character)/' },
+      to: { path: '^src/modules/(universe|lore|character|location)/' },
     },
     {
       name: 'mcp-not-to-database',
