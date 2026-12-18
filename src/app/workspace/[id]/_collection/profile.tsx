@@ -1,4 +1,5 @@
-import { CharacterFacts, Identity, Status } from './character';
+import { DetailSection, FactList } from './details';
+import { characterFacts, Identity } from './character';
 import { useId, useRef, useState } from 'react';
 import { backlinks, effectiveFields, type Entry } from '../../../../modules/lore';
 import { Button, buttonClasses } from '../../../../ui/button';
@@ -55,22 +56,19 @@ function EntryFacts({ entry }: { entry: Entry }) {
   const type = state.types.find((item) => item.id === entry.typeId);
   return (
     <>
-      <CharacterFacts entry={entry} />
       {inherited.length > 0 && (
-        <section>
-          <h2 className="mb-2 text-lg">Type fields</h2>
+        <DetailSection icon="type" title="Type fields">
           <Facts
             fields={inherited}
             values={entry.values}
             sources={type?.parentId ? fieldSources(state.types) : undefined}
           />
-        </section>
+        </DetailSection>
       )}
       {individual.length > 0 && (
-        <section>
-          <h2 className="mb-2 text-lg">{labels.label}-only fields</h2>
+        <DetailSection icon="custom" title={labels.label + '-only fields'}>
           <Facts fields={individual} values={entry.values} />
-        </section>
+        </DetailSection>
       )}
       <MentionedIn entry={entry} compact={false} />
     </>
@@ -92,8 +90,8 @@ function EntryHeader({ entry }: { entry: Entry }) {
         }
       }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Classification entry={entry} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 flex-auto text-2xl tracking-tight sm:text-3xl">{entry.name}</h1>
         <div className="ml-auto flex items-center gap-2">
           <a href={'#edit/' + entry.id} className={buttonClasses('primary') + ' no-underline'}>
             <Icon path="M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4" />
@@ -119,8 +117,8 @@ function EntryHeader({ entry }: { entry: Entry }) {
       <div id={panel} hidden={!expanded}>
         {expanded && <Removal items={[entry]} destination="catalogue" />}
       </div>
-      <h1 className="text-2xl tracking-tight sm:text-3xl">{entry.name}</h1>
       <Identity entry={entry} />
+      <Classification entry={entry} />
     </header>
   );
 }
@@ -141,11 +139,18 @@ function Classification({ entry }: { entry: Entry }) {
   const { state } = useCollection();
   const type = state.types.find((t) => t.id === entry.typeId);
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <p className="flex min-w-0 items-center gap-2 font-semibold text-primary">
-        {type && <TypeIcon name={type.name} />} {typePath(state.types, entry.typeId)}
-      </p>
-      <Status entry={entry} />
+    <div className="entry-identity">
+      <FactList
+        rows={[
+          {
+            id: 'type',
+            name: 'Type',
+            icon: <TypeIcon name={type?.name ?? ''} />,
+            value: typePath(state.types, entry.typeId),
+          },
+          ...characterFacts(entry),
+        ]}
+      />
     </div>
   );
 }
@@ -162,15 +167,14 @@ function QuickDetails({ entry }: { entry: Entry }) {
       )}
       <div className="grid min-w-0 gap-4">
         <header className="grid min-w-0 gap-2">
-          <Classification entry={entry} />
           <h2 className="text-2xl tracking-tight sm:text-3xl" aria-live="polite">
             {entry.name}
           </h2>
           <Identity entry={entry} />
         </header>
+        <Classification entry={entry} />
         {entry.description.length > 0 && <EntryText entry={entry} compact />}
-        <div className="grid gap-2 empty:hidden">
-          <CharacterFacts entry={entry} />
+        <div className="grid min-w-0 gap-2 empty:hidden">
           {fields.length > 0 && <Facts fields={fields.slice(0, 5)} values={entry.values} />}
         </div>
         <div className="sticky -bottom-4 -mb-4 flex flex-wrap items-center gap-2 bg-surface pt-2 pb-4 sm:-bottom-6 sm:-mb-6 sm:pb-6">

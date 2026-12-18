@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { FactList } from './details';
 import { effectiveFields, type Definition, type LoreType } from '../../../../modules/lore';
 import { Field, TextArea } from '../../../../ui/field';
 import { Select } from '../../../../ui/select';
@@ -85,31 +85,13 @@ export function Facts({
       rows={fields.map((field) => ({
         id: field.id,
         name: field.name,
+        icon: field.kind,
         source: sources?.get(field.id),
         value: values
           ? display(values[field.id])
           : labels[field.kind] + (field.required ? ' · Required' : ''),
       }))}
     />
-  );
-}
-export function FactList({
-  rows,
-}: {
-  rows: { id: string; name: string; source?: string; value: ReactNode }[];
-}) {
-  return (
-    <dl className="grid gap-2">
-      {rows.map(({ id, name, source, value }) => (
-        <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
-          <dt className="text-sm text-muted">
-            {name}
-            {source && <span className="block">From {source}</span>}
-          </dt>
-          <dd className="text-sm font-medium whitespace-pre-wrap">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 function display(value?: string | number | boolean) {

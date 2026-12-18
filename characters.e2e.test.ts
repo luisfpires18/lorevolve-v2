@@ -80,6 +80,7 @@ test('author, frame and find a character by alias and status', async ({ page }) 
   await create(page);
   await portraits(page);
   await check(page, 'profile-1440-dark');
+  await expectAgePair(page);
   const enlarge = button(page, 'Enlarge portrait');
   await enlarge.click();
   await expect(page.getByRole('dialog', { name: 'Aster Reed' }).locator('img')).toBeVisible();
@@ -127,11 +128,25 @@ test('author, frame and find a character by alias and status', async ({ page }) 
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectCenteredPreview(page);
   await check(page, 'preview-320-light');
+  await expectAgePair(page);
   await link(page, 'Open character').click();
   await link(page, 'Edit character').click();
   await expect(page.getByLabel('Manual age')).toHaveValue('28');
   await check(page, 'edit-320-light');
 });
+
+async function expectAgePair(page: Page) {
+  const age = page.getByRole('article').locator('dl > div').filter({ hasText: 'Age' });
+  await expect(age.locator('dd')).toHaveText('28');
+  expect(
+    await age.evaluate((el) => {
+      const [label, value] = Array.from(el.children, (node) => node.getBoundingClientRect());
+      return (
+        !!label && !!value && label.bottom <= value.top && Math.abs(label.left - value.left) < 1
+      );
+    }),
+  ).toBe(true);
+}
 
 async function expectWideLayout(page: Page) {
   const layout = page.locator('.entry-layout');

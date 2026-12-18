@@ -1,3 +1,4 @@
+import { DetailSection } from './details';
 import { useProfile } from './character';
 import { useEffect, useState, useRef } from 'react';
 import {
@@ -34,7 +35,7 @@ function ValueFields({
   const sources = fieldSources(state.types);
   const nested = state.types.some((type) => type.id === typeId && type.parentId);
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className="property-inputs grid min-w-0 items-start gap-4">
       {fields.map((field) => {
         const source = previous.find(
           (item) =>
@@ -44,7 +45,12 @@ function ValueFields({
         );
         const key = source?.id ?? field.id;
         return (
-          <div className="grid min-w-0 gap-1" key={field.id}>
+          <div
+            className={
+              field.kind === 'multiline' ? 'col-span-full grid min-w-0 gap-1' : 'grid min-w-0 gap-1'
+            }
+            key={field.id}
+          >
             <ValueInput
               key={field.id}
               field={field}
@@ -137,8 +143,7 @@ function useDraftWarning(dirty: boolean, single: string) {
 function PictureSection({ entry }: { entry?: Entry }) {
   const { labels, universeId, version, onSaved } = useCollection();
   return (
-    <section className="grid min-w-0 gap-3">
-      <h2 className="text-lg">{labels.picture === 'picture' ? 'Picture' : 'Portrait'}</h2>
+    <DetailSection icon="picture" title={labels.picture === 'picture' ? 'Picture' : 'Portrait'}>
       {entry ? (
         <EntryPictureEditor
           entry={entry}
@@ -151,7 +156,7 @@ function PictureSection({ entry }: { entry?: Entry }) {
           Save your {labels.single} before adding a {labels.picture}.
         </p>
       )}
-    </section>
+    </DetailSection>
   );
 }
 
@@ -234,8 +239,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
       )}
       <div className="entry-layout">
         <div className="entry-writing grid min-w-0 gap-5">
-          <section className="grid min-w-0 gap-4">
-            <h2 className="text-lg">Identity</h2>
+          <DetailSection icon="identity" title="Identity">
             <Field
               label={labels.label + ' name'}
               name="name"
@@ -256,25 +260,25 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
               {profile.status}
             </div>
             {profile.aliases}
-          </section>
-          <RichTextEditor value={description} onChange={setDescription} targets={targets} />
+          </DetailSection>
+          <DetailSection icon="writing" title="Description">
+            <RichTextEditor value={description} onChange={setDescription} targets={targets} />
+          </DetailSection>
         </div>
-        <div className="grid min-w-0 gap-7">
+        <div className="grid min-w-0 gap-5">
           <PictureSection entry={entry} />
           {profile.chronology}
-          {inherited.length > 0 && (
-            <section className="grid min-w-0 gap-3">
-              <h2 className="text-lg">Type fields</h2>
-              <ValueFields {...shared} fields={inherited} typeId={typeId} />
-            </section>
-          )}
-          <section className="grid min-w-0 gap-3">
-            <h2 className="text-lg">{labels.label}-only fields</h2>
-            <ValueFields {...shared} fields={fields} />
-            <Definitions fields={fields} onChange={update} compact />
-          </section>
         </div>
       </div>
+      {inherited.length > 0 && (
+        <DetailSection title="Type fields" icon="type">
+          <ValueFields {...shared} fields={inherited} typeId={typeId} />
+        </DetailSection>
+      )}
+      <DetailSection icon="custom" title={labels.label + '-only fields'}>
+        <ValueFields {...shared} fields={fields} />
+        <Definitions fields={fields} onChange={update} compact />
+      </DetailSection>
     </form>
   );
 }

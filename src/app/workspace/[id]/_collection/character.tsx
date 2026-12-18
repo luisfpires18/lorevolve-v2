@@ -3,7 +3,7 @@ import { isCharacter, statuses, profileSchema, type Profile } from '@/modules/ch
 import type { Entry } from '@/modules/lore';
 import { Field, TextArea } from '@/ui/field';
 import { Select } from '@/ui/select';
-import { FactList } from './fields';
+import { DetailSection, type Fact } from './details';
 
 type Status = Profile['status'];
 export function StatusPicker({
@@ -89,8 +89,7 @@ function Chronology({
   error: (field: keyof Profile) => string | undefined;
 }) {
   return (
-    <fieldset className="grid min-w-0 gap-3">
-      <legend className="mb-1 font-serif text-lg font-semibold">Chronology</legend>
+    <DetailSection title="Chronology" icon="date">
       <p className="text-sm text-muted">Use a year or YYYY-MM-DD.</p>
       <div className="grid min-w-0 gap-3 grid-cols-2">
         {(['birth', 'death'] as const).map((key) => (
@@ -122,15 +121,10 @@ function Chronology({
           });
         }}
       />
-    </fieldset>
+    </DetailSection>
   );
 }
 
-export function Status({ entry }: { entry: Entry }) {
-  return isCharacter(entry) ? (
-    <span className="text-sm font-semibold text-muted">{entry.profile.status}</span>
-  ) : null;
-}
 export function Identity({ entry }: { entry: Entry }) {
   if (!isCharacter(entry)) return null;
   const { aliases } = entry.profile;
@@ -139,13 +133,12 @@ export function Identity({ entry }: { entry: Entry }) {
   ) : null;
 }
 
-export function CharacterFacts({ entry }: { entry: Entry }) {
-  if (!isCharacter(entry)) return null;
-  const { birth, death, age } = entry.profile;
-  const rows = [
-    { id: 'birth', name: 'Birth', value: birth },
-    { id: 'death', name: 'Death', value: death },
-    { id: 'age', name: 'Age', value: age },
-  ].filter((row) => row.value !== undefined);
-  return rows.length ? <FactList rows={rows} /> : null;
+export function characterFacts(entry: Entry): Fact[] {
+  if (!isCharacter(entry)) return [];
+  const { status, birth, death, age } = entry.profile;
+  const rows: Fact[] = [{ id: 'status', name: 'Status', icon: 'status', value: status }];
+  if (age !== undefined) rows.push({ id: 'age', name: 'Age', value: age, icon: 'age' });
+  if (birth) rows.push({ id: 'birth', name: 'Birth', icon: 'date', value: birth });
+  if (death) rows.push({ id: 'death', name: 'Death', icon: 'date', value: death });
+  return rows;
 }
