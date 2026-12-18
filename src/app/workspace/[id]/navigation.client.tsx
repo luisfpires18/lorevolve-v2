@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useHydrated } from '../../../ui/use-hydrated';
 import { Button } from '../../../ui/button';
-import { destinations } from './destinations';
+import { destinations, collectionPaths } from './destinations';
 import { Icon } from '../../../ui/icon';
 
 function sectionHash(route: string) {
@@ -22,7 +22,8 @@ function Navigation({ universe, close }: { universe: Identity; close?: () => voi
   const base = '/workspace/' + universe.id;
   const path = usePathname();
   const route = useLocation();
-  const collection = path === base + '/characters' ? '/characters' : '/lore';
+  const collection =
+    Object.values(collectionPaths).find((suffix) => path === base + suffix) ?? collectionPaths.lore;
   const browsing = path === base + collection;
   const current = browsing ? path + sectionHash(route) : path;
   return (

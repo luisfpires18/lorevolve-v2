@@ -1,3 +1,4 @@
+import { children as childLocations } from '@/modules/location';
 import { useEffect, useRef, useState } from 'react';
 import { type Change, type Entry, type LoreType } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
@@ -7,8 +8,9 @@ import { useCollection, preview } from './context';
 type Item = Entry | LoreType;
 function Impact({ item }: { item: Item }) {
   const { state, domain, labels } = useCollection();
+  const places = domain === 'location' && 'image' in item ? childLocations(state, item.id) : [];
   const mentions =
-    domain === 'character'
+    domain !== 'lore'
       ? []
       : state.entries.filter((entry) =>
           entry.description.some((span) => 'mention' in span && span.mention === item.id),
@@ -19,6 +21,9 @@ function Impact({ item }: { item: Item }) {
     <li className="border-b border-border py-2">
       <strong>{item.name}</strong> · {'parentId' in item ? 'Type' : labels.label}
       {'image' in item && item.image && ' with ' + labels.picture}
+      {places.length > 0 && (
+        <p>The parent will be unavailable for {places.map((p) => p.name).join(', ')}.</p>
+      )}
       {mentions.length > 0 && (
         <p>Links will be unavailable in {mentions.map((e) => e.name).join(', ')}.</p>
       )}

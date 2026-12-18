@@ -117,8 +117,8 @@ export function Connections({ initial, name, automatic, path, change }: Props) {
             <div className="grid gap-2 rounded-control bg-surface p-4">
               <h3 className="font-serif font-semibold">Access to {name}</h3>
               <p>
-                This client can read this universe and its Lore, propose edits and submit pictures.
-                Access lasts until you revoke it.
+                This client can read this universe, including Lore, Characters and Locations,
+                propose edits and submit pictures. Access lasts until you revoke it.
               </p>
               <p className="text-sm text-muted">
                 {automatic

@@ -46,6 +46,37 @@ export function EntryImage({
   );
 }
 
+const dimensions = {
+  editor: [
+    '@min-[18rem]/picture:row-span-2 size-20 @min-[20rem]/picture:size-24',
+    '@min-[18rem]/picture:row-span-2 w-24 aspect-video',
+  ],
+  row: ['size-11', 'w-16 aspect-video'],
+  restore: ['size-20', 'w-24 aspect-video'],
+} as const;
+export function EntryThumbnail({
+  entry,
+  size,
+  type,
+}: {
+  entry: Props['entry'];
+  size: keyof typeof dimensions;
+  type?: string;
+}) {
+  const { labels, universeId } = useCollection();
+  const [standard, wide] = dimensions[size];
+  return (
+    <span
+      className={
+        'shrink-0 overflow-hidden rounded-control ' +
+        (labels.landscape && entry.image ? wide : standard)
+      }
+    >
+      <EntryImage entry={entry} universeId={universeId} type={type} />
+    </span>
+  );
+}
+
 export function EntryPictureEditor({
   entry,
   universeId,
@@ -60,22 +91,17 @@ export function EntryPictureEditor({
     <div className="@container/picture space-y-2">
       <PictureHint kind={labels.picture} />
       <PictureEditor
+        aspect={labels.landscape ? 16 / 9 : 1}
         kind={labels.picture}
         url={entry.image ? pictureUrl(universeId, entry.image) + '?entry=' + entry.id : null}
-        endpoint={
-          pictureUrl(universeId, entry.id) + (domain === 'character' ? '?domain=character' : '')
-        }
+        endpoint={pictureUrl(universeId, entry.id) + (domain === 'lore' ? '' : '?domain=' + domain)}
         version={version}
         onSaved={async (response) => {
           const saved = await response.json<Saved>();
           onSaved({ ...saved, errors: [] });
         }}
       >
-        {entry.image ? (
-          <div className="@min-[18rem]/picture:row-span-2 size-20 @min-[20rem]/picture:size-24 overflow-hidden rounded-control border border-border">
-            <EntryImage entry={entry} universeId={universeId} />
-          </div>
-        ) : null}
+        {entry.image ? <EntryThumbnail entry={entry} size="editor" /> : null}
       </PictureEditor>
     </div>
   );

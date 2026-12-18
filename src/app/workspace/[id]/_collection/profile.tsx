@@ -1,5 +1,7 @@
+import { children as childLocations } from '@/modules/location';
+import { LocationPath } from './geography';
 import { DetailSection, FactList } from './details';
-import { characterFacts, Identity } from './character';
+import { profileFacts, Identity } from './identity';
 import { useId, useRef, useState } from 'react';
 import { backlinks, effectiveFields, type Entry } from '../../../../modules/lore';
 import { Button, buttonClasses } from '../../../../ui/button';
@@ -7,22 +9,25 @@ import { RichText } from '../../../../ui/rich-text.client';
 import { Icon } from '../../../../ui/icon';
 import { typePath, useCollection } from './context';
 import { Facts, fieldSources, populated } from './fields';
-import { Artwork, EntryImage } from './images.client';
+import { Artwork, EntryImage, EntryThumbnail } from './images.client';
 import { Removal } from './removal';
 import { excerpt } from './summary';
 import { TypeIcon } from './type-icon';
 
 const link = (id: string) => '#entry/' + id;
 
-function MentionedIn({ entry, compact }: { entry: Entry; compact: boolean }) {
-  const { state, universeId, domain } = useCollection();
+function RelatedEntries({ entry, compact }: { entry: Entry; compact: boolean }) {
+  const { state, domain } = useCollection();
   if (domain === 'character') return null;
-  const incoming = backlinks(state, entry.id);
+  const incoming =
+    domain === 'location' ? childLocations(state, entry.id) : backlinks(state, entry.id);
   if (!incoming.length) return null;
   const Title = compact ? 'h3' : 'h2';
   return (
     <section>
-      <Title className="mb-1 font-serif text-lg font-semibold">Mentioned in</Title>
+      <Title className="mb-1 font-serif text-lg font-semibold">
+        {domain === 'location' ? 'Child locations' : 'Mentioned in'}
+      </Title>
       <ul className="divide-y divide-border">
         {incoming.map((item) => {
           const type = state.types.find((t) => t.id === item.typeId)?.name;
@@ -32,9 +37,7 @@ function MentionedIn({ entry, compact }: { entry: Entry; compact: boolean }) {
                 href={link(item.id)}
                 className="flex items-center gap-3 py-3 text-foreground no-underline hover:text-primary"
               >
-                <span className="size-11 shrink-0 overflow-hidden rounded-control">
-                  <EntryImage entry={item} universeId={universeId} type={type} />
-                </span>
+                <EntryThumbnail entry={item} size="row" type={type} />
                 <span className="grid min-w-0 flex-1 gap-1">
                   <span className="font-serif font-medium leading-snug">{item.name}</span>
                   <span className="text-sm text-muted">{type}</span>
@@ -70,7 +73,7 @@ function EntryFacts({ entry }: { entry: Entry }) {
           <Facts fields={individual} values={entry.values} />
         </DetailSection>
       )}
-      <MentionedIn entry={entry} compact={false} />
+      <RelatedEntries entry={entry} compact={false} />
     </>
   );
 }
@@ -130,7 +133,7 @@ function EntryText({ entry, compact }: { entry: Entry; compact: boolean }) {
     <RichText
       value={compact ? excerpt(entry.description) : entry.description}
       targets={targets}
-      link={domain === 'character' ? (id) => '/workspace/' + universeId + '/lore' + link(id) : link}
+      link={domain !== 'lore' ? (id) => '/workspace/' + universeId + '/lore' + link(id) : link}
     />
   );
 }
@@ -139,7 +142,8 @@ function Classification({ entry }: { entry: Entry }) {
   const { state } = useCollection();
   const type = state.types.find((t) => t.id === entry.typeId);
   return (
-    <div className="entry-identity">
+    <div className="entry-identity grid gap-2">
+      <LocationPath entry={entry} />
       <FactList
         rows={[
           {
@@ -148,7 +152,7 @@ function Classification({ entry }: { entry: Entry }) {
             icon: <TypeIcon name={type?.name ?? ''} />,
             value: typePath(state.types, entry.typeId),
           },
-          ...characterFacts(entry),
+          ...profileFacts(entry),
         ]}
       />
     </div>
@@ -159,7 +163,10 @@ function QuickDetails({ entry }: { entry: Entry }) {
   const { state, universeId, labels } = useCollection();
   const fields = populated(entry, [...effectiveFields(state, entry.typeId), ...entry.fields]);
   return (
-    <article className="quick-details grid min-w-0 items-start gap-5 sm:gap-7">
+    <article
+      data-landscape={labels.landscape}
+      className="quick-details grid min-w-0 items-start gap-5 sm:gap-7"
+    >
       {entry.image && (
         <div className="quick-art flex justify-center overflow-hidden rounded-control">
           <EntryImage entry={entry} universeId={universeId} original />
@@ -187,14 +194,14 @@ function QuickDetails({ entry }: { entry: Entry }) {
             </span>
           </a>
         </div>
-        <MentionedIn entry={entry} compact />
+        <RelatedEntries entry={entry} compact />
       </div>
     </article>
   );
 }
 
 export function EntryDetails({ entry, compact = false }: { entry: Entry; compact?: boolean }) {
-  const { universeId } = useCollection();
+  const { universeId, labels } = useCollection();
   if (compact) return <QuickDetails entry={entry} />;
   const substantial =
     entry.description.reduce(
@@ -208,7 +215,7 @@ export function EntryDetails({ entry, compact = false }: { entry: Entry; compact
   );
   const beside = substantial || (!entry.image && entry.description.length > 0);
   return (
-    <article className="entry-layout">
+    <article className="entry-layout" data-landscape={labels.landscape}>
       <div className="entry-copy">
         <EntryHeader entry={entry} />
         {entry.description.length > 0 && (

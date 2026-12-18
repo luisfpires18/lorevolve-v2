@@ -223,24 +223,31 @@ private screen. The notification carries no account data.
 
 ## Shared collections
 
-| Component                                                     | Responsibility                                                                              | Variants            | Location                                                       |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
-| `CollectionWorkspace`                                         | Keep one authorized snapshot, focus, history, labels and save behavior for each collection. | Lore and Characters | `workspace/[id]/_collection/workspace.client.tsx`              |
-| `Catalogue` and `Summary`                                     | One results layout with search, typed filters, selection, pages, thumbnails and previews.   | Cards or list       | `workspace/[id]/_collection/catalogue.tsx` and `summary.tsx`   |
-| `Pagination`, `usePagination`                                 | Measure grid and list capacity, persist page choices and align navigation.                  | Auto or fixed       | `workspace/[id]/_collection/pagination.tsx`                    |
-| `DetailSection` and `FactList`                                | Group related controls under named headings and pair each label with its value and icon.    | Reading and editing | `workspace/[id]/_collection/details.tsx`                       |
-| `EntryDetails` and `Facts`                                    | Share the reading layout, typed values and chronology.                                      | Preview and profile | `workspace/[id]/_collection/profile.tsx` and `fields.tsx`      |
-| `EditEntry`, `Artwork` and `EntryPictureEditor`               | Compose identity, writing, field definitions, private artwork zoom and image controls.      | Picture or portrait | `workspace/[id]/_collection/entry.tsx` and `images.client.tsx` |
-| `Chronology`, `StatusPicker`, `Identity` and `CharacterFacts` | Add aliases, canon status and chronology to shared surfaces.                                | Characters          | `workspace/[id]/_collection/character.tsx`                     |
+| Component                                            | Responsibility                                                                                          | Variants                       | Location                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------- |
+| `CollectionWorkspace`                                | Keep one authorized snapshot, focus, history, labels and save behavior for each collection.             | Lore, Characters and Locations | `workspace/[id]/_collection/workspace.client.tsx`                |
+| `Catalogue` and `Summary`                            | One results layout with search, typed filters, selection, pages, thumbnails and previews.               | Cards or list                  | `workspace/[id]/_collection/catalogue.tsx` and `summary.tsx`     |
+| `Pagination`, `usePagination`                        | Measure grid and list capacity, persist page choices and align navigation.                              | Auto or fixed                  | `workspace/[id]/_collection/pagination.tsx`                      |
+| `DetailSection` and `FactList`                       | Group related controls under named headings and pair each label with its value and icon.                | Reading and editing            | `workspace/[id]/_collection/details.tsx`                         |
+| `EntryDetails` and `Facts`                           | Share the reading layout, typed values and chronology.                                                  | Preview and profile            | `workspace/[id]/_collection/profile.tsx` and `fields.tsx`        |
+| `EditEntry`, `Artwork` and `EntryPictureEditor`      | Compose identity, writing, field definitions, private artwork zoom and image controls.                  | Picture, portrait or landscape | `workspace/[id]/_collection/entry.tsx` and `images.client.tsx`   |
+| `StatusPicker`, `Identity` and `profileFacts`        | Share aliases and canon status. Chronology belongs to Characters only.                                  | Characters and Locations       | `workspace/[id]/_collection/identity.tsx`                        |
+| `HierarchyPicker`                                    | Present labelled choices for a type, a parent or a branch.                                              | Types and geography            | `workspace/[id]/_collection/fields.tsx`                          |
+| `ParentPicker`, `GeographyFilter` and `LocationPath` | Search and assign an eligible parent, filter by root or subtree and follow active ancestors.            | Locations                      | `workspace/[id]/_collection/geography.tsx`                       |
+| `RelatedEntries` and `EntryThumbnail`                | Follow incoming mentions and child locations with the same private images used in editing and recovery. | Profiles and quick previews    | `workspace/[id]/_collection/profile.tsx` and `images.client.tsx` |
 
-The rail and drawer route Types and Trash to the open collection. Keep the two catalogues' layout preferences separate. A character can mention active Lore entries in its universe. Resolve those links in the catalogue, preview, profile and editor through the same targets. Place aliases below the name. Group type, status, age and known dates in a responsive row. Stack each compact label directly above its value, keeping the icon alongside the pair. Let long and multiline properties span the row. Preserve signed years. Keep an empty date empty. Use the same error announcement on Field and TextArea.
+The rail and drawer route Types and Trash to the open collection. Keep each catalogue’s view and pagination preferences separate. Characters and Locations can mention active Lore entries in their universe. Resolve those links in the catalogue, preview, profile and editor through the same targets. Place aliases below the name. Group type, status, age and known dates in a responsive row. Stack each compact label directly above its value, keeping the icon alongside the pair. Let long and multiline properties span the row. Preserve signed years. Keep an empty date empty. Use the same error announcement on Field and TextArea.
+
+Locations use the same collection workspace from catalogue to recovery. Filter by an entire geographical subtree or just roots. Keep geography separate from inherited fields. Show active ancestors above classification and direct children in RelatedEntries. A missing parent keeps its saved link until explicitly replaced or cleared. Exclude the current location and all its descendants from parent choices.
+
+The collection’s landscape setting gives PictureEditor a 16:9 crop. Keep that shape in Summary and EntryThumbnail. Give the private original more width in the profile and quick preview, preserving its aspect ratio and the shared mobile stacking order.
 
 ## Universe workspace
 
 - `TextArea` in `src/ui/field.tsx` uses the Field label and error pattern for multiline descriptions.
 - `CreateUniverse` preserves the typed name on failure. The private `EmptyWorkspace` includes the creation form.
 - `Chooser` opens CreateUniverse in Dialog after the first universe. Its labelled search covers names and descriptions. Grid and List preserve the search and use an independent layout preference.
-- Use CollectionHeader above CollectionTools on My Universes, Lore, Characters and Types. Keep the same fluid width, title scale and action alignment. CatalogueTitle also serves Trash. Bound reading and editing forms inside the shared workspace. Standalone actions use a Button or its link variant. Reserve underlined links for inline references.
+- Use CollectionHeader above CollectionTools on My Universes, Lore, Characters, Locations and Types. Keep the same fluid width, title scale and action alignment. CatalogueTitle also serves Trash. Bound reading and editing forms inside the shared workspace. Standalone actions use a Button or its link variant. Reserve underlined links for inline references.
 - `UniverseList` pairs names with saved artwork. If no world has a cover, use compact identities with icons or initials. Otherwise show covers with a monogram fallback. A short ID distinguishes worlds with the same name.
 - The selected universe occupies the viewport. The root header retains its account menu and session marker, with space reserved in the desktop rail footer or the mobile bar. My Universes and Account share the full-width outer column. Bound the editable fields inside it.
 - `WorkspaceNavigation` uses a 14.75rem rail and a native drawer below 64rem. The universe identity switches worlds. The rail follows Lore fragments and replaces duplicate Types and Trash links while expanded. `SkipLink` bypasses the rail without changing a Lore fragment. Pending scroll and heading restoration must respect focus on the skip link, its destination or a control in the newly opened page.
@@ -253,7 +260,7 @@ The rail and drawer route Types and Trash to the open collection. Keep the two c
 ### Universe overview
 
 - `UniverseTitle` places the name and short description over the saved private cover with a scrim. Without a usable cover, keep the heading on the page surface. Descriptions over 220 characters move below the actions and remain readable in full.
-- `WorldBuilding` uses the same destinations, titles and symbols as the rail. Seven equal links sit under a ruled heading, with one column on phones and up to three on desktop. Keep the private cover banner and use ButtonLink for all creation actions.
+- `WorldBuilding` uses the same destinations, titles and symbols as the rail. Eight equal links sit under a ruled heading, with one column on phones and up to three on desktop. Keep the private cover banner and use ButtonLink for all creation actions.
 - `LoreIndex` uses the authorized server read to link to the first five entries by name. Snippets resolve mentions and pair saved `EntryImage` thumbnails or a `TypeIcon` with the title. Empty indexes point to the next creation step.
 - Browse by type lists up to ten types by entry count. Totals include descendants, matching the filtered catalogue at `#catalogue/<typeId>`. Additional types are reachable through All types.
 
@@ -284,7 +291,7 @@ The rail and drawer route Types and Trash to the open collection. Keep the two c
 
 - Center EntryDetails and EditEntry with their back navigation inside 68rem. The shared entry-layout grid stacks on phones and divides writing and support roughly 2:1 at 43rem of content width. Short articles keep facts close to the description, longer articles put supporting information beside the prose. Omit empty fields and groups, retaining zero and false. EntryText shares RichText with QuickDetails. Preserve emphasis, linked mentions and the neutral unavailable label. Cap prose at 65ch.
 - Keep the private original’s proportions. Open it in Dialog from the artwork control. Place it beside the identity on desktop and between title and prose on narrow screens. Omit the frame when the record has no picture.
-- Facts accepts an optional map from fieldSources. Show the declaring type for nested definitions. Separate entry-only values and use MentionedIn for incoming links, with the current title, type and thumbnail.
+- Facts accepts an optional map from fieldSources. Show the declaring type for nested definitions. Separate entry-only values and use RelatedEntries for incoming links, with the current title, type and thumbnail.
 - Keep Edit entry visible. Entry actions reveals Removal inline, retaining the existing confirmation and impact review. Escape returns focus to the disclosure.
 
 ### Authoring and inheritance
@@ -302,9 +309,9 @@ The rail and drawer route Types and Trash to the open collection. Keep the two c
 - Enable the rail and drawer buttons once their handlers are attached. A breakpoint change closes the mobile drawer only on entering desktop. Escape restores the opener. Keep the 44px targets through the 320px layout.
 - Keep the article readable on both sides of the layout change. Exercise the same linked record at phone and desktop sizes in both themes in the shared browser and MCP journey.
 
-### Character reviews and originals
+### Collection reviews and originals
 
 Difference shares operation titles, profile changes and private previews with the Lore review.
-Keep the extra human confirmation for permanent deletion across both collections. Accept entry
-pictures and portraits up to 6 MiB through the shared upload and MCP paths. Keep universe
+Keep the extra human confirmation for permanent deletion across all three collections. Accept entry
+pictures, portraits and landscapes up to 6 MiB through the shared upload and MCP paths. Keep universe
 and account limits independent.

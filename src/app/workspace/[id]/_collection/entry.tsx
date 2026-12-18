@@ -1,5 +1,5 @@
 import { DetailSection } from './details';
-import { useProfile } from './character';
+import { useProfile } from './identity';
 import { useEffect, useState, useRef } from 'react';
 import {
   effectiveFields,
@@ -188,7 +188,7 @@ function PendingRemovals({ fields }: { fields: Definition[] }) {
 export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?: string }) {
   const collection = useCollection();
   const { state, targets, domain, labels, save, busy } = collection;
-  const profile = useProfile(entry, domain === 'character');
+  const profile = useProfile(entry, domain);
   const [initial] = useState(() => initialEntry(entry, initialType));
   const { id } = initial;
   const [name, setName] = useState(initial.name);
@@ -280,7 +280,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
         </div>
         <div className="grid min-w-0 gap-5">
           <PictureSection entry={entry} />
-          {profile.chronology}
+          {profile.support}
         </div>
       </div>
       {inherited.length > 0 && (

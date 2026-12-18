@@ -1,6 +1,10 @@
+import type { ZodError } from 'zod';
 import { useState } from 'react';
-import { isCharacter, statuses, profileSchema, type Profile } from '@/modules/character';
-import type { Entry } from '@/modules/lore';
+import { isCharacter, profileSchema, type Profile } from '@/modules/character';
+import { locationProfileSchema, isLocation, type Location } from '@/modules/location';
+import type { Domain } from './context';
+import { ParentPicker } from './geography';
+import { statuses, type Entry } from '@/modules/lore';
 import { Field, TextArea } from '@/ui/field';
 import { Select } from '@/ui/select';
 import { DetailSection, type Fact } from './details';
@@ -31,27 +35,36 @@ export function StatusPicker({
   );
 }
 
-export function useProfile(entry: Entry | undefined, character: boolean) {
-  const [initial] = useState<Profile | undefined>(() =>
-    character
-      ? entry && isCharacter(entry)
-        ? entry.profile
-        : { status: 'Idea', aliases: [] }
-      : undefined,
-  );
-  const [draft, setDraft] = useState(initial);
-  if (!draft) return { dirty: false, invalid: false, data: {} };
-  const profile = { ...draft, aliases: draft.aliases.filter((item) => item.trim()) };
-  const result = profileSchema.safeParse(profile);
-  const issues = result.error?.issues ?? [];
-  function error(name: keyof Profile) {
+function initialProfile(
+  entry: Entry | undefined,
+  domain: Domain,
+): Profile | Location['profile'] | undefined {
+  if (domain === 'lore') return;
+  if (entry && (isLocation(entry) || isCharacter(entry))) return entry.profile;
+  const empty = { status: 'Idea' as const, aliases: [] };
+  return domain === 'location' ? { ...empty, parentId: null } : empty;
+}
+
+function profileErrors(error: ZodError | undefined) {
+  const issues = error?.issues ?? [];
+  return function message(name: keyof Profile) {
     const issue = issues.find((i) => i.path[0] === name);
     if (!issue) return;
     if (issue.code === 'custom') return issue.message;
     if (name === 'aliases') return 'Use up to 100 aliases of 160 characters each.';
     if (name === 'age') return 'Enter a whole number of zero or more.';
     return 'Enter a year or a valid date in YYYY-MM-DD format.';
-  }
+  };
+}
+
+export function useProfile(entry: Entry | undefined, domain: Domain) {
+  const [initial] = useState(() => initialProfile(entry, domain));
+  const [draft, setDraft] = useState(initial);
+  if (!draft) return { dirty: false, invalid: false, data: {} };
+  const profile = { ...draft, aliases: draft.aliases.filter((item) => item.trim()) };
+  const schema = domain === 'location' ? locationProfileSchema : profileSchema;
+  const result = schema.safeParse(profile);
+  const error = profileErrors(result.error);
   return {
     dirty: draft !== initial,
     data: { profile },
@@ -75,7 +88,18 @@ export function useProfile(entry: Entry | undefined, character: boolean) {
         }}
       />
     ),
-    chronology: <Chronology draft={draft} onChange={setDraft} error={error} />,
+    support:
+      'parentId' in draft ? (
+        <ParentPicker
+          id={entry?.id}
+          value={draft.parentId}
+          onChange={(parentId) => {
+            setDraft({ ...draft, parentId });
+          }}
+        />
+      ) : (
+        <Chronology draft={draft} onChange={setDraft} error={error} />
+      ),
   };
 }
 
@@ -126,17 +150,19 @@ function Chronology({
 }
 
 export function Identity({ entry }: { entry: Entry }) {
-  if (!isCharacter(entry)) return null;
+  if (!isLocation(entry) && !isCharacter(entry)) return null;
   const { aliases } = entry.profile;
   return aliases.length ? (
     <p className="font-serif text-muted italic">Also known as {aliases.join(', ')}</p>
   ) : null;
 }
 
-export function characterFacts(entry: Entry): Fact[] {
-  if (!isCharacter(entry)) return [];
-  const { status, birth, death, age } = entry.profile;
+export function profileFacts(entry: Entry): Fact[] {
+  if (!isLocation(entry) && !isCharacter(entry)) return [];
+  const { status } = entry.profile;
   const rows: Fact[] = [{ id: 'status', name: 'Status', icon: 'status', value: status }];
+  if (isLocation(entry)) return rows;
+  const { birth, death, age } = entry.profile;
   if (age !== undefined) rows.push({ id: 'age', name: 'Age', value: age, icon: 'age' });
   if (birth) rows.push({ id: 'birth', name: 'Birth', icon: 'date', value: birth });
   if (death) rows.push({ id: 'death', name: 'Death', icon: 'date', value: death });

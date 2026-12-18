@@ -1,3 +1,4 @@
+import { collectionPaths } from '../destinations';
 import './entries.css';
 import { notFound } from 'next/navigation';
 import { requireActor } from '@/app/actor';
@@ -8,7 +9,7 @@ import { CollectionWorkspace } from './workspace.client';
 import { save } from './actions';
 
 export async function CollectionPage({ id, domain }: { id: string; domain: Domain }) {
-  const section = domain === 'character' ? '/characters' : '/lore';
+  const section = collectionPaths[domain];
   const actor = await requireActor('/workspace/' + id + section);
   if (!(await readUniverse(actor, id))) notFound();
   const data = await readLore(actor, id, domain);

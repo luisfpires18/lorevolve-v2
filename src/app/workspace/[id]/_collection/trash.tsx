@@ -1,5 +1,6 @@
+import { LocationPath } from './geography';
 import { FactList } from './details';
-import { characterFacts, Identity } from './character';
+import { profileFacts, Identity } from './identity';
 import { CatalogueTitle } from './tabs';
 import { useState } from 'react';
 import {
@@ -17,7 +18,7 @@ import { Notice } from '../../../../ui/notice';
 import { Results } from '../../../../ui/results';
 import { preview, useCollection } from './context';
 import { TypePicker, Facts } from './fields';
-import { EntryImage } from './images.client';
+import { EntryThumbnail } from './images.client';
 import { Removal } from './removal';
 
 function RestoreAction({ changes }: { changes: Change[] }) {
@@ -103,7 +104,7 @@ function savedSchema(entry: Entry) {
   return entry.snapshot ?? { name: '', fields: [] };
 }
 function RestoreEntry({ entry }: { entry: Entry }) {
-  const { state, universeId } = useCollection();
+  const { state } = useCollection();
   const [typeId, setType] = useState(entry.typeId);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const original = savedSchema(entry);
@@ -127,13 +128,12 @@ function RestoreEntry({ entry }: { entry: Entry }) {
         <section className="min-w-0 space-y-4 rounded-control bg-surface p-4">
           <h2>Saved details</h2>
           <div className="flex items-center gap-3">
-            <span className="size-20 shrink-0 overflow-hidden rounded-control">
-              <EntryImage entry={entry} universeId={universeId} />
-            </span>
+            <EntryThumbnail entry={entry} size="restore" />
             <p>Original type · {original.name}</p>
           </div>
           <Identity entry={entry} />
-          <FactList rows={characterFacts(entry)} />
+          <LocationPath entry={entry} />
+          <FactList rows={profileFacts(entry)} />
           <Facts fields={[...fields, ...entry.fields]} values={entry.values} />
         </section>
         <section className="grid min-w-0 gap-4">
@@ -211,7 +211,7 @@ function RestoreEntry({ entry }: { entry: Entry }) {
 }
 
 export function Trash() {
-  const { state, universeId, save, busy, labels } = useCollection();
+  const { state, save, busy, labels } = useCollection();
   const [selected, setSelected] = useState<string[]>([]);
   const records = [...state.entries, ...state.types]
     .filter((r) => r.trashed)
@@ -257,11 +257,7 @@ export function Trash() {
               <SelectRow id={record.id} selected={selected} update={setSelected}>
                 {record.name}
               </SelectRow>
-              {!('parentId' in record) && (
-                <span className="size-12 shrink-0 overflow-hidden rounded-inner">
-                  <EntryImage entry={record} universeId={universeId} />
-                </span>
-              )}
+              {!('parentId' in record) && <EntryThumbnail entry={record} size="row" />}
               <div className="min-w-0 flex-1">
                 <p className="font-serif font-semibold">{record.name}</p>
                 <p className="text-sm text-muted">
