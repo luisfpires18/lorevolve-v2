@@ -1,3 +1,4 @@
+import { children, isLocation, locationProfileSchema } from '../location';
 import { and, eq, exists, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import { type Change, type Entry, type Lore, backlinks } from '../lore';
@@ -51,9 +52,20 @@ function fieldLabels(state: Lore, change: Change, prior?: Entry) {
     .filter((field) => fields.has(field.id));
 }
 
+function parentLabels(names: Map<string, string>, state: Lore, change: Change, prior?: Entry) {
+  const parents = new Set<string | null>();
+  if (prior && isLocation(prior)) parents.add(prior.profile.parentId);
+  if ('profile' in change) {
+    const result = locationProfileSchema.safeParse(change.profile);
+    if (result.success) parents.add(result.data.parentId);
+  }
+  for (const entry of state.entries)
+    if (parents.has(entry.id) && !entry.trashed) names.set(entry.id, entry.name);
+}
 function labelsFor(state: Lore, change: Change, targets: Entry[]) {
   const prior = state.entries.find((r) => r.id === change.id);
   const names = mentionLabels({ ...state, entries: targets }, change, prior);
+  parentLabels(names, state, change, prior);
   const oldType = state.types.find((r) => r.id === change.id);
   const ids = new Set([prior?.typeId, oldType?.parentId]);
   if ('typeId' in change) ids.add(change.typeId);
@@ -75,6 +87,7 @@ function previous(state: Lore, id: string) {
     ...state.types.filter((t) => ids.has(t.id) && t.id !== id),
     ...state.entries.filter((e) => ids.has(e.typeId) && !e.trashed),
     ...backlinks(state, id),
+    ...children(state, id),
   ];
   return { ...item, affected: affected.map((r) => r.name) };
 }
@@ -188,7 +201,9 @@ export async function proposePicture(conn: Connection, input: Picture) {
   const item = state.entries.find((e) => e.id === input.id && !e.trashed);
   if (!item || version !== input.version) throw new Error('Entry unavailable.');
   const id = conn.universeId;
-  const image = input.remove ? null : await stageLoreImage(id, item.image, input);
+  const image = input.remove
+    ? null
+    : await stageLoreImage(id, item.image, { ...input, landscape: input.domain === 'location' });
   try {
     const row = await submit(conn, input, { op: 'image', id: item.id, image }, fingerprint);
     return summary(row);

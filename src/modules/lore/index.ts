@@ -23,3 +23,4 @@ export {
 } from './search';
 export { folded } from './fields';
 export { apply, applyWithTargets } from './apply';
+export { aliases, statuses } from './identity';

@@ -12,7 +12,7 @@ import {
 } from '../../platform/private.server';
 
 type References = () => Promise<string[]>;
-type Upload = { bytes?: Uint8Array; base64?: string; crop?: unknown };
+type Upload = { landscape?: boolean; bytes?: Uint8Array; base64?: string; crop?: unknown };
 
 const prefix = (id: string) => 'lore/' + z.uuid().parse(id) + '/';
 
@@ -61,7 +61,13 @@ export async function stageLoreImage(
     if (!source) throw new Error('Original unavailable.');
     bytes = new Uint8Array(await source.arrayBuffer());
   }
-  return stagePicture(prefix(id), 'picture', bytes, input.crop, bucket);
+  return stagePicture(
+    prefix(id),
+    input.landscape ? 'landscape' : 'picture',
+    bytes,
+    input.crop,
+    bucket,
+  );
 }
 
 export function verifyLoreImage(id: string, key: string) {

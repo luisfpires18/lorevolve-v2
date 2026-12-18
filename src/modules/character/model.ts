@@ -3,12 +3,13 @@ import {
   collectionChanges,
   entryChangeSchema,
   workspaceEntrySchema,
-  folded,
+  aliases,
+  statuses,
   type Change,
   type Entry,
 } from '../lore';
 
-export const statuses = ['Idea', 'Draft', 'Canon'] as const;
+export { statuses };
 const when = z.union([z.iso.date(), z.string().regex(/^[+-]?\d{1,10}$/)]);
 
 function year(date: string) {
@@ -24,10 +25,6 @@ function chronological({ birth, death }: { birth?: string; death?: string }) {
   return birth <= death;
 }
 
-const aliases = z
-  .array(z.string().trim().min(1).max(160))
-  .max(100)
-  .refine((names) => new Set(names.map(folded)).size === names.length, 'Remove repeated aliases.');
 export const profileSchema = z
   .strictObject({
     aliases,
