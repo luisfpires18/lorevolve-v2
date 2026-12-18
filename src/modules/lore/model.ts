@@ -53,6 +53,16 @@ export const collectionChanges = [
 ] as const;
 export const changeSchema = z.discriminatedUnion('op', [entryChangeSchema, ...collectionChanges]);
 
+// Only the workspace can explicitly discard saved local values. Proposals
+// keep the strict entryChangeSchema and cannot opt into this operation.
+export const workspaceEntrySchema = entryChangeSchema.extend({
+  removedFieldIds: z.array(id).max(100).optional(),
+});
+export const workspaceChangeSchema = z.discriminatedUnion('op', [
+  workspaceEntrySchema,
+  ...collectionChanges,
+]);
+
 // Image IDs come exclusively from the private upload operation.
 export const imageSchema = z.strictObject({ op: z.literal('image'), id, image: id.nullable() });
-export type Change = z.infer<typeof changeSchema> | z.infer<typeof imageSchema>;
+export type Change = z.infer<typeof workspaceChangeSchema> | z.infer<typeof imageSchema>;

@@ -157,6 +157,35 @@ describe('entry values and search', () => {
     expect(() => apply(saved, { ...blade('Winter'), fields: [finder] })).toThrow(/unique/);
     expect(() => apply(saved, { ...blade('Winter'), values: star.values })).toThrow();
   });
+  it('removes only explicitly selected local values, including during a type change', () => {
+    const newRune = { ...rune, id: uuid() };
+    const next = type('Shortsword', sword.id, [newRune]);
+    const removal = {
+      ...edit,
+      fields: [],
+      values: blade('').values,
+      removedFieldIds: [finder.id],
+    };
+    expect(changeSchema.safeParse(removal).success).toBe(false);
+    const saved = apply(catalogue, removal).entries[0];
+    expect(saved?.fields).toEqual([]);
+    expect(saved?.values).toEqual(removal.values);
+    expect(catalogue.entries[0]?.values).toEqual(star.values);
+    const moved = apply(apply(catalogue, next), { ...removal, typeId: next.id }).entries[0];
+    expect(moved?.values).toEqual({
+      [mass.id]: 0,
+      [sealed.id]: false,
+      [newRune.id]: 'Storm',
+    });
+    for (const invalid of [
+      { ...removal, removedFieldIds: [mass.id] },
+      { ...removal, removedFieldIds: [uuid()] },
+      { ...removal, values: star.values },
+      { ...removal, fields: [{ ...finder, kind: 'number' as const }] },
+      { ...removal, typeId: sword.id },
+    ])
+      expect(() => apply(catalogue, invalid)).toThrow();
+  });
   it('remaps compatible fields by kind and name on type changes and never drops a stored value', () => {
     const newRune = { ...rune, id: uuid() };
     const other = type('Shortsword', sword.id, [newRune]);

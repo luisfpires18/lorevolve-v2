@@ -4,6 +4,7 @@ import { profileSchema, statuses, type CharacterChange, type Character } from '.
 
 export {
   characterChangeSchema,
+  characterWorkspaceChangeSchema,
   profileSchema,
   statuses,
   type CharacterChange,

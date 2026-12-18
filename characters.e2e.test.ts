@@ -215,3 +215,35 @@ test('type fields stay aligned across kinds and stack on phones', async ({ page 
   await link(page, 'Cancel').click();
   await expect(link(page, 'Archivist 3 fields')).toBeVisible();
 });
+
+test('removing a saved character-only field keeps the rest of the draft', async ({ page }) => {
+  await create(page);
+  await link(page, 'Edit character').click();
+  await button(page, 'Add field').click();
+  await page.getByLabel('Field name').fill('test');
+  await page.getByLabel('test', { exact: true }).fill('old value');
+  await button(page, 'Save character').click();
+  await expect(page.getByRole('article')).toContainText('old value');
+  await link(page, 'Edit character').click();
+  await page.getByText('Edit test field', { exact: true }).click();
+  await button(page, 'Remove field test').click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await link(page, 'Cancel').click();
+  await expect(page.getByRole('article')).toContainText('old value');
+  await link(page, 'Edit character').click();
+  await page.getByLabel('Manual age').fill('17');
+  await page.getByText('Edit test field', { exact: true }).click();
+  await button(page, 'Remove field test').click();
+  const save = button(page, 'Save character');
+  await expect(save).toBeEnabled();
+  await expect(page.locator('form').getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: '“test”' })).toBeVisible();
+  await check(page, 'pending-field-removal');
+  await save.click();
+  await expect(link(page, 'Edit character')).toBeVisible();
+  await page.reload();
+  await link(page, 'Edit character').click();
+  await expect(page.getByLabel('Manual age')).toHaveValue('17');
+  await expect(page.getByLabel('test', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Field name')).toHaveCount(0);
+});

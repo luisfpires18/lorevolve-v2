@@ -1,6 +1,8 @@
 export {
   changeSchema,
   entryChangeSchema,
+  workspaceEntrySchema,
+  workspaceChangeSchema,
   collectionChanges,
   type Change,
   type Definition,

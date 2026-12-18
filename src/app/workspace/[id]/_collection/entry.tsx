@@ -175,6 +175,16 @@ function ValidationLink({ invalid }: { invalid: boolean }) {
   );
 }
 
+function PendingRemovals({ fields }: { fields: Definition[] }) {
+  if (!fields.length) return null;
+  const names = fields.map((field) => '“' + field.name + '”').join(', ');
+  return (
+    <p role="status" className="text-sm text-muted">
+      Saving will remove {names} and any associated values.
+    </p>
+  );
+}
+
 export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?: string }) {
   const collection = useCollection();
   const { state, targets, domain, labels, save, busy } = collection;
@@ -186,6 +196,8 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
   const [description, setDescription] = useState<Entry['description']>(initial.description);
   const [values, setValues] = useState<Entry['values']>(initial.values);
   const [fields, setFields] = useState<Entry['fields']>(initial.fields);
+  const remaining = new Set(fields.map((field) => field.id));
+  const removed = initial.fields.filter((field) => !remaining.has(field.id));
   const change: Change = {
     ...profile.data,
     op: 'entry',
@@ -196,6 +208,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
     description,
     values,
     fields,
+    removedFieldIds: removed.map((field) => field.id),
   };
   const inherited = inheritedFields(state, typeId);
   const previous = previousSchema(entry, typeId, state);
@@ -220,7 +233,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (!profile.invalid) save([change], 'entry/' + id);
+        if (!invalid) save([change], 'entry/' + id);
       }}
       className="entry-editor grid min-w-0 gap-5"
     >
@@ -277,6 +290,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
       )}
       <DetailSection icon="custom" title={labels.label + '-only fields'}>
         <ValueFields {...shared} fields={fields} />
+        <PendingRemovals fields={removed} />
         <Definitions fields={fields} onChange={update} compact />
       </DetailSection>
     </form>

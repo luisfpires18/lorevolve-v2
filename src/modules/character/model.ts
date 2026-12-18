@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { collectionChanges, entryChangeSchema, folded, type Change, type Entry } from '../lore';
+import {
+  collectionChanges,
+  entryChangeSchema,
+  workspaceEntrySchema,
+  folded,
+  type Change,
+  type Entry,
+} from '../lore';
 
 export const statuses = ['Idea', 'Draft', 'Canon'] as const;
 const when = z.union([z.iso.date(), z.string().regex(/^[+-]?\d{1,10}$/)]);
@@ -37,5 +44,9 @@ export const characterChangeSchema = z.discriminatedUnion('op', [
   entryChangeSchema.extend({ profile: profileSchema }),
   ...collectionChanges,
 ]);
+export const characterWorkspaceChangeSchema = z.discriminatedUnion('op', [
+  workspaceEntrySchema.extend({ profile: profileSchema }),
+  ...collectionChanges,
+]);
 export type CharacterChange =
-  z.infer<typeof characterChangeSchema> | Extract<Change, { op: 'image' }>;
+  z.infer<typeof characterWorkspaceChangeSchema> | Extract<Change, { op: 'image' }>;

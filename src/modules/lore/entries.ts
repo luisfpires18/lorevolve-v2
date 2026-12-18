@@ -80,13 +80,11 @@ export function saveEntry(
   checkMentions(mentions, edit, old);
   const { id, name, typeId, description, fields } = edit;
   const targets = [...effectiveFields(lore, typeId), ...fields];
+  const retained = retainedValues(old ?? { fields: [], values: {} }, edit);
   let values = edit.values;
-  if (old) {
-    protectLocal(old, fields);
-    if (typeId !== old.typeId) {
-      const previous = effectiveFields(lore, old.typeId);
-      values = remap(previous, targets, { ...old.values, ...values }, {});
-    }
+  if (old && typeId !== old.typeId) {
+    const previous = effectiveFields(lore, old.typeId);
+    values = remap(previous, targets, { ...retained, ...values }, {});
   }
   const saved = {
     id,
@@ -102,12 +100,25 @@ export function saveEntry(
   return saved;
 }
 
-function protectLocal(old: Entry, fields: Definition[]) {
+// Only explicitly removed entry-owned fields can lose a value and definition
+// together. Remove them before remapping so a type change cannot revive them.
+function retainedValues(old: Pick<Entry, 'fields' | 'values'>, edit: Edit) {
+  const removed = new Set(edit.removedFieldIds);
+  const kept = new Map(edit.fields.map((field) => [field.id, field.kind]));
+  for (const id of removed) {
+    if (
+      !old.fields.some((field) => field.id === id) ||
+      kept.has(id) ||
+      edit.values[id] !== undefined
+    )
+      throw new Error('Only remove a field and its value from this record.');
+  }
   for (const field of old.fields) {
-    if (old.values[field.id] === undefined) continue;
-    if (!fields.some((f) => f.id === field.id && f.kind === field.kind))
+    if (old.values[field.id] === undefined || removed.has(field.id)) continue;
+    if (kept.get(field.id) !== field.kind)
       throw new Error('Clear “' + field.name + '” and save before removing or changing its kind.');
   }
+  return Object.fromEntries(Object.entries(old.values).filter(([id]) => !removed.has(id)));
 }
 
 export function restoreEntry(
