@@ -7,12 +7,12 @@ import { Button } from '../../../../ui/button';
 import { SelectRow } from '../../../../ui/checkbox';
 import { Results } from '../../../../ui/results';
 import { Notice } from '../../../../ui/notice';
-import { type Criteria, useCollection } from './context';
+import { type Criteria, type SearchProps, useCollection } from './context';
 import { Summary } from './summary';
 import { Preview } from './preview';
 import { Removal } from './removal';
 import { CatalogueTitle } from './tabs';
-import { Search, type SearchProps } from './search';
+import { Search } from './search';
 
 import { Pagination, usePagination } from './pagination';
 

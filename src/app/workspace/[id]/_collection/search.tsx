@@ -1,24 +1,37 @@
+import { GeographyFilter } from './geography';
 import { useState, type ReactNode } from 'react';
-import { StatusPicker } from './character';
+import { StatusPicker } from './identity';
 import { Icon } from '../../../../ui/icon';
 import { Button } from '../../../../ui/button';
 import { CollectionTools, SearchField, NameOrder } from '../../../../ui/collection';
 import { Select } from '../../../../ui/select';
 import { TypePicker, ValueInput, withValue } from './fields';
-import { type Criteria, typePath, useCollection } from './context';
+import { type SearchProps, typePath, useCollection } from './context';
 function filteredLabel(count: number) {
   return count ? 'Filters (' + String(count) + ')' : 'Filters';
 }
 function canReset(q: string, count: number, sort: string, extra: string[]) {
   return !!q || count > 0 || sort === 'desc' || extra.length > 0;
 }
-export interface SearchProps {
-  criteria: Criteria;
-  update: (next: Criteria) => void;
+function ProfileFilters({ criteria, update }: SearchProps) {
+  const { domain } = useCollection();
+  return (
+    <>
+      {domain !== 'lore' && (
+        <StatusPicker
+          filter
+          value={criteria.status}
+          update={(status) => {
+            update({ ...criteria, status });
+          }}
+        />
+      )}
+      {domain === 'location' && <GeographyFilter criteria={criteria} update={update} />}
+    </>
+  );
 }
-
 export function Search({ criteria, update, children }: SearchProps & { children: ReactNode }) {
-  const { state, domain, labels } = useCollection();
+  const { state, labels } = useCollection();
   const [expanded, setExpanded] = useState(false);
   const { q = '', sort = 'asc', typeId = '', filters = {} } = criteria;
   const [extra, setExtra] = useState<string[]>([]);
@@ -48,7 +61,9 @@ export function Search({ criteria, update, children }: SearchProps & { children:
       }}
     />
   );
-  const count = Object.keys(filters).length + Number(!!typeId) + Number(!!criteria.status);
+  const geographic = criteria.parentId === null || !!criteria.ancestorId;
+  const count =
+    Object.keys(filters).length + Number(!!typeId) + Number(!!criteria.status) + Number(geographic);
 
   return (
     <div className="grid gap-3 max-md:has-[button[aria-expanded=false]]:sticky max-md:top-0 max-md:z-10 max-md:bg-background">
@@ -91,15 +106,7 @@ export function Search({ criteria, update, children }: SearchProps & { children:
               update({ ...criteria, sort: value });
             }}
           />
-          {domain === 'character' && (
-            <StatusPicker
-              filter
-              value={criteria.status}
-              update={(status) => {
-                update({ ...criteria, status });
-              }}
-            />
-          )}
+          <ProfileFilters criteria={criteria} update={update} />
           {fields.length > 0 && (
             <Select
               label="Add field filter"

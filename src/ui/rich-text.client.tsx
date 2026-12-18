@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from './button';
 import { TextArea } from './field';
 import { editText, formatRange, printSpan, replaceRange, type Span, type Target } from './inline';
@@ -72,12 +72,17 @@ export function RichTextEditor({
   const { start, end } = cursor;
   const { match, suggestions } = mentionMatches({ value, targets }, start);
 
+  // Restore selection after React writes the new value, before another control can receive input.
+  const pending = useRef(false);
+  useLayoutEffect(() => {
+    if (!pending.current) return;
+    pending.current = false;
+    input.current?.focus();
+    input.current?.setSelectionRange(start, end);
+  });
   function select(from: number, to: number) {
-    requestAnimationFrame(() => {
-      input.current?.focus();
-      input.current?.setSelectionRange(from, to);
-      setCursor({ start: from, end: to });
-    });
+    pending.current = true;
+    setCursor({ start: from, end: to });
   }
   function mention(target: Target) {
     if (!match) return;

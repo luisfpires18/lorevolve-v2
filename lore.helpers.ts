@@ -79,3 +79,28 @@ export async function crossPage(page: Page) {
   await expect(entries).toHaveCount(9);
   await expect(page.locator('[id="' + String(anchor) + '"]')).toBeVisible();
 }
+
+export async function insertMentionAndMoveFocus(page: Page) {
+  const origin = page.getByLabel('Origin');
+  // Move on as soon as the suggestion disappears, before the next animation frame.
+  await origin.evaluate((input) => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[aria-label="Mention suggestions"]')) return;
+      observer.disconnect();
+      input.focus();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole('button', { name: 'Rune of Returning', exact: true }).click();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          resolve();
+        }),
+      ),
+  );
+  await expect(origin).toBeFocused();
+  await page.keyboard.type('Arkazia');
+  await expect(origin).toHaveValue('Arkazia');
+}

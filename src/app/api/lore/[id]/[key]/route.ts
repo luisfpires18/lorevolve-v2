@@ -22,7 +22,7 @@ export async function GET(request: Request, context: Context) {
 const params = z.object({
   id: z.uuid(),
   key: z.uuid(),
-  domain: z.enum(['lore', 'character']),
+  domain: z.enum(['lore', 'character', 'location']),
   action: z.enum(['save', 'remove']),
   version: z.coerce.number().int().nonnegative(),
 });

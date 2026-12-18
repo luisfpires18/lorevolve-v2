@@ -12,24 +12,28 @@ export const labels = {
   date: 'Date',
   choice: 'Choice',
 };
-export function TypePicker({
-  label,
-  empty,
-  value,
-  onChange,
-  exclude,
-}: {
+interface PickerProps {
   label: string;
   empty: string;
   value: string;
   onChange: (id: string) => void;
-  exclude?: string;
-}) {
+}
+export function TypePicker({ exclude, ...props }: PickerProps & { exclude?: string }) {
   const { state } = useCollection();
   const options = state.types
     .filter((t) => !t.trashed && t.id !== exclude)
     .map((t) => ({ id: t.id, label: typePath(state.types, t.id) }))
     .sort((a, b) => a.label.localeCompare(b.label));
+  return <HierarchyPicker {...props} options={options} />;
+}
+
+export function HierarchyPicker({
+  label,
+  empty,
+  value,
+  onChange,
+  options,
+}: PickerProps & { options: { id: string; label: string }[] }) {
   return (
     <Select
       label={label}

@@ -1,9 +1,11 @@
+import { placeIcon } from '../destinations';
 import { Icon } from '../../../../ui/icon';
 
 const paths = new Map([
   ['profession', 'M5 19v-7l9-9a5 5 0 0 1 7 7l-9 9H5Zm-3 3L16 8m-8 9h6'],
   ['rune', 'M12 2 21 12 12 22 3 12Z M12 7v10'],
-  ['landmark', 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0'],
+  ['landmark', placeIcon],
+  ['location', placeIcon],
   ['relic', 'M3 9 7 4h10l4 5-9 12L3 9h18M10 4 8 9l4 12 4-12-2-5'],
   ['creature', 'M4 18h8a8 8 0 0 0 8-8V7a4 4 0 0 0-7-2L2 20M20 7l2 1-2 1M9 18v3m5-3v3M17 7h.1'],
   ['voyage', 'M3 13l9-4 9 4-3 6M6 19l-3-6m3-1V5h12v7M12 2v3M2 21q2-2 5 0t5 0 5 0 5 0'],
