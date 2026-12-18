@@ -31,22 +31,25 @@ export function Tabs({ route }: { route: string }) {
 
 export function EditActions({
   subject,
+  feedback,
   cancel,
   creating,
   dirty,
   disabled,
 }: {
   subject: string;
+  feedback?: ReactNode;
   cancel: string;
   creating: boolean;
   dirty: boolean;
   disabled: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="entry-actions flex flex-wrap items-center justify-between gap-2">
       <h1>
         {creating ? 'New' : 'Edit'} {subject}
       </h1>
+      {feedback}
       {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
       <div className="ml-auto flex items-center gap-4">
         <a href={cancel} className={buttonClasses('quiet') + ' no-underline'}>

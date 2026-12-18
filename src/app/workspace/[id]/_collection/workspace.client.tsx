@@ -166,7 +166,9 @@ export function CollectionWorkspace({ state, version, universeId, save, domain, 
         className={
           route.startsWith('restore/')
             ? 'grid max-w-6xl gap-5 wrap-anywhere'
-            : 'grid gap-5 wrap-anywhere'
+            : /^(entry|edit|new-entry)\b/.test(route)
+              ? 'entry-page mx-auto grid w-full max-w-[68rem] gap-3 wrap-anywhere'
+              : 'grid gap-5 wrap-anywhere'
         }
       >
         {route && !['catalogue', 'types', 'trash'].includes(route) && <Tabs route={route} />}

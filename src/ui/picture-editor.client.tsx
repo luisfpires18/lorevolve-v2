@@ -23,7 +23,11 @@ function formats(kind: Props['kind']) {
   return 'PNG, JPEG or WebP up to ' + String(limit(kind) / (1024 * 1024)) + ' MiB';
 }
 export function PictureHint({ kind }: { kind: Props['kind'] }) {
-  return <p className="text-sm text-muted">{formats(kind)}. Image changes save immediately.</p>;
+  return (
+    <p className="text-sm text-muted text-pretty">
+      {formats(kind)}. Image changes save immediately.
+    </p>
+  );
 }
 async function openDraft(url: string, kind: Props['kind'], file?: File) {
   if (file) {

@@ -2,7 +2,10 @@
 import { useCollection } from './context';
 import { TypeIcon } from './type-icon';
 import Image from 'next/image';
-import { useState } from 'react';
+import { Button } from '@/ui/button';
+import { Dialog } from '@/ui/dialog.client';
+import { Icon } from '@/ui/icon';
+import { useState, useRef } from 'react';
 import type { Entry, Lore } from '../../../../modules/lore';
 import { PictureEditor, PictureHint } from '../../../../ui/picture-editor.client';
 
@@ -75,5 +78,40 @@ export function EntryPictureEditor({
         ) : null}
       </PictureEditor>
     </div>
+  );
+}
+
+export function Artwork({ entry, universeId }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [viewing, setViewing] = useState(false);
+  const { labels } = useCollection();
+  const image = <EntryImage entry={entry} universeId={universeId} original />;
+  return (
+    <>
+      <Button
+        variant="artwork"
+        aria-label={'Enlarge ' + labels.picture}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setViewing(true);
+          dialog.current?.showModal();
+        }}
+      >
+        {image}
+        <span className="absolute right-2 bottom-2 grid size-11 place-items-center rounded-control bg-surface text-foreground group-hover:text-primary">
+          <Icon path="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7" />
+        </span>
+      </Button>
+      <Dialog
+        title={entry.name}
+        ref={dialog}
+        size="wide"
+        onClose={() => {
+          setViewing(false);
+        }}
+      >
+        {viewing && <div className="[&_img]:max-h-[72dvh]">{image}</div>}
+      </Dialog>
+    </>
   );
 }

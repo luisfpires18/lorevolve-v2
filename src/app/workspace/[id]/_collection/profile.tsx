@@ -6,7 +6,7 @@ import { RichText } from '../../../../ui/rich-text.client';
 import { Icon } from '../../../../ui/icon';
 import { typePath, useCollection } from './context';
 import { Facts, fieldSources, populated } from './fields';
-import { EntryImage } from './images.client';
+import { Artwork, EntryImage } from './images.client';
 import { Removal } from './removal';
 import { excerpt } from './summary';
 import { TypeIcon } from './type-icon';
@@ -127,7 +127,7 @@ function EntryHeader({ entry }: { entry: Entry }) {
 
 function EntryText({ entry, compact }: { entry: Entry; compact: boolean }) {
   const { targets, domain, universeId } = useCollection();
-  if (!entry.description.length) return <p className="text-muted">No description yet.</p>;
+  if (!entry.description.length) return null;
   return (
     <RichText
       value={compact ? excerpt(entry.description) : entry.description}
@@ -173,7 +173,7 @@ function QuickDetails({ entry }: { entry: Entry }) {
           <CharacterFacts entry={entry} />
           {fields.length > 0 && <Facts fields={fields.slice(0, 5)} values={entry.values} />}
         </div>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className="sticky -bottom-4 -mb-4 flex flex-wrap items-center gap-2 bg-surface pt-2 pb-4 sm:-bottom-6 sm:-mb-6 sm:pb-6">
           <a href={link(entry.id)} className={buttonClasses('primary') + ' no-underline'}>
             Open {labels.single}
           </a>
@@ -192,23 +192,35 @@ function QuickDetails({ entry }: { entry: Entry }) {
 export function EntryDetails({ entry, compact = false }: { entry: Entry; compact?: boolean }) {
   const { universeId } = useCollection();
   if (compact) return <QuickDetails entry={entry} />;
+  const substantial =
+    entry.description.reduce(
+      (length, span) => length + ('text' in span ? span.text.length : 16),
+      0,
+    ) > 450;
+  const facts = (
+    <div className="entry-facts grid min-w-0 gap-6 empty:hidden">
+      <EntryFacts entry={entry} />
+    </div>
+  );
+  const beside = substantial || (!entry.image && entry.description.length > 0);
   return (
-    <article className="entry-layout grid min-w-0 items-start gap-5 lg:gap-8 xl:gap-10">
-      <div className="entry-copy contents min-w-0">
+    <article className="entry-layout">
+      <div className="entry-copy">
         <EntryHeader entry={entry} />
-        <div className="order-2 min-w-0 sm:text-lg sm:[&_p]:leading-8">
-          <EntryText entry={entry} compact={false} />
-        </div>
-      </div>
-      <div className="entry-support contents min-w-0">
-        {entry.image && (
-          <div className="entry-art order-1 min-w-0 overflow-hidden rounded-control">
-            <EntryImage entry={entry} universeId={universeId} original />
+        {entry.description.length > 0 && (
+          <div className="order-2 min-w-0 sm:text-lg sm:[&_p]:leading-8">
+            <EntryText entry={entry} compact={false} />
           </div>
         )}
-        <div className="order-3 grid min-w-0 gap-6 [&_dd]:text-base [&_dd]:font-semibold [&_dt]:text-base [&_dl>div]:py-3 [&_dl>div]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <EntryFacts entry={entry} />
-        </div>
+        {!beside && facts}
+      </div>
+      <div className="entry-support">
+        {entry.image && (
+          <div className="entry-art order-1 grid min-w-0">
+            <Artwork entry={entry} universeId={universeId} />
+          </div>
+        )}
+        {beside && facts}
       </div>
     </article>
   );

@@ -40,7 +40,7 @@ export function useProfile(entry: Entry | undefined, character: boolean) {
       : undefined,
   );
   const [draft, setDraft] = useState(initial);
-  if (!draft) return { dirty: false, invalid: false, fields: null, data: {} };
+  if (!draft) return { dirty: false, invalid: false, data: {} };
   const profile = { ...draft, aliases: draft.aliases.filter((item) => item.trim()) };
   const result = profileSchema.safeParse(profile);
   const issues = result.error?.issues ?? [];
@@ -56,11 +56,30 @@ export function useProfile(entry: Entry | undefined, character: boolean) {
     dirty: draft !== initial,
     data: { profile },
     invalid: !result.success,
-    fields: <ProfileFields draft={draft} onChange={setDraft} error={error} />,
+    status: (
+      <StatusPicker
+        value={draft.status}
+        update={(status) => {
+          if (status) setDraft({ ...draft, status });
+        }}
+      />
+    ),
+    aliases: (
+      <TextArea
+        label="Aliases (one per line)"
+        rows={2}
+        value={draft.aliases.join('\n')}
+        error={error('aliases')}
+        onChange={(event) => {
+          setDraft({ ...draft, aliases: event.target.value.split('\n') });
+        }}
+      />
+    ),
+    chronology: <Chronology draft={draft} onChange={setDraft} error={error} />,
   };
 }
 
-function ProfileFields({
+function Chronology({
   draft,
   onChange,
   error,
@@ -70,59 +89,40 @@ function ProfileFields({
   error: (field: keyof Profile) => string | undefined;
 }) {
   return (
-    <>
-      <StatusPicker
-        value={draft.status}
-        update={(status) => {
-          if (status) onChange({ ...draft, status });
-        }}
-      />
-      <TextArea
-        label="Aliases (one per line)"
-        rows={2}
-        value={draft.aliases.join('\n')}
-        error={error('aliases')}
+    <fieldset className="grid min-w-0 gap-3">
+      <legend className="mb-1 font-serif text-lg font-semibold">Chronology</legend>
+      <p className="text-sm text-muted">Use a year or YYYY-MM-DD.</p>
+      <div className="grid min-w-0 gap-3 grid-cols-2">
+        {(['birth', 'death'] as const).map((key) => (
+          <Field
+            key={key}
+            label={key === 'birth' ? 'Birth' : 'Death'}
+            name={key}
+            value={draft[key] ?? ''}
+            error={error(key)}
+            maxLength={11}
+            onChange={(event) => {
+              onChange({ ...draft, [key]: event.target.value || undefined });
+            }}
+          />
+        ))}
+      </div>
+      <Field
+        label="Manual age"
+        name="age"
+        type="number"
+        min={0}
+        step={1}
+        value={draft.age ?? ''}
+        error={error('age')}
         onChange={(event) => {
-          onChange({ ...draft, aliases: event.target.value.split('\n') });
+          onChange({
+            ...draft,
+            age: event.target.value ? event.target.valueAsNumber : undefined,
+          });
         }}
       />
-      <fieldset className="grid min-w-0 gap-3">
-        <legend className="mb-1 font-serif text-lg font-semibold">Chronology</legend>
-        <p className="text-sm text-muted">
-          Enter a year or a date (YYYY-MM-DD). Leave unknown dates blank.
-        </p>
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
-          {(['birth', 'death'] as const).map((key) => (
-            <Field
-              key={key}
-              label={key === 'birth' ? 'Birth' : 'Death'}
-              name={key}
-              value={draft[key] ?? ''}
-              error={error(key)}
-              maxLength={11}
-              onChange={(event) => {
-                onChange({ ...draft, [key]: event.target.value || undefined });
-              }}
-            />
-          ))}
-        </div>
-        <Field
-          label="Manual age"
-          name="age"
-          type="number"
-          min={0}
-          step={1}
-          value={draft.age ?? ''}
-          error={error('age')}
-          onChange={(event) => {
-            onChange({
-              ...draft,
-              age: event.target.value ? event.target.valueAsNumber : undefined,
-            });
-          }}
-        />
-      </fieldset>
-    </>
+    </fieldset>
   );
 }
 
@@ -134,13 +134,9 @@ export function Status({ entry }: { entry: Entry }) {
 export function Identity({ entry }: { entry: Entry }) {
   if (!isCharacter(entry)) return null;
   const { aliases } = entry.profile;
-  return (
-    <div className="grid gap-1">
-      {aliases.length > 0 && (
-        <p className="font-serif text-muted italic">Also known as {aliases.join(', ')}</p>
-      )}
-    </div>
-  );
+  return aliases.length ? (
+    <p className="font-serif text-muted italic">Also known as {aliases.join(', ')}</p>
+  ) : null;
 }
 
 export function CharacterFacts({ entry }: { entry: Entry }) {

@@ -61,7 +61,7 @@ export function usePagination(domain: string) {
     >
       {choices.map((size) => (
         <option key={size} value={size}>
-          {size === 'auto' ? 'Auto' : size + ' per page'}
+          {size === 'auto' ? 'Auto (' + String(auto) + ')' : size + ' per page'}
         </option>
       ))}
     </Select>

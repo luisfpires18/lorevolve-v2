@@ -1,0 +1,123 @@
+.entry-layout {
+  display: grid;
+  min-width: 0;
+  align-items: start;
+  gap: 1.75rem;
+}
+.entry-copy,
+.entry-support {
+  display: contents;
+  min-width: 0;
+}
+.entry-facts {
+  order: 3;
+}
+.entry-facts dd {
+  font-size: var(--text-base);
+  line-height: 1.5;
+  font-weight: 600;
+}
+.entry-facts dt {
+  line-height: 1.5rem;
+}
+.entry-art button img {
+  width: auto;
+  max-height: min(46dvh, 23rem);
+  border-radius: var(--radius-control);
+}
+@container (min-width: 43rem) {
+  .entry-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+    gap: clamp(1.75rem, 4cqw, 3rem);
+  }
+  .entry-support,
+  .entry-copy {
+    display: grid;
+    gap: 1.75rem;
+  }
+  .entry-art button img {
+    max-height: min(58dvh, 28rem);
+  }
+  .entry-copy:has(+ .entry-support:empty, + .entry-support > .entry-facts:only-child:empty) {
+    grid-column: 1/-1;
+    max-width: 46rem;
+  }
+}
+.entry-editor .entry-actions {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--background);
+  padding-block: 0.5rem;
+}
+.entry-editor :is(input, textarea, select, summary, button, [role='alert']) {
+  scroll-margin-top: 9rem;
+}
+.entry-writing input[name='name'] {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  min-height: 3rem;
+}
+.writing-surface label {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.writing-surface textarea {
+  field-sizing: content;
+  min-height: 11rem;
+  max-height: max(16rem, 60dvh);
+  font-family: var(--font-serif);
+  line-height: 1.8;
+  padding: 1rem;
+  background-color: var(--surface);
+  border: none;
+}
+.writing-surface textarea:focus-visible {
+  outline-offset: -2px;
+}
+.quick-art img {
+  width: auto;
+  max-height: min(28dvh, 15rem);
+  border-radius: var(--radius-control);
+}
+.quick-details :is(dd, header p.italic, h2) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.quick-details > div > p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+@media (width >= 44rem) {
+  .quick-details:has(.quick-art) {
+    grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+    min-height: min(16rem, 42dvh);
+    align-items: center;
+  }
+  .quick-details:not(:has(.quick-art)) {
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+  .quick-art img {
+    max-height: min(60dvh, 26rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quick-details {
+    animation: turn-page 150ms ease-out;
+  }
+}
+@keyframes turn-page {
+  from {
+    opacity: 0.65;
+    transform: translateY(3px);
+  }
+}
