@@ -28,10 +28,14 @@ function Actions({
   submit: (ids: string[], decision: Decision) => void;
 }) {
   const ids = items.map((item) => item.id);
+  const deleting = items.some(
+    (item) =>
+      permanentDeletion(item) || (item.kind.endsWith('.image') && item.after.image === null),
+  );
   return (
     <div className="flex flex-wrap gap-2">
       <Button
-        variant={items.some(permanentDeletion) ? 'delete' : 'primary'}
+        variant={deleting ? 'delete' : 'primary'}
         onClick={() => {
           submit(ids, 'approve');
         }}
