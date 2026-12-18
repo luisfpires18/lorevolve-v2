@@ -16,16 +16,22 @@ interface Props {
   save: (enabled: boolean) => Promise<void>;
 }
 
+function permanentDeletion(change: Proposal) {
+  return change.kind.endsWith('.erase');
+}
+
 function Actions({
-  ids,
+  items,
   submit,
 }: {
-  ids: string[];
+  items: Proposal[];
   submit: (ids: string[], decision: Decision) => void;
 }) {
+  const ids = items.map((item) => item.id);
   return (
     <div className="flex flex-wrap gap-2">
       <Button
+        variant={items.some(permanentDeletion) ? 'delete' : 'primary'}
         onClick={() => {
           submit(ids, 'approve');
         }}
@@ -54,7 +60,8 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
   const pending = changes.filter((c) => c.status === 'pending');
   const history = changes.filter((c) => c.status !== 'pending');
   const ids = pending.map((c) => c.id);
-  const chosen = ids.filter((id) => selected.includes(id));
+  const chosen = pending.filter((item) => selected.includes(item.id));
+  const chosenIds = chosen.map((item) => item.id);
 
   function run(task: () => Promise<void>) {
     setError('');
@@ -76,7 +83,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
     });
   }
   function submit(items: string[], decision: Decision) {
-    const erased = pending.filter((c) => items.includes(c.id) && c.kind.endsWith('.erase'));
+    const erased = pending.filter((c) => items.includes(c.id) && permanentDeletion(c));
     if (
       decision === 'approve' &&
       erased.length &&
@@ -145,7 +152,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
               </Checkbox>
               {chosen.length > 0 && (
                 <div role="group" aria-label="Selected changes">
-                  <Actions ids={chosen} submit={submit} />
+                  <Actions items={chosen} submit={submit} />
                 </div>
               )}
             </div>
@@ -156,7 +163,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
               aria-label={item.id.slice(0, 8)}
               className="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)] items-start border-b border-border py-5"
             >
-              <SelectRow id={item.id} selected={chosen} update={select}>
+              <SelectRow id={item.id} selected={chosenIds} update={select}>
                 {changeTitle(item)} · {item.id.slice(0, 8)}
               </SelectRow>
               <div className="min-w-0 space-y-3">
@@ -166,7 +173,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
                     This change failed. Try approving or rejecting it again.
                   </Notice>
                 )}
-                <Actions ids={[item.id]} submit={submit} />
+                <Actions items={[item]} submit={submit} />
               </div>
             </article>
           ))}

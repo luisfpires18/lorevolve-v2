@@ -1,3 +1,4 @@
+import { Icon, trashPath } from './icon';
 import Link from 'next/link';
 import type { ComponentProps } from 'react';
 
@@ -14,6 +15,7 @@ const VARIANTS = {
     'w-full justify-start! gap-3 p-5 text-left text-foreground hover:bg-highlight hover:text-primary',
   menu: 'w-full justify-start! gap-3 px-3 text-foreground hover:bg-highlight hover:text-primary',
   quiet: 'px-3 text-foreground hover:bg-highlight hover:text-primary',
+  delete: 'gap-2 px-3 bg-delete text-action-foreground enabled:hover:bg-delete-hover',
   danger: 'gap-2 px-3 text-danger hover:bg-surface hover:underline',
   result: 'min-w-0 flex-1 gap-3 text-left hover:text-primary',
   swatch:
@@ -32,12 +34,21 @@ interface ButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'styl
   variant?: ButtonVariant;
 }
 
-export function Button({ variant = 'primary', type = 'button', ...props }: ButtonProps) {
-  return <button {...props} type={type} className={buttonClasses(variant)} />;
+export function Button({ variant = 'primary', type = 'button', children, ...props }: ButtonProps) {
+  return (
+    <button {...props} type={type} className={buttonClasses(variant)}>
+      {variant === 'delete' && (
+        <span className="shrink-0 text-delete-icon">
+          <Icon path={trashPath} />
+        </span>
+      )}
+      {children}
+    </button>
+  );
 }
 
 interface ButtonLinkProps extends Omit<ComponentProps<typeof Link>, 'className' | 'style'> {
-  variant?: ButtonVariant;
+  variant?: Exclude<ButtonVariant, 'delete'>;
 }
 
 // A link that leads somewhere and looks like the button, for the main way forward on a page.

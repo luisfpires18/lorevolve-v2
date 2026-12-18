@@ -150,7 +150,7 @@ export function PictureEditor({ kind, url, endpoint, version, children, onSaved 
             Re-crop
           </Button>
           <Button
-            variant="secondary"
+            variant="delete"
             disabled={busy}
             aria-label={'Remove ' + kind}
             onClick={() => {

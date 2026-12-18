@@ -53,7 +53,7 @@ function DefinitionEditor({
       className={
         compact
           ? 'grid min-w-0 gap-3 rounded-control bg-surface p-3'
-          : 'grid min-w-0 items-end gap-3 py-4 first:pt-0 last:pb-0 @min-[25rem]:grid-cols-2 @min-[38rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_15rem]'
+          : 'grid min-w-0 items-end gap-3 py-4 first:pt-0 last:pb-0 @min-[25rem]:grid-cols-2 @min-[38rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_17rem]'
       }
     >
       <Field
@@ -91,7 +91,7 @@ function DefinitionEditor({
           Required
         </Checkbox>
         <Button
-          variant="secondary"
+          variant="delete"
           aria-label={'Remove field ' + (field.name || String(index + 1))}
           onClick={() => {
             remove();
