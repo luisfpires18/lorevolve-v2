@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { type Entry } from '../../../../modules/lore';
 import { Icon } from '../../../../ui/icon';
 import { NewLink, ViewSwitch } from '../../../../ui/collection';
@@ -14,28 +14,45 @@ import { Removal } from './removal';
 import { CatalogueTitle } from './tabs';
 import { Search, type SearchProps } from './search';
 
+import { Pagination, usePagination } from './pagination';
+
 function Matches({
+  index,
+  results,
+  offset,
+  total,
+  move,
   entries,
   list,
   selecting,
 }: {
+  index: number;
+  results: RefObject<HTMLUListElement | null>;
+  offset: number;
+  total: number;
+  move: (index: number) => void;
   entries: Entry[];
   list: boolean;
   selecting: boolean;
 }) {
-  const { remember } = useCollection();
-  const [active, setActive] = useState('');
+  const { remember, state } = useCollection();
+  const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState('');
-  const position = entries.findIndex((item) => item.id === active);
-  const preview = entries[position];
-  if (active && !preview) setActive('');
-  function show(id: string) {
-    setActive(id);
+
+  const preview = open ? entries[index - offset] : undefined;
+  const active = preview?.id;
+  function show(index: number) {
+    move(index);
+    setOpen(true);
+  }
+  function rememberEntry(id: string) {
     setRecent(id);
     remember(id);
   }
   function close() {
-    setActive('');
+    setOpen(false);
+    if (!active) return;
+
     requestAnimationFrame(() => {
       const target = document.getElementById('preview-' + active);
       target?.focus({ preventScroll: true });
@@ -43,14 +60,14 @@ function Matches({
     });
   }
   const [selected, setSelected] = useState<string[]>([]);
-  const items = entries.filter((item) => selected.includes(item.id));
+  const items = state.entries.filter((item) => !item.trashed && selected.includes(item.id));
   return (
     <>
       {items.length > 0 && (
         <Removal key={items.map((e) => e.id).join()} destination="catalogue" items={items} />
       )}
-      <Results list={list}>
-        {entries.map((entry) => (
+      <Results catalogue={results} list={list}>
+        {entries.map((entry, i) => (
           <li
             key={entry.id}
             className={[
@@ -74,7 +91,7 @@ function Matches({
               aria-pressed={entry.id === active}
               id={'preview-' + entry.id}
               onClick={() => {
-                show(entry.id);
+                show(offset + i);
               }}
             >
               <span className="sr-only">Preview </span>
@@ -87,14 +104,12 @@ function Matches({
         <Preview
           entry={preview}
           close={close}
-          step={
-            entries.length > 1
-              ? (delta) => {
-                  const next = entries[(position + delta + entries.length) % entries.length];
-                  if (next) show(next.id);
-                }
-              : undefined
-          }
+          position={index}
+          total={total}
+          step={(delta) => {
+            show((index + delta + total) % total);
+          }}
+          remember={rememberEntry}
         />
       )}
     </>
@@ -168,8 +183,16 @@ export function Catalogue({ criteria, update }: SearchProps) {
   const { state, domain, labels } = collection;
   const [selecting, setSelecting] = useState(false);
   const [view, setView] = usePreference(domain + ':layout');
-  const { limit: size = 24 } = criteria;
-  const { items, total, error, offset } = matches(collection, { ...criteria, limit: size });
+  const { size, choice, results, controls } = usePagination(domain);
+  const index = criteria.offset ?? 0;
+  const { items, total, error, offset } = matches(collection, {
+    ...criteria,
+    limit: size,
+    offset: Math.floor(index / size) * size,
+  });
+  function move(next: number) {
+    update({ ...criteria, offset: next });
+  }
   const hasTypes = state.types.some((t) => !t.trashed);
   return (
     <>
@@ -181,11 +204,12 @@ export function Catalogue({ criteria, update }: SearchProps) {
       />
       {hasTypes && (
         <Search
-          criteria={{ ...criteria, limit: size }}
+          criteria={criteria}
           update={(next) => {
             update({ ...next, offset: 0 });
           }}
         >
+          {choice}
           <ViewSwitch
             list={view === 'list'}
             change={(list) => {
@@ -198,6 +222,11 @@ export function Catalogue({ criteria, update }: SearchProps) {
       {items.length ? (
         <Matches
           key={String(selecting)}
+          index={Math.min(index, total - 1)}
+          results={results}
+          offset={offset}
+          total={total}
+          move={move}
           selecting={selecting}
           entries={items}
           list={view === 'list'}
@@ -205,31 +234,20 @@ export function Catalogue({ criteria, update }: SearchProps) {
       ) : (
         <p className="text-muted">{emptyMessage(hasTypes, state.entries, labels)}</p>
       )}
-      {total > size && (
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button
-            variant="secondary"
-            disabled={!offset}
-            onClick={() => {
-              update({ ...criteria, offset: offset - size });
-            }}
-          >
-            Previous
-          </Button>
-          <span role="status">
-            Page {offset / size + 1} of {Math.ceil(total / size)}
-          </span>
-          <Button
-            variant="secondary"
-            disabled={offset + size >= total}
-            onClick={() => {
-              update({ ...criteria, offset: offset + size });
-            }}
-          >
-            Next
-          </Button>
-        </div>
-      )}
+      <Pagination
+        controls={controls}
+        total={total}
+        offset={offset}
+        size={size}
+        move={(next) => {
+          move(next);
+          requestAnimationFrame(() => {
+            const first = results.current?.querySelector('button');
+            first?.focus({ preventScroll: true });
+            first?.scrollIntoView({ block: 'nearest' });
+          });
+        }}
+      />
     </>
   );
 }

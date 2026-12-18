@@ -87,8 +87,8 @@ test('author, frame and find a character by alias and status', async ({ page }) 
   await page.setViewportSize({ width: 1440, height: 950 });
   await link(page, 'Back to characters').click();
   const size = page.getByLabel('Items per page');
-  await expect(size).toHaveValue('24');
-  await size.selectOption('12');
+  await expect(size).toHaveValue('auto');
+  await size.selectOption('48');
   await expect(page.getByLabel('Sort by name')).toHaveCount(0);
   const search = page.getByRole('searchbox', { name: 'Search characters' });
   await search.fill('starling');
@@ -102,7 +102,7 @@ test('author, frame and find a character by alias and status', async ({ page }) 
   await expect(open).toBeVisible();
   await check(page, 'filters-1440-dark');
   await button(page, 'Reset filters').click();
-  await expect(size).toHaveValue('12');
+  await expect(size).toHaveValue('48');
   await button(page, 'List').click();
   await open.press('Enter');
   await check(page, 'preview-1440-dark');

@@ -1,11 +1,11 @@
-import { CharacterFacts, Identity } from './character';
+import { CharacterFacts, Identity, Status } from './character';
 import { useId, useRef, useState } from 'react';
 import { backlinks, effectiveFields, type Entry } from '../../../../modules/lore';
 import { Button, buttonClasses } from '../../../../ui/button';
 import { RichText } from '../../../../ui/rich-text.client';
 import { Icon } from '../../../../ui/icon';
 import { typePath, useCollection } from './context';
-import { Facts, fieldSources } from './fields';
+import { Facts, fieldSources, populated } from './fields';
 import { EntryImage } from './images.client';
 import { Removal } from './removal';
 import { excerpt } from './summary';
@@ -50,7 +50,8 @@ function MentionedIn({ entry, compact }: { entry: Entry; compact: boolean }) {
 
 function EntryFacts({ entry }: { entry: Entry }) {
   const { state, labels } = useCollection();
-  const inherited = effectiveFields(state, entry.typeId);
+  const inherited = populated(entry, effectiveFields(state, entry.typeId));
+  const individual = populated(entry, entry.fields);
   const type = state.types.find((item) => item.id === entry.typeId);
   return (
     <>
@@ -65,10 +66,10 @@ function EntryFacts({ entry }: { entry: Entry }) {
           />
         </section>
       )}
-      {entry.fields.length > 0 && (
+      {individual.length > 0 && (
         <section>
           <h2 className="mb-2 text-lg">{labels.label}-only fields</h2>
-          <Facts fields={entry.fields} values={entry.values} />
+          <Facts fields={individual} values={entry.values} />
         </section>
       )}
       <MentionedIn entry={entry} compact={false} />
@@ -77,11 +78,10 @@ function EntryFacts({ entry }: { entry: Entry }) {
 }
 
 function EntryHeader({ entry }: { entry: Entry }) {
-  const { state, labels } = useCollection();
+  const { labels } = useCollection();
   const [expanded, setExpanded] = useState(false);
   const panel = useId();
   const trigger = useRef<HTMLButtonElement>(null);
-  const type = state.types.find((t) => t.id === entry.typeId);
   return (
     <header
       className="grid min-w-0 gap-4"
@@ -93,10 +93,7 @@ function EntryHeader({ entry }: { entry: Entry }) {
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex min-w-0 items-center gap-2 font-semibold text-primary">
-          {type && <TypeIcon name={type.name} />}
-          {typePath(state.types, entry.typeId)}
-        </p>
+        <Classification entry={entry} />
         <div className="ml-auto flex items-center gap-2">
           <a href={'#edit/' + entry.id} className={buttonClasses('primary') + ' no-underline'}>
             <Icon path="M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4" />
@@ -140,35 +137,54 @@ function EntryText({ entry, compact }: { entry: Entry; compact: boolean }) {
   );
 }
 
+function Classification({ entry }: { entry: Entry }) {
+  const { state } = useCollection();
+  const type = state.types.find((t) => t.id === entry.typeId);
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p className="flex min-w-0 items-center gap-2 font-semibold text-primary">
+        {type && <TypeIcon name={type.name} />} {typePath(state.types, entry.typeId)}
+      </p>
+      <Status entry={entry} />
+    </div>
+  );
+}
+
 function QuickDetails({ entry }: { entry: Entry }) {
   const { state, universeId, labels } = useCollection();
-  const fields = [...effectiveFields(state, entry.typeId), ...entry.fields];
+  const fields = populated(entry, [...effectiveFields(state, entry.typeId), ...entry.fields]);
   return (
-    <article className="grid min-w-0 gap-3">
+    <article className="quick-details grid min-w-0 items-start gap-5 sm:gap-7">
       {entry.image && (
-        <div className="overflow-hidden rounded-control [&_img]:max-h-60">
+        <div className="quick-art flex justify-center overflow-hidden rounded-control">
           <EntryImage entry={entry} universeId={universeId} original />
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold text-primary">{typePath(state.types, entry.typeId)}</p>
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="grid min-w-0 gap-4">
+        <header className="grid min-w-0 gap-2">
+          <Classification entry={entry} />
+          <h2 className="text-2xl tracking-tight sm:text-3xl" aria-live="polite">
+            {entry.name}
+          </h2>
+          <Identity entry={entry} />
+        </header>
+        {entry.description.length > 0 && <EntryText entry={entry} compact />}
+        <div className="grid gap-2 empty:hidden">
+          <CharacterFacts entry={entry} />
+          {fields.length > 0 && <Facts fields={fields.slice(0, 5)} values={entry.values} />}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <a href={link(entry.id)} className={buttonClasses('primary') + ' no-underline'}>
             Open {labels.single}
           </a>
           <a href={'#edit/' + entry.id} className={buttonClasses('secondary') + ' no-underline'}>
-            Edit {labels.single}
+            <span>
+              Edit<span className="max-sm:sr-only"> {labels.single}</span>
+            </span>
           </a>
         </div>
+        <MentionedIn entry={entry} compact />
       </div>
-      <h2 className="text-2xl" aria-live="polite">
-        {entry.name}
-      </h2>
-      <Identity entry={entry} />
-      <EntryText entry={entry} compact />
-      <CharacterFacts entry={entry} />
-      {fields.length > 0 && <Facts fields={fields} values={entry.values} />}
-      <MentionedIn entry={entry} compact />
     </article>
   );
 }

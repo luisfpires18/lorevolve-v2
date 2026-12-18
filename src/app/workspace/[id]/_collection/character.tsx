@@ -126,12 +126,16 @@ function ProfileFields({
   );
 }
 
+export function Status({ entry }: { entry: Entry }) {
+  return isCharacter(entry) ? (
+    <span className="text-sm font-semibold text-muted">{entry.profile.status}</span>
+  ) : null;
+}
 export function Identity({ entry }: { entry: Entry }) {
   if (!isCharacter(entry)) return null;
-  const { aliases, status } = entry.profile;
+  const { aliases } = entry.profile;
   return (
     <div className="grid gap-1">
-      <p className="text-sm font-semibold text-primary">{status}</p>
       {aliases.length > 0 && (
         <p className="font-serif text-muted italic">Also known as {aliases.join(', ')}</p>
       )}

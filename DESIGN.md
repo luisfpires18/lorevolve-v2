@@ -51,7 +51,7 @@ every device.
 colours, so nothing below that floor is supported. Storage may be blocked: the switch then still
 applies the choice for the current page.
 
-Motion: `transition-control` (150 ms, border only, motion-safe) is the one transition. The focus ring never
+Motion: `transition-control` (150 ms, border only, motion-safe) is the default transition. The focus ring never
 animates, and the 1px press on buttons is removed under reduced motion.
 
 ## Shared identity
@@ -231,6 +231,7 @@ private screen. The notification carries no account data.
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
 | `CollectionWorkspace`                                            | Keep one authorized snapshot, focus, history, labels and save behavior for each collection. | Lore and Characters | `workspace/[id]/_collection/workspace.client.tsx`              |
 | `Catalogue` and `Summary`                                        | One results layout with search, typed filters, selection, pages, thumbnails and previews.   | Cards or list       | `workspace/[id]/_collection/catalogue.tsx` and `summary.tsx`   |
+| `Pagination`, `usePagination`                                    | Measure grid and list capacity, persist page choices and align navigation.                  | Auto or fixed       | `workspace/[id]/_collection/pagination.tsx`                    |
 | `EntryDetails` and `FactList`                                    | Share the reading layout, typed values and chronology.                                      | Preview and profile | `workspace/[id]/_collection/profile.tsx` and `fields.tsx`      |
 | `EditEntry` and `EntryPictureEditor`                             | Compose writing, field definitions and private image controls.                              | Picture or portrait | `workspace/[id]/_collection/entry.tsx` and `images.client.tsx` |
 | `ProfileFields`, `StatusPicker`, `Identity` and `CharacterFacts` | Add aliases, canon status and chronology to shared surfaces.                                | Characters          | `workspace/[id]/_collection/character.tsx`                     |
@@ -269,7 +270,7 @@ The rail and drawer route Types and Trash to the open collection. Keep the two c
 ### Lore workspace
 
 - CollectionWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
-- The catalogue groups its title, count, refresh and actions above search. Grid cards fill the remaining width with a 15rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Keep the reading measure independent of the catalogue width.
+- The catalogue groups its title, count, refresh and actions above search. Grid cards fill the remaining width with a 16rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Keep the reading measure independent of the catalogue width.
 - Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button opens a quick preview. Preserve the client-side view preference and query across navigation.
 - Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.
 - RichTextEditor adds selection formatting and @ search to TextArea. RichText renders structured spans in the preview and article as text, emphasis and accessible links. Unavailable entries keep their IDs and show a neutral label.
@@ -279,8 +280,8 @@ The rail and drawer route Types and Trash to the open collection. Keep the two c
 
 - The approved A+C catalogue pairs a fluid grid with the compact list. Summary uses a private crop, a serif title, the type and a short description. TypeIcon gives entries without artwork a smaller visual anchor. Excerpts resolve mentions against active entries only.
 - In the compact layout, align name, type and excerpt in columns. Drop the excerpt when the row narrows. Keep a single list of results and a persistent Grid/List switch so layout changes preserve selection, filters and preview.
-- Search pairs a labelled search field with 12, 24, 48 or 96 items per page. Default to 24 and return to page one when the size changes. Keep name ordering in Filters. Keep the primary type filter visible on wide screens. On phones, group it with field filters, keep active filter counts and provide Reset filters. Preserve zero and false values.
-- Preview composes Dialog, EntryDetails and Facts. Center the modal at every width, keep its navigation accessible and leave the underlying grid intact. Previous and Next follow the visible page. Escape and Close return focus to the current record.
+- Search pairs a labelled search field with a per-collection Auto, 24, 48 or 96 preference. Auto measures complete rendered rows with the pager reserved. Keep the active result in view across size changes. Keep name ordering in Filters. Keep the primary type filter visible on wide screens. On phones, group it with field filters, keep active filter counts and provide Reset filters. Preserve zero and false values.
+- Preview composes Dialog, EntryDetails and Facts. Center the modal at every width, keep its navigation accessible and leave the underlying grid intact. Previous, Next and unmodified arrow keys follow the entire filtered order. Pair the original with identity, excerpt and populated values, stacking at small sizes. Use one motion-safe 150ms transition for changes. Escape and Close return focus to the current record.
 
 ### Reading Lore · #89
 

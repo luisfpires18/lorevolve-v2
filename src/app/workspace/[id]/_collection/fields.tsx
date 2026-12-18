@@ -62,6 +62,15 @@ export function fieldSources(types: LoreType[]) {
   return sources;
 }
 
+export function populated(
+  entry: { values: Record<string, string | number | boolean> },
+  fields: Definition[],
+) {
+  return fields.filter(({ id }) => {
+    const value = entry.values[id];
+    return value !== undefined && String(value).trim() !== '';
+  });
+}
 export function Facts({
   fields,
   values,
@@ -90,9 +99,9 @@ export function FactList({
   rows: { id: string; name: string; source?: string; value: ReactNode }[];
 }) {
   return (
-    <dl className="divide-y divide-border border-y border-border">
+    <dl className="grid gap-2">
       {rows.map(({ id, name, source, value }) => (
-        <div key={id} className="grid grid-cols-2 gap-3 py-2">
+        <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
           <dt className="text-sm text-muted">
             {name}
             {source && <span className="block">From {source}</span>}

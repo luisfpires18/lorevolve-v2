@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 const colours = [
   '#136c73',
   '#5d325e',
@@ -58,4 +58,24 @@ export async function rune(page: Page, index = 0) {
     { i: index, glyphs, colours },
   );
   return { name: 'tide.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') };
+}
+export async function crossPage(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const entries = page.locator('button[id^="preview-"]');
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeEnabled();
+  const count = await entries.count();
+  const last = await entries.last().getAttribute('id');
+  await entries.last().click();
+  await page.keyboard.press('ArrowRight');
+  const dialog = page.getByRole('dialog', { name: 'Quick preview' });
+  await expect(dialog.getByRole('status')).toHaveText(String(count + 1) + ' of 9');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Escape');
+  await expect(entries.last()).toHaveAttribute('id', last ?? '');
+  await expect(entries.last()).toBeFocused();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const anchor = await entries.first().getAttribute('id');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect(entries).toHaveCount(9);
+  await expect(page.locator('[id="' + String(anchor) + '"]')).toBeVisible();
 }

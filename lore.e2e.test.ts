@@ -1,4 +1,4 @@
-import { rune } from './lore.helpers';
+import { rune, crossPage } from './lore.helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { register } from './e2e.helpers';
@@ -159,9 +159,11 @@ async function create(page: Page) {
   await shot(page, 'backlinks');
   await link(page, 'Back to lore').click();
 }
+
 async function sizes(page: Page) {
   // The hash change replaces the article with the catalogue after the link click.
   await expect(button(page, 'Preview ' + blade)).toBeVisible();
+  await crossPage(page);
   const grid = page.locator('#lore-page ul');
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme });

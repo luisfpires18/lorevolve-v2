@@ -7,6 +7,8 @@ export function Dialog({
   ref,
   title,
   tools,
+  size = 'default',
+  onKeyDown,
   closeLabel,
   closeRef,
   children,
@@ -15,6 +17,8 @@ export function Dialog({
   ref: RefObject<HTMLDialogElement | null>;
   title: string;
   tools?: ReactNode;
+  size?: 'default' | 'wide';
+  onKeyDown?: React.KeyboardEventHandler<HTMLDialogElement>;
   closeLabel?: string;
   closeRef?: RefObject<HTMLButtonElement | null>;
   children: ReactNode;
@@ -24,9 +28,13 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      onKeyDown={onKeyDown}
       aria-labelledby={id}
       onClose={onClose}
-      className="m-auto max-h-[90dvh] w-xl max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-control border border-border bg-surface p-4 text-foreground shadow-overlay backdrop:bg-scrim sm:p-6"
+      className={
+        (size === 'wide' ? 'w-4xl wrap-anywhere ' : 'w-xl ') +
+        'm-auto max-h-[90dvh] max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-control border border-border bg-surface p-4 text-foreground shadow-overlay backdrop:bg-scrim sm:p-6'
+      }
     >
       <div
         className={
@@ -35,7 +43,13 @@ export function Dialog({
             : 'mb-4 flex items-center justify-between gap-3'
         }
       >
-        <h2 className="mr-auto font-sans text-lg font-semibold max-[23rem]:text-base" id={id}>
+        <h2
+          className={
+            (size === 'wide' && tools ? 'max-sm:sr-only ' : '') +
+            'mr-auto font-sans text-lg font-semibold max-[23rem]:text-base'
+          }
+          id={id}
+        >
           {title}
         </h2>
         {tools}
