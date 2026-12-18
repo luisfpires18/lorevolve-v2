@@ -8,6 +8,8 @@ const BASE =
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:translate-y-0';
 
 const VARIANTS = {
+  artwork:
+    'group relative min-w-0 cursor-zoom-in justify-self-center overflow-hidden hover:ring-2 hover:ring-primary',
   disclosure:
     'w-full justify-start! gap-3 p-5 text-left text-foreground hover:bg-highlight hover:text-primary',
   menu: 'w-full justify-start! gap-3 px-3 text-foreground hover:bg-highlight hover:text-primary',

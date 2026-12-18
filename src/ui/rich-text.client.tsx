@@ -91,79 +91,82 @@ export function RichTextEditor({
     setCursor({ start: node.selectionStart, end: node.selectionEnd });
   }
   return (
-    <div className="grid min-w-0 gap-2">
-      <div
-        className="flex flex-wrap items-center gap-1 border-b border-border"
-        role="group"
-        aria-label="Formatting"
-      >
-        {(['bold', 'italic'] as const).map((mark) => (
+    <section className="grid min-w-0 gap-2">
+      <h2 className="text-lg">Description</h2>
+      <div className="writing-surface grid min-w-0 rounded-control border border-control-border bg-surface">
+        <div
+          className="flex flex-wrap items-center gap-1 border-b border-border px-1"
+          role="group"
+          aria-label="Formatting"
+        >
+          {(['bold', 'italic'] as const).map((mark) => (
+            <Button
+              variant="swatch"
+              key={mark}
+              aria-label={mark === 'bold' ? 'Bold' : 'Italic'}
+              title={mark === 'bold' ? 'Bold' : 'Italic'}
+              disabled={reading || start === end}
+              onClick={() => {
+                onChange(formatRange(value, targets, start, end, mark));
+                select(start, end);
+              }}
+            >
+              {mark === 'bold' ? <strong>B</strong> : <em>I</em>}
+            </Button>
+          ))}
+
           <Button
             variant="swatch"
-            key={mark}
-            aria-label={mark === 'bold' ? 'Bold' : 'Italic'}
-            title={mark === 'bold' ? 'Bold' : 'Italic'}
-            disabled={reading || start === end}
+            aria-label="Mention an entry"
+            title="Mention an entry"
+            disabled={reading}
             onClick={() => {
-              onChange(formatRange(value, targets, start, end, mark));
-              select(start, end);
+              const prefix = mentionPrefix(text, start);
+              onChange(replaceRange(value, targets, start, end, [{ text: prefix }]));
+              select(start + prefix.length, start + prefix.length);
             }}
           >
-            {mark === 'bold' ? <strong>B</strong> : <em>I</em>}
+            @
           </Button>
-        ))}
+          <div className="ml-auto">
+            <Button
+              variant="quiet"
 
-        <Button
-          variant="swatch"
-          aria-label="Mention an entry"
-          title="Mention an entry"
-          disabled={reading}
-          onClick={() => {
-            const prefix = mentionPrefix(text, start);
-            onChange(replaceRange(value, targets, start, end, [{ text: prefix }]));
-            select(start + prefix.length, start + prefix.length);
-          }}
-        >
-          @
-        </Button>
-        <div className="ml-auto">
-          <Button
-            variant="quiet"
-
-            onClick={() => {
-              setReading(!reading);
-              if (reading) select(start, end);
-            }}
-          >
-            {reading ? 'Write' : 'Preview'}
-          </Button>
+              onClick={() => {
+                setReading(!reading);
+                if (reading) select(start, end);
+              }}
+            >
+              {reading ? 'Write' : 'Preview'}
+            </Button>
+          </div>
         </div>
+        {reading ? (
+          <div className="min-h-44 p-4">
+            {text ? (
+              <RichText value={value} targets={targets} />
+            ) : (
+              <p className="text-muted">No description yet.</p>
+            )}
+          </div>
+        ) : (
+          <TextArea
+            ref={input}
+            label="Description"
+            rows={6}
+            value={text}
+            aria-describedby="format-help"
+            onSelect={(event) => {
+              update(event.currentTarget);
+            }}
+            onChange={(event) => {
+              const node = event.currentTarget;
+              update(node);
+              onChange(editText(value, targets, text, node.value, node.selectionEnd));
+            }}
+          />
+        )}
       </div>
-      {reading ? (
-        <div className="min-h-72 py-4">
-          {text ? (
-            <RichText value={value} targets={targets} />
-          ) : (
-            <p className="text-muted">No description yet.</p>
-          )}
-        </div>
-      ) : (
-        <TextArea
-          ref={input}
-          label="Description"
-          rows={15}
-          value={text}
-          aria-describedby="format-help"
-          onSelect={(event) => {
-            update(event.currentTarget);
-          }}
-          onChange={(event) => {
-            const node = event.currentTarget;
-            update(node);
-            onChange(editText(value, targets, text, node.value, node.selectionEnd));
-          }}
-        />
-      )}
       {!reading && match && start === end ? (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Mention suggestions">
           {suggestions.map((target) => (
@@ -185,8 +188,8 @@ export function RichTextEditor({
         </div>
       ) : null}
       <p className="text-sm text-muted" id="format-help">
-        Select text to format it. Type @ to link an entry.
+        Select text to format or type @ to link an entry.
       </p>
-    </div>
+    </section>
   );
 }

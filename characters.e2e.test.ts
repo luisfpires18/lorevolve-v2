@@ -42,6 +42,8 @@ async function create(page: Page) {
   await page.getByLabel('Birth', { exact: true }).fill('-14');
   await page.getByLabel('Death', { exact: true }).fill('-15');
   await expect(page.getByText('Death cannot precede birth.')).toBeVisible();
+  await button(page, 'Review errors').click();
+  await expect(page.getByLabel('Death', { exact: true })).toBeFocused();
   await page.getByLabel('Death', { exact: true }).clear();
   await page.getByLabel('Manual age').fill('0');
   await button(page, 'Save character').click();
@@ -78,6 +80,11 @@ test('author, frame and find a character by alias and status', async ({ page }) 
   await create(page);
   await portraits(page);
   await check(page, 'profile-1440-dark');
+  const enlarge = button(page, 'Enlarge portrait');
+  await enlarge.click();
+  await expect(page.getByRole('dialog', { name: 'Aster Reed' }).locator('img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(enlarge).toBeFocused();
   await page.setViewportSize({ width: 2560, height: 1240 });
   await expectWideLayout(page);
   await link(page, 'Edit character').click();
@@ -134,8 +141,9 @@ async function expectWideLayout(page: Page) {
     columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
     overflow: document.documentElement.scrollWidth > innerWidth,
   }));
-  expect(dimensions.width).toBeGreaterThan(2200);
-  expect(dimensions.columns).toBe(3);
+  expect(dimensions.width).toBeGreaterThan(960);
+  expect(dimensions.width).toBeLessThanOrEqual(1100);
+  expect(dimensions.columns).toBe(2);
   expect(dimensions.overflow).toBe(false);
 }
 

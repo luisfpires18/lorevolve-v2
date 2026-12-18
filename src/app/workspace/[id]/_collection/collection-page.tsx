@@ -1,3 +1,4 @@
+import './entries.css';
 import { notFound } from 'next/navigation';
 import { requireActor } from '@/app/actor';
 import { SessionCheck } from '@/app/session-check.client';

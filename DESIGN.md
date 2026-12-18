@@ -227,14 +227,14 @@ private screen. The notification carries no account data.
 
 ## Shared collections
 
-| Component                                                        | Responsibility                                                                              | Variants            | Location                                                       |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
-| `CollectionWorkspace`                                            | Keep one authorized snapshot, focus, history, labels and save behavior for each collection. | Lore and Characters | `workspace/[id]/_collection/workspace.client.tsx`              |
-| `Catalogue` and `Summary`                                        | One results layout with search, typed filters, selection, pages, thumbnails and previews.   | Cards or list       | `workspace/[id]/_collection/catalogue.tsx` and `summary.tsx`   |
-| `Pagination`, `usePagination`                                    | Measure grid and list capacity, persist page choices and align navigation.                  | Auto or fixed       | `workspace/[id]/_collection/pagination.tsx`                    |
-| `EntryDetails` and `FactList`                                    | Share the reading layout, typed values and chronology.                                      | Preview and profile | `workspace/[id]/_collection/profile.tsx` and `fields.tsx`      |
-| `EditEntry` and `EntryPictureEditor`                             | Compose writing, field definitions and private image controls.                              | Picture or portrait | `workspace/[id]/_collection/entry.tsx` and `images.client.tsx` |
-| `ProfileFields`, `StatusPicker`, `Identity` and `CharacterFacts` | Add aliases, canon status and chronology to shared surfaces.                                | Characters          | `workspace/[id]/_collection/character.tsx`                     |
+| Component                                                     | Responsibility                                                                              | Variants            | Location                                                       |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
+| `CollectionWorkspace`                                         | Keep one authorized snapshot, focus, history, labels and save behavior for each collection. | Lore and Characters | `workspace/[id]/_collection/workspace.client.tsx`              |
+| `Catalogue` and `Summary`                                     | One results layout with search, typed filters, selection, pages, thumbnails and previews.   | Cards or list       | `workspace/[id]/_collection/catalogue.tsx` and `summary.tsx`   |
+| `Pagination`, `usePagination`                                 | Measure grid and list capacity, persist page choices and align navigation.                  | Auto or fixed       | `workspace/[id]/_collection/pagination.tsx`                    |
+| `EntryDetails` and `FactList`                                 | Share the reading layout, typed values and chronology.                                      | Preview and profile | `workspace/[id]/_collection/profile.tsx` and `fields.tsx`      |
+| `EditEntry`, `Artwork` and `EntryPictureEditor`               | Compose identity, writing, field definitions, private artwork zoom and image controls.      | Picture or portrait | `workspace/[id]/_collection/entry.tsx` and `images.client.tsx` |
+| `Chronology`, `StatusPicker`, `Identity` and `CharacterFacts` | Add aliases, canon status and chronology to shared surfaces.                                | Characters          | `workspace/[id]/_collection/character.tsx`                     |
 
 The rail and drawer route Types and Trash to the open collection. Keep the two catalogues' layout preferences separate. A character can mention active Lore entries in its universe. Resolve those links in the catalogue, preview, profile and editor through the same targets. Display the saved status with the type, aliases below the name and known dates and age beside other facts. Preserve signed years. Keep an empty date empty. Use the same error announcement on Field and TextArea.
 
@@ -285,14 +285,14 @@ The rail and drawer route Types and Trash to the open collection. Keep the two c
 
 ### Reading Lore · #89
 
-- EntryDetails and EditEntry use the full workspace. The shared entry-layout grid stacks on phones, splits at 43rem of content width and separates artwork or editing controls from fields at 68rem. EntryText shares RichText with QuickDetails. Preserve emphasis, linked mentions and the neutral unavailable label. Cap prose at 65ch.
-- Keep the private original’s proportions. Place artwork above facts on desktop and between title and prose on narrow screens. Omit the frame when the record has no picture.
+- Center EntryDetails and EditEntry with their back navigation inside 68rem. The shared entry-layout grid stacks on phones and divides writing and support roughly 2:1 at 43rem of content width. Short articles keep facts close to the description, longer articles put supporting information beside the prose. Omit empty fields and groups, retaining zero and false. EntryText shares RichText with QuickDetails. Preserve emphasis, linked mentions and the neutral unavailable label. Cap prose at 65ch.
+- Keep the private original’s proportions. Open it in Dialog from the artwork control. Place it beside the identity on desktop and between title and prose on narrow screens. Omit the frame when the record has no picture.
 - Facts accepts an optional map from fieldSources. Show the declaring type for nested definitions. Separate entry-only values and use MentionedIn for incoming links, with the current title, type and thumbnail.
 - Keep Edit entry visible. Entry actions reveals Removal inline, retaining the existing confirmation and impact review. Escape returns focus to the disclosure.
 
 ### Authoring and inheritance
 
-- EditEntry pairs a fluid writing column and supporting type, values and picture controls. Keep the title and writing surface in Literata. Show the action row before the editor. Picture changes save immediately and preserve the local draft.
+- EditEntry groups name, type, status and aliases above the shared writing surface. Group artwork, chronology, inherited and individual controls beside it. Keep the title and writing surface in Literata. Grow the description within the viewport and keep Save and Cancel reachable while scrolling. Picture changes save immediately and preserve the local draft.
 - RichTextEditor retains the existing span format. Select text for bold and italic, use @ to find an entry and switch to Preview to read the result. Plain text, formatting and references use the same editor in both layouts.
 - Types uses the shared search, ordering and layout controls. Grid groups each root with its descendants. List preserves the same tree. Searching opens the path to matching types without changing the saved expansion preference. `usePreference` stores each view choice separately and tolerates disabled browser storage.
 - TypeBranch preserves the expansion preference per universe and aligns field counts at the trailing edge of the type links. Keep inherited counts separate. TypeImpact counts active descendants and entries. Facts and ValueFields identify the declaring type. Use the same change preview as the save operation to flag incompatible edits.

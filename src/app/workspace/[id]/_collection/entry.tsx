@@ -1,5 +1,5 @@
 import { useProfile } from './character';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import {
   effectiveFields,
   type Entry,
@@ -7,6 +7,7 @@ import {
   type Change,
 } from '../../../../modules/lore';
 import { EditActions } from './tabs';
+import { Button } from '@/ui/button';
 import { Field } from '../../../../ui/field';
 import { Notice } from '../../../../ui/notice';
 import { RichTextEditor } from '../../../../ui/rich-text.client';
@@ -21,7 +22,9 @@ function ValueFields({
   values,
   setValues,
   previous,
+  typeId,
 }: {
+  typeId?: string;
   fields: Definition[];
   values: Entry['values'];
   setValues: (next: Entry['values']) => void;
@@ -29,6 +32,7 @@ function ValueFields({
 }) {
   const { state } = useCollection();
   const sources = fieldSources(state.types);
+  const nested = state.types.some((type) => type.id === typeId && type.parentId);
   return (
     <div className="grid min-w-0 gap-4">
       {fields.map((field) => {
@@ -49,7 +53,7 @@ function ValueFields({
                 setValues(withValue(values, key, next));
               }}
             />
-            {sources.has(field.id) && (
+            {nested && sources.has(field.id) && (
               <p className="text-sm text-muted">From {sources.get(field.id)}</p>
             )}
           </div>
@@ -133,7 +137,7 @@ function useDraftWarning(dirty: boolean, single: string) {
 function PictureSection({ entry }: { entry?: Entry }) {
   const { labels, universeId, version, onSaved } = useCollection();
   return (
-    <section className="grid min-w-0 gap-3 border-t border-border pt-4">
+    <section className="grid min-w-0 gap-3">
       <h2 className="text-lg">{labels.picture === 'picture' ? 'Picture' : 'Portrait'}</h2>
       {entry ? (
         <EntryPictureEditor
@@ -148,6 +152,21 @@ function PictureSection({ entry }: { entry?: Entry }) {
         </p>
       )}
     </section>
+  );
+}
+
+function ValidationLink({ invalid }: { invalid: boolean }) {
+  if (!invalid) return null;
+  return (
+    <Button
+      variant="quiet"
+      onClick={(event) => {
+        const form = event.currentTarget.form;
+        form?.querySelector<HTMLElement>('[aria-invalid=true], [role=alert][tabindex]')?.focus();
+      }}
+    >
+      Review errors
+    </Button>
   );
 }
 
@@ -177,6 +196,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
   const previous = previousSchema(entry, typeId, state);
   const warning = profile.invalid ? '' : checkEdit(change, collection);
   const shared = { values, setValues, previous };
+  const notice = useRef<HTMLParagraphElement>(null);
   function update(next: Definition[]) {
     const kept = new Set(next.map((f) => f.id));
     setValues(
@@ -188,6 +208,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
     );
     setFields(next);
   }
+  const invalid = Boolean(warning || profile.invalid);
   const dirty = profile.dirty || hasEdits(change, initial);
   useDraftWarning(dirty && !busy, labels.single);
   return (
@@ -196,49 +217,62 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
         event.preventDefault();
         if (!profile.invalid) save([change], 'entry/' + id);
       }}
-      className="grid min-w-0 gap-5"
+      className="entry-editor grid min-w-0 gap-5"
     >
       <EditActions
+        feedback={<ValidationLink invalid={invalid} />}
         subject={labels.single}
         cancel={entry ? link(id) : '#catalogue'}
         creating={!entry}
         dirty={dirty}
-        disabled={busy || !!warning || !typeId || profile.invalid}
+        disabled={busy || invalid || !typeId}
       />
-      {warning && <Notice tone="error">{warning}</Notice>}
-      <div className="entry-layout grid min-w-0 items-start gap-6 xl:gap-10">
+      {warning && (
+        <Notice ref={notice} tone="error">
+          {warning}
+        </Notice>
+      )}
+      <div className="entry-layout">
         <div className="entry-writing grid min-w-0 gap-5">
-          <Field
-            label={labels.label + ' name'}
-            name="name"
-            required
-            maxLength={160}
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-          />
+          <section className="grid min-w-0 gap-4">
+            <h2 className="text-lg">Identity</h2>
+            <Field
+              label={labels.label + ' name'}
+              name="name"
+              required
+              maxLength={160}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+            <div className="grid min-w-0 gap-4 @min-[34rem]:has-[>div:nth-child(2)]:grid-cols-2">
+              <TypePicker
+                label="Type"
+                empty="Choose a type (required)"
+                value={typeId}
+                onChange={setType}
+              />
+              {profile.status}
+            </div>
+            {profile.aliases}
+          </section>
           <RichTextEditor value={description} onChange={setDescription} targets={targets} />
         </div>
-        <div className="entry-support grid min-w-0 gap-6">
-          <div className="grid min-w-0 gap-5">
-            <TypePicker label="Type" empty="Choose a type" value={typeId} onChange={setType} />
-            {profile.fields}
-            <PictureSection entry={entry} />
-          </div>
-          <div className="grid min-w-0 gap-6">
-            {inherited.length > 0 && (
-              <section className="grid min-w-0 gap-3">
-                <h2 className="text-lg">Type fields</h2>
-                <ValueFields {...shared} fields={inherited} />
-              </section>
-            )}
+        <div className="grid min-w-0 gap-7">
+          <PictureSection entry={entry} />
+          {profile.chronology}
+          {inherited.length > 0 && (
             <section className="grid min-w-0 gap-3">
-              <h2 className="text-lg">{labels.label}-only fields</h2>
-              <ValueFields {...shared} fields={fields} />
-              <Definitions fields={fields} onChange={update} compact />
+              <h2 className="text-lg">Type fields</h2>
+              <ValueFields {...shared} fields={inherited} typeId={typeId} />
             </section>
-          </div>
+          )}
+          <section className="grid min-w-0 gap-3">
+            <h2 className="text-lg">{labels.label}-only fields</h2>
+            <ValueFields {...shared} fields={fields} />
+            <Definitions fields={fields} onChange={update} compact />
+          </section>
         </div>
       </div>
     </form>

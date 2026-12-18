@@ -212,44 +212,6 @@ main.page-column:has(.universe-workspace) {
   padding: 0;
 }
 
-/* Give the writing, portrait and field columns the space available inside the rail. */
-@container (min-width: 43rem) {
-  .entry-layout {
-    grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
-  }
-  .entry-layout > .entry-support,
-  .entry-layout > .entry-copy {
-    display: grid;
-    gap: 1.5rem;
-  }
-}
-
-@container (min-width: 68rem) {
-  .entry-layout:has(.entry-art, .entry-writing) {
-    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1.2fr));
-  }
-  .entry-art img {
-    max-height: min(72dvh, 52rem);
-  }
-  .entry-layout > .entry-support {
-    display: contents;
-  }
-}
-
-.entry-writing input[name='name'] {
-  font-family: var(--font-serif);
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  min-height: 3.5rem;
-}
-
-.entry-writing textarea {
-  font-family: var(--font-serif);
-  line-height: 1.8;
-  padding: 1rem;
-  background-color: var(--surface);
-}
-
 .auth-illustration {
   background: url('/beacon.webp') center / cover;
 }
@@ -258,48 +220,4 @@ main.page-column:has(.universe-workspace) {
   background:
     linear-gradient(to top, rgb(var(--cover-shadow) / 35%), transparent 75%),
     url('/saltmere.jpg') center 46% / cover;
-}
-.quick-art img {
-  width: auto;
-  max-height: min(28dvh, 15rem);
-  border-radius: var(--radius-control);
-}
-.quick-details :is(dd, header p.italic, h2) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-.quick-details > div > p {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  overflow: hidden;
-}
-@media (width >= 44rem) {
-  .quick-details:has(.quick-art) {
-    grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
-  }
-  .quick-details:has(.quick-art) {
-    min-height: min(24rem, 55dvh);
-    align-items: center;
-  }
-  .quick-details:not(:has(.quick-art)) {
-    max-width: 40rem;
-    margin-inline: auto;
-  }
-  .quick-art img {
-    max-height: min(60dvh, 26rem);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .quick-details {
-    animation: turn-page 150ms ease-out;
-  }
-}
-@keyframes turn-page {
-  from {
-    opacity: 0.65;
-    transform: translateY(3px);
-  }
 }
