@@ -315,3 +315,10 @@ Difference shares operation titles, profile changes and private previews with th
 Keep the extra human confirmation for permanent deletion across all three collections. Accept entry
 pictures, portraits and landscapes up to 6 MiB through the shared upload and MCP paths. Keep universe
 and account limits independent.
+
+### Temporary dev file transfer (#144)
+
+Transfer composes Field, Button and Notice with the shared private picture publisher and
+location save operation. Show the destination, new locations, pictures, parent links and
+skipped IDs before creating anything. Keep the route out of navigation and remove it after
+reconciliation.
