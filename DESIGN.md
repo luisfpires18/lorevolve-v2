@@ -59,7 +59,7 @@ animates, and the 1px press on buttons is removed under reduced motion.
 ## Shared identity
 
 V1 dev 6680801, public header and login at 1440 in both modes, compared with M1.
-Keep the original book artwork and Literata (self-hosted with its OFL) for brand and headings,
+Keep the book artwork inside the signed-in workspace and Literata (self-hosted with its OFL) for brand and headings,
 a compact single navigation row, fine dividers and sans controls. The #31 catalogue and profile
 references inform hierarchy and ivory type. Retain the V2 disclosure, skip link and narrow forms.
 The shared column expands on desktop. Use charcoal and warm paper, with Crimson in place of
@@ -103,11 +103,11 @@ Shared controls live in `src/ui`. Route compositions stay with the screens that 
 | `Checkbox`         | Labelled boolean setting with a 44px target                                                                                           | controlled                                               | `src/ui/checkbox.tsx`                        |
 | `AccentPicker`     | Nine preset buttons and a labelled custom HEX field for an editable accent, composed from Button and Field                            | controlled                                               | `src/ui/accent-picker.client.tsx`            |
 | `Field`            | Labelled input, including text and icon file actions; hint and error under the field and announced                                    | hint, error                                              | `src/ui/field.tsx`                           |
-| `ThemeSwitch`      | System, light or dark; native radio group; `save` stores the choice with the account                                                  | none                                                     | `src/ui/theme-switch.client.tsx`             |
+| `ThemeSwitch`      | Signed-in native radio group for system, light or dark. Saves to the account                                                          | none                                                     | `src/ui/theme-switch.client.tsx`             |
 | `Notice`           | A message about the whole form or page; errors are alerts, the rest status                                                            | `info`, `error`                                          | `src/ui/notice.tsx`                          |
 | `Turnstile`        | Cloudflare Turnstile check inside a form; remount with `key` for a fresh token                                                        | none                                                     | `src/ui/turnstile.client.tsx`                |
 | `LinkRequest`      | Verification and recovery link requests. Recovery requires Turnstile.                                                                 | route-local                                              | `(auth)/request-link.client.tsx`             |
-| `AuthForm`         | Access and recovery form composition with pending, retry and error focus                                                              | route-local                                              | `src/app/(auth)/auth-form.tsx`               |
+| `AuthForm`         | Image-free AuthLayout with shared access and recovery controls, pending, retry and error focus                                        | route-local                                              | `src/app/(auth)/auth-form.tsx`               |
 | `Menu`             | A button that shows and hides a panel of links and controls (a disclosure); the panel hangs from the nearest positioned ancestor      | none                                                     | `src/ui/menu.client.tsx`                     |
 | `Dialog`           | Native modal with a heading, close control, focus containment and Escape                                                              | Settings, new universe and quick preview                 | `src/ui/dialog.client.tsx`                   |
 | `SettingsLayout`   | Settings form with a labelled picture fieldset, stacked on narrow screens                                                             | Universe settings                                        | `src/ui/settings-layout.tsx`                 |
@@ -132,11 +132,7 @@ the server saw, which
 reloads when the header was rendered for someone else, when the tab returns to view and the
 server reports another session, and when the page comes back from the back/forward cache.
 
-The landing page (`/`, Persuade mode) is one section that fills the first screen: what works
-today, the entry points (registration only while it is open) and the EmptyWorkspace content shared with the private home as
-a new account sees it. It uses the shared layout and tokens. A signed-in visitor is sent to the
-workspace. The page column (`main`) is a flex column that fills the screen under the header, so a
-page can take the whole height; a centred child needs `w-full`.
+The public header and main span the viewport. Keep the text wordmark and skip link. Signed-out pages use the cached theme or system setting without a theme control. Landing (`/`, Persuade mode) centers a responsive headline and the available account actions. Keep the workspace preview and illustrations off public pages. Offer registration only while it is open and route signed-in visitors directly to the workspace.
 
 Account (`/account`) shares CollectionHeader and the outer workspace gutters. Use a single centered identity on a shallow landscape from the approved gallery. Keep the saved name and email visible until editing. The icon on the portrait opens the private picture picker. Edit name reveals the existing field and returns focus on Cancel or Escape. Password and Appearance expand in place below the profile. Keep the forms mounted and use #password and #appearance for deep links, reload and browser history. The owner removed the tab strip and divider rules. Do not add profile attributes or statistics to fill space.
 The file variant of `Field` shows the action name using secondary button styling and
@@ -147,9 +143,7 @@ the same pixels as the server. Reset centres the frame. Only Save picture commit
 Re-cropping starts from the saved fractions on the private original. Both original and derivative
 are private, versioned together and delivered with no-store.
 
-Auth screens (`src/app/(auth)`, Operate) use the V1 AuthLayout and LoginPage hierarchy. A
-decorative lighthouse from the approved gallery (generated illustration, local WebP) sits beside one narrow form from tablet width up. On phones the header carries
-the mark and the form stays top aligned as the keyboard opens. `AccessForm` replaces separate
+AuthLayout (`src/app/(auth)`, Operate) uses the V1 LoginPage flow. Center one image-free form in the full page. Its width scales from 24rem to 34rem on desktop and fits narrower screens. Keep controls at least 44px tall and allow scrolling on short screens. Turnstile uses the form width. `AccessForm` replaces separate
 registration and sign-in forms. Local `AuthForm`, `EmailField` and `NewPasswordFields`
 compose the shared controls for a single submission, Turnstile retry and validation pattern.
 Recovery follows the V1 ForgotPasswordPage and ResetPasswordPage states. One confirmation
@@ -160,7 +154,7 @@ do not.
 
 Deferred until a screen needs them (from the #3 critique): full-width buttons, a
 show-password control, a visible required marker. A signed-in user finds the theme switch in the
-Settings dialog and under Appearance in account settings; a signed-out visitor finds it in the header.
+Settings dialog and under Appearance in account settings.
 
 Browser checks: `pnpm exec playwright test` runs every `*.e2e.test.ts` against the local dev server
 (axe-core in both themes at 320, 390, 768 and 1440, keyboard order, focus ring, 44px controls,
@@ -244,7 +238,7 @@ The rail and drawer route Types and Trash to the open collection. Keep the two c
 ## Universe workspace
 
 - `TextArea` in `src/ui/field.tsx` uses the Field label and error pattern for multiline descriptions.
-- `CreateUniverse` preserves the typed name on failure. The private `EmptyWorkspace` includes the form, while the public illustration stays read-only.
+- `CreateUniverse` preserves the typed name on failure. The private `EmptyWorkspace` includes the creation form.
 - `Chooser` opens CreateUniverse in Dialog after the first universe. Its labelled search covers names and descriptions. Grid and List preserve the search and use an independent layout preference.
 - Use CollectionHeader above CollectionTools on My Universes, Lore, Characters and Types. Keep the same fluid width, title scale and action alignment. CatalogueTitle also serves Trash. Bound reading and editing forms inside the shared workspace. Standalone actions use a Button or its link variant. Reserve underlined links for inline references.
 - `UniverseList` pairs names with saved artwork. If no world has a cover, use compact identities with icons or initials. Otherwise show covers with a monogram fallback. A short ID distinguishes worlds with the same name.

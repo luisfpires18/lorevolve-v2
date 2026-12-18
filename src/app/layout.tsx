@@ -50,6 +50,7 @@ function AccountPreferences({
 // someone else.
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const actor = await currentActor();
+  const column = actor ? COLUMN : 'w-full px-4 sm:px-8 lg:px-14';
   return (
     // The theme script sets data-theme before hydration, so the attribute differs from the server's.
     <html lang="en" data-account-theme={actor?.theme} suppressHydrationWarning>
@@ -61,33 +62,40 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <AccountPreferences actor={actor}>
           <SkipLink />
           <header
-            className="app-header border-b border-border bg-surface"
+            className={actor ? 'app-header border-b border-border bg-surface' : 'sm:pt-3'}
             data-actor={actor?.id ?? ''}
           >
-            <div className={COLUMN}>
+            <div className={column}>
               {/* Positioned, so the account menu's panel hangs from this row's right edge. */}
               <div className="header-row relative flex min-h-16 flex-wrap items-center justify-between gap-x-1 gap-y-1 py-2">
                 <Link
                   href="/"
                   className="header-brand inline-flex min-h-11 items-center gap-2 font-serif text-lg font-semibold tracking-wide sm:text-xl text-foreground no-underline"
                 >
-                  <Image src="/brand-mark.png" unoptimized width={36} height={36} alt="" preload />
+                  {actor && (
+                    <Image
+                      src="/brand-mark.png"
+                      unoptimized
+                      width={36}
+                      height={36}
+                      alt=""
+                      preload
+                    />
+                  )}
                   LorEvolve
                 </Link>
-                {actor ? (
+                {actor && (
                   <AccountMenu
                     name={actor.name}
                     email={actor.email}
                     theme={<ThemeSwitch save={saveThemeAction.bind(null, actor.id)} />}
                   />
-                ) : (
-                  <ThemeSwitch />
                 )}
               </div>
             </div>
           </header>
           {/* A column that fills the screen under the header, so a page can take the whole height. */}
-          <main id="main" className={`${COLUMN} flex flex-1 flex-col py-6 sm:py-10`}>
+          <main id="main" className={`${column} flex flex-1 flex-col py-6 sm:py-10`}>
             {children}
           </main>
         </AccountPreferences>

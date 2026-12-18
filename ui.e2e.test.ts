@@ -2,7 +2,7 @@
 // Needs the local dev server with .dev.vars copied from .dev.vars.example and local migrations applied.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openMenu, signIn } from './e2e.helpers';
+import { openMenu, register, signIn } from './e2e.helpers';
 
 const WIDTHS = [320, 390, 768, 1024, 1440];
 const THEMES = ['light', 'dark'] as const;
@@ -147,6 +147,7 @@ test('keyboard reaches every control in order with a visible focus ring', async 
 
 test('theme follows the system, and a choice survives reload without a flash', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
+  await register(page);
   await page.goto('/account#appearance');
   const light = await background(page);
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -154,7 +155,9 @@ test('theme follows the system, and a choice survives reload without a flash', a
   expect(dark).not.toBe(light);
 
   // An explicit choice wins over the system setting.
+  const persisted = page.waitForResponse((response) => response.request().method() === 'POST');
   await choose(page, 'Light', light);
+  await persisted;
 
   // The attribute is set by the <head> script, before the body exists, so no dark frame is painted.
   await page.addInitScript(() => {
@@ -181,6 +184,7 @@ test('theme switch works when localStorage is unavailable', async ({ page }) => 
     });
   });
   await page.emulateMedia({ colorScheme: 'dark' });
+  await register(page);
   await page.goto('/account#appearance');
   const dark = await background(page);
   await page.emulateMedia({ colorScheme: 'light' });

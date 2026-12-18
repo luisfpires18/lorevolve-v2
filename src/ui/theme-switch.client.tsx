@@ -44,8 +44,7 @@ function apply(theme: Theme) {
   window.dispatchEvent(new Event(CHANGE));
 }
 
-// `save` stores the choice with the account, for a signed-in user. Without it the choice is local.
-export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }) {
+export function ThemeSwitch({ save }: { save: (theme: Theme) => Promise<void> }) {
   const current = useSyncExternalStore(subscribe, read, () => 'system' as const);
   // A generated group name: a second switch on the page stays its own radio group.
   const group = useId();
@@ -53,7 +52,7 @@ export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }
   // Saves run one after another, in the order chosen: the last choice is the one stored.
   const choose = (theme: Theme) => {
     // Both handlers below fire on one click: save once.
-    if (save && read() !== theme) {
+    if (read() !== theme) {
       void enqueue(() => save(theme)).then(
         () => {
           setUnsaved(false);
@@ -67,23 +66,12 @@ export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }
   };
   return (
     <>
-      <fieldset
-        className={
-          save
-            ? 'grid w-full max-w-lg grid-cols-3 gap-1 rounded-control bg-rail p-1'
-            : 'flex rounded-control bg-rail p-0.5'
-        }
-      >
+      <fieldset className="grid w-full max-w-lg grid-cols-3 gap-1 rounded-control bg-rail p-1">
         <legend className="sr-only">Theme</legend>
         {THEMES.map((theme) => (
           <label
             key={theme}
-            className={
-              (save
-                ? 'flex-col gap-1 py-1 sm:flex-row sm:gap-2 has-checked:bg-action has-checked:text-action-foreground hover:has-checked:text-action-foreground'
-                : 'has-checked:bg-highlight has-checked:text-primary has-checked:underline has-checked:underline-offset-4') +
-              ' flex justify-center min-h-11 cursor-pointer items-center rounded-inner px-2 text-sm sm:px-3 font-medium text-muted transition-control hover:text-foreground has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
-            }
+            className="flex-col gap-1 py-1 sm:flex-row sm:gap-2 has-checked:bg-action has-checked:text-action-foreground hover:has-checked:text-action-foreground flex justify-center min-h-11 cursor-pointer items-center rounded-inner px-2 text-sm sm:px-3 font-medium text-muted transition-control hover:text-foreground has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
           >
             <input
               type="radio"
@@ -99,7 +87,7 @@ export function ThemeSwitch({ save }: { save?: (theme: Theme) => Promise<void> }
               }}
               className="sr-only"
             />
-            {save && <Icon path={symbols[theme]} />}
+            <Icon path={symbols[theme]} />
             {LABELS[theme]}
           </label>
         ))}

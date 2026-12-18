@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Notice } from './notice';
 
 interface TurnstileApi {
-  render: (element: HTMLElement, options: { sitekey: string; theme: 'auto' }) => string;
+  render: (
+    element: HTMLElement,
+    options: { sitekey: string; theme: 'auto'; size: 'flexible' },
+  ) => string;
   remove: (id: string) => void;
 }
 
@@ -41,7 +44,8 @@ export function Turnstile({ siteKey }: { siteKey: string }) {
     let gone = false;
     void load().then(
       (api) => {
-        if (!gone && box.current) id = api.render(box.current, { sitekey: siteKey, theme: 'auto' });
+        if (!gone && box.current)
+          id = api.render(box.current, { sitekey: siteKey, theme: 'auto', size: 'flexible' });
       },
       () => {
         if (!gone) setFailed(true);
@@ -64,5 +68,5 @@ export function Turnstile({ siteKey }: { siteKey: string }) {
       </Notice>
     );
   }
-  return <div ref={box} className="min-h-[65px] max-[359px]:-mx-1.5" />;
+  return <div ref={box} className="min-h-[65px] max-[332px]:-mx-1.5" />;
 }
