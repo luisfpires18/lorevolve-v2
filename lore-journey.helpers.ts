@@ -65,10 +65,10 @@ export function journey(
   path: string,
   call: Client,
   out: string,
-  domain: 'lore' | 'character' = 'lore',
+  domain: 'lore' | 'character' | 'location' = 'lore',
 ) {
   const operation = 'propose_' + domain;
-  const prefix = domain === 'lore' ? '' : 'character-';
+  const prefix = domain === 'lore' ? '' : domain + '-';
   const version = async () => Number((await call(domain + '_types', {})).version);
   const { shot, article } = captures(page, out, prefix);
   const propose = async (change: object, status = 'automatic', revision?: number) => {

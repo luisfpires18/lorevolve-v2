@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { characterJourney } from '../character-journey.helpers.ts';
 import { loreJourney, journey as collectionJourney } from '../lore-journey.helpers.ts';
+import { locationJourney, foreignPlace } from './dev-location.mjs';
 import { connectMcp } from '../mcp.helpers.ts';
 
 const baseURL = 'https://lorevolve-dev.luisfrpires18.workers.dev';
@@ -204,6 +205,8 @@ async function journey() {
   await appearance(a, path, second, call);
   await verifyCollection(a, b, id, foreign, 'characters');
   await verifyCollection(a, b, id, foreign, 'lore');
+  const places = await create(a, 'Location fixtures', true);
+  await locationJourney(a, b, places, id, foreign, await foreignPlace(call));
   await a.goto(path + '/connections');
   await a.getByRole('button', { name: 'Revoke access' }).click();
   await expect(a.getByText('No clients have access.')).toBeVisible();
