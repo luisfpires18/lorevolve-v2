@@ -88,6 +88,7 @@ function Confirm({
           Cancel
         </Button>
         <Button
+          variant={erase ? 'delete' : 'primary'}
           disabled={busy || errors.length === items.length}
           onClick={() => {
             save(changes, destination);
@@ -136,7 +137,7 @@ export function Removal({ items, destination }: { items: Item[]; destination: st
       )}
       <Button
         ref={erase}
-        variant="danger"
+        variant="delete"
         onClick={() => {
           setMode('erase');
         }}

@@ -77,6 +77,9 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-delete: #d62730;
+  --color-delete-hover: #c5232d;
+  --color-delete-icon: #000;
   --color-ring: var(--ring);
 
   --radius-*: initial;

@@ -109,7 +109,7 @@ export function AvatarForm({ initial, children }: { initial: string; children: R
       </p>
       {children}
       {current ? (
-        <div className="flex flex-wrap justify-center gap-x-1">
+        <div className="flex flex-wrap justify-center gap-2">
           <Button
             variant="quiet"
             disabled={!hydrated || !!busy}
@@ -121,7 +121,7 @@ export function AvatarForm({ initial, children }: { initial: string; children: R
             Re-crop<span className="sr-only"> picture</span>
           </Button>
           <Button
-            variant="quiet"
+            variant="delete"
             disabled={!hydrated || !!busy}
             onClick={() => {
               void remove();

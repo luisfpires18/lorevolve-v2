@@ -246,7 +246,9 @@ async function recover(page: Page) {
   await link(page, 'Open entry').click();
   const actions = button(page, 'Entry actions');
   await actions.press('Enter');
-  await expect(button(page, 'Delete permanently')).toBeVisible();
+  const erase = button(page, 'Delete permanently');
+  await expect(erase.locator('svg[aria-hidden="true"]')).toBeVisible();
+  await expect(button(page, 'Move to Trash').locator('svg')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(actions).toBeFocused();
   await expect(button(page, 'Delete permanently')).toBeHidden();
@@ -274,9 +276,13 @@ async function recover(page: Page) {
   await button(page, 'Confirm restore').click();
   await expect(page.getByRole('heading', { name: 'Trash' })).toBeVisible();
   await button(page, 'Delete permanently').click();
+  await expect(
+    button(page, 'Confirm permanent deletion').locator('svg[aria-hidden="true"]'),
+  ).toBeVisible();
   await shot(page, 'erase');
   await button(page, 'Cancel').click();
-  await button(page, 'Delete permanently').click();
+  await expect(erase).toBeFocused();
+  await erase.click();
   await button(page, 'Confirm permanent deletion').click();
   await expect(page.getByText('Trash is empty.', { exact: false })).toBeVisible();
   await link(page, 'Back to lore').click();
