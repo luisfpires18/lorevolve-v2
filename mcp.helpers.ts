@@ -51,7 +51,7 @@ async function initializeClient(page: Page, id: string, url: string, token: stri
     }
   }
   let sequence = 0;
-  async function rpc(method: string, params: object) {
+  async function rpc(method: string, params: object, expectError = false) {
     const response = await send(url, { jsonrpc: '2.0', id: ++sequence, method, params });
     expect(response.status()).toBe(200);
     const body = (await response.json()) as {
@@ -59,7 +59,7 @@ async function initializeClient(page: Page, id: string, url: string, token: stri
       result: { isError?: boolean; content: { text: string }[]; tools: { name: string }[] };
     };
     expect(body.error).toBeUndefined();
-    expect(body.result.isError).not.toBe(true);
+    expect(body.result.isError === true).toBe(expectError);
     return body.result;
   }
   await rpc('initialize', {
@@ -82,5 +82,8 @@ async function initializeClient(page: Page, id: string, url: string, token: stri
     });
     expect(reply.status()).toBe(401);
   }
-  return Object.assign(invoke, { expectDenied });
+  async function expectFailure(name: string, args: object) {
+    await rpc('tools/call', { name, arguments: args }, true);
+  }
+  return Object.assign(invoke, { expectDenied, expectFailure });
 }
