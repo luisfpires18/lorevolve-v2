@@ -1,4 +1,4 @@
-import { rune, crossPage } from './lore.helpers';
+import { rune, crossPage, insertMentionAndMoveFocus } from './lore.helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { register } from './e2e.helpers';
@@ -14,7 +14,10 @@ async function shot(page: Page, name: string) {
   if (!path) return;
   await page.locator('main img').evaluateAll(async (images) => {
     for (const element of images) {
-      if (element instanceof HTMLImageElement) await element.decode();
+      if (element instanceof HTMLImageElement) {
+        element.loading = 'eager';
+        await element.decode();
+      }
     }
   });
   await page.screenshot({
@@ -137,8 +140,7 @@ async function create(page: Page) {
     'The last heirloom of the first Order. It appears in the inventory of the citadel twice, once in gold ink and once in ash.\n\nThe archivists say that the name is older than the Order itself. Its earliest appearance is beside the @Ru',
   );
   await shot(page, 'mentions');
-  await button(page, 'Rune of Returning').click();
-  await page.getByLabel('Origin').fill('Arkazia');
+  await insertMentionAndMoveFocus(page);
   await page.getByLabel('Bound').selectOption('false');
   await page.getByLabel('Runes', { exact: true }).fill('0');
   await field(page, 'Keeper', 'text');
