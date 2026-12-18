@@ -154,7 +154,7 @@ export function CollectionWorkspace({ state, version, universeId, save, domain, 
         ...snapshot,
         domain,
         targets:
-          domain === 'character' ? targets : snapshot.state.entries.filter((item) => !item.trashed),
+          domain !== 'lore' ? targets : snapshot.state.entries.filter((item) => !item.trashed),
         universeId,
         remember,
         busy: busy || conflict,

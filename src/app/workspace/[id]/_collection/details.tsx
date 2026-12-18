@@ -1,7 +1,9 @@
+import { placeIcon } from '../destinations';
 import type { ReactNode, ReactElement } from 'react';
 import { Icon } from '@/ui/icon';
 
 const symbols = {
+  geography: placeIcon,
   identity: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0',
   picture:
     'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM3 17l6-6 4 4 3-3 5 5M16 7h.01',

@@ -1,19 +1,33 @@
 import { trashPath } from '@/ui/icon';
 
+export const collectionPaths = {
+  lore: '/lore',
+  character: '/characters',
+  location: '/locations',
+} as const;
+export const placeIcon =
+  'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0';
+
 // The rail and the overview share the same destinations, titles and symbols.
 export const destinations = [
   ['', 'Overview', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 8l-2.5 5.5L8 16l2.5-5.5Z'],
   [
-    '/lore',
+    collectionPaths.lore,
     'Lore',
     'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
     'Browse the places and ideas in this world.',
   ],
   [
-    '/characters',
+    collectionPaths.character,
     'Characters',
     'M16 21v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm3-3a4 4 0 0 1 0 7m1 3a5 5 0 0 1 3 5v2',
     'Explore profiles, portraits and references to Lore.',
+  ],
+  [
+    collectionPaths.location,
+    'Locations',
+    placeIcon,
+    'Explore places and the locations within them.',
   ],
   [
     '/lore#types',

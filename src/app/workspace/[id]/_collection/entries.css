@@ -142,6 +142,9 @@
     grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
     gap: clamp(1.5rem, 3cqw, 2rem);
   }
+  .entry-layout[data-landscape='true']:has(.entry-art) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
   .entry-editor .entry-layout {
     gap: 1.25rem;
     grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
@@ -217,6 +220,9 @@
     grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
     min-height: min(16rem, 42dvh);
     align-items: center;
+  }
+  .quick-details[data-landscape='true']:has(.quick-art) {
+    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
   }
   .quick-details:not(:has(.quick-art)) {
     max-width: 40rem;

@@ -36,10 +36,16 @@ function readable(field: string, value: unknown, labels: Record<string, string>)
   return formatValue(field, value, labels);
 }
 
+function profileValue(name: string, value: unknown, labels: Record<string, string>) {
+  if (name === 'parentId')
+    return 'Parent location · ' + (typeof value === 'string' ? (labels[value] ?? value) : 'None');
+  return name + ' · ' + (Array.isArray(value) ? value.join(', ') || 'None' : String(value));
+}
+
 function formatValue(field: string, value: unknown, labels: Record<string, string>) {
   if (field === 'profile' && value && typeof value === 'object')
     return Object.entries(value)
-      .map(([field, v]) => field + ' · ' + (Array.isArray(v) ? v.join(', ') || 'None' : String(v)))
+      .map(([field, v]) => profileValue(field, v, labels))
       .join('\n');
   if (field === 'fields' && Array.isArray(value)) {
     return (
@@ -118,11 +124,15 @@ const actions: Record<string, string> = {
   'lore.image': 'Change picture',
 };
 export function changeTitle(item: Proposal) {
-  const action = actions[item.kind.replace(/^character[.]/, 'lore.')];
+  const action = actions[item.kind.replace(/^(character|location)[.]/, 'lore.')];
   if (!action) return 'Edit universe';
   const name = item.before.name ?? item.after.name;
   return (
-    (item.kind.startsWith('character.') ? 'Characters · ' : '') +
+    (item.kind.startsWith('location.')
+      ? 'Locations · '
+      : item.kind.startsWith('character.')
+        ? 'Characters · '
+        : '') +
     action +
     ' · ' +
     (typeof name === 'string' ? name : 'Deleted record')

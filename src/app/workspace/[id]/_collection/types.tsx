@@ -22,7 +22,7 @@ export function Types() {
   const { state, universeId, domain, labels } = useCollection();
   const [value, setValue] = usePreference(domain + ':collapsed:' + universeId);
   const [view, setView] = usePreference(
-    domain === 'lore' ? 'types:layout' : 'character:types:layout',
+    domain === 'lore' ? 'types:layout' : domain + ':types:layout',
   );
   const [search, setSearch] = useState('');
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');

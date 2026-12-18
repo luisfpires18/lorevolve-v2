@@ -8,6 +8,7 @@ import { Field } from './field';
 import { Notice } from './notice';
 
 interface Props {
+  aspect?: number;
   kind: 'picture' | 'portrait' | 'icon' | 'cover';
   url: string | null;
   endpoint: string;
@@ -16,6 +17,9 @@ interface Props {
   onSaved: (response: Response) => Promise<void> | void;
 }
 
+function cropAspect(kind: Props['kind'], aspect?: number) {
+  return aspect ?? (kind === 'cover' ? 16 / 9 : 1);
+}
 function limit(kind: Props['kind']) {
   return kind === 'picture' || kind === 'portrait' ? ENTRY_MAX_BYTES : PICTURE_MAX_BYTES;
 }
@@ -64,7 +68,7 @@ async function publish(
   }
 }
 
-export function PictureEditor({ kind, url, endpoint, version, children, onSaved }: Props) {
+export function PictureEditor({ aspect, kind, url, endpoint, version, children, onSaved }: Props) {
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof openDraft>> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -166,7 +170,7 @@ export function PictureEditor({ kind, url, endpoint, version, children, onSaved 
       {draft ? (
         <ImageCropDialog
           picture={draft.picture}
-          aspect={kind === 'cover' ? 16 / 9 : 1}
+          aspect={cropAspect(kind, aspect)}
           roundPreview={kind === 'icon'}
           initial={draft.initial}
           onCancel={close}

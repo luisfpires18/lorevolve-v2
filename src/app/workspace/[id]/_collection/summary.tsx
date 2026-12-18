@@ -1,3 +1,4 @@
+import { isLocation } from '@/modules/location';
 import { isCharacter } from '@/modules/character';
 import type { Entry } from '../../../../modules/lore';
 import { printSpan } from '../../../../ui/inline';
@@ -27,7 +28,11 @@ export function excerpt(description: Entry['description']) {
   return start;
 }
 
-function thumb(list: boolean, art: string | null) {
+function thumb(list: boolean, art: string | null, landscape: boolean) {
+  if (landscape && art)
+    return list
+      ? 'w-16 aspect-video shrink-0 overflow-hidden rounded-inner'
+      : 'w-20 @min-[14rem]:w-24 aspect-video shrink-0 overflow-hidden rounded-control';
   if (list) return 'size-10 shrink-0 overflow-hidden rounded-inner';
   return art
     ? 'h-24 w-20 shrink-0 overflow-hidden rounded-control @min-[14rem]:h-30 @min-[14rem]:w-23'
@@ -42,7 +47,7 @@ function ResultType({ entry, path, name }: { entry: Entry; path: string; name: s
     >
       <TypeIcon name={name} />
       <span className="line-clamp-1">
-        {isCharacter(entry) && <>{entry.profile.status} · </>}
+        {(isLocation(entry) || isCharacter(entry)) && <>{entry.profile.status} · </>}
         {name}
       </span>
       {name !== path && <span className="sr-only">{path}</span>}
@@ -51,7 +56,7 @@ function ResultType({ entry, path, name }: { entry: Entry; path: string; name: s
 }
 
 export function Summary({ entry, list }: { entry: Entry; list: boolean }) {
-  const { state, universeId, targets } = useCollection();
+  const { state, universeId, targets, labels } = useCollection();
   const path = typePath(state.types, entry.typeId);
   const name = state.types.find((type) => type.id === entry.typeId)?.name ?? '';
   const text = excerpt(entry.description)
@@ -59,7 +64,7 @@ export function Summary({ entry, list }: { entry: Entry; list: boolean }) {
     .join('');
   return (
     <>
-      <span className={thumb(list, entry.image)}>
+      <span className={thumb(list, entry.image, labels.landscape)}>
         <EntryImage entry={entry} universeId={universeId} type={name} />
       </span>
       <span
