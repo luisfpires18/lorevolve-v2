@@ -76,8 +76,9 @@ test('a long article without artwork preserves typed facts and resolves mentions
   const article = page.getByRole('article');
   await expect(article.getByRole('heading', { name, exact: true })).toBeVisible();
   await expect(article.locator('img')).toHaveCount(0);
-  await expect(article.locator('dd')).toHaveCount(fields.length);
-  await expect(article.locator('dd').first()).toHaveText('0');
+  const properties = article.locator('.entry-facts dd');
+  await expect(properties).toHaveCount(fields.length);
+  await expect(properties.first()).toHaveText('0');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await article.getByRole('link', { name: 'Rune of Tides' }).press('Enter');
   await expect(article.getByRole('heading', { name: 'Mentioned in' })).toBeVisible();

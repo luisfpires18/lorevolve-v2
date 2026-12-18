@@ -1,4 +1,5 @@
-import { CharacterFacts, Identity } from './character';
+import { FactList } from './details';
+import { characterFacts, Identity } from './character';
 import { CatalogueTitle } from './tabs';
 import { useState } from 'react';
 import {
@@ -132,7 +133,7 @@ function RestoreEntry({ entry }: { entry: Entry }) {
             <p>Original type · {original.name}</p>
           </div>
           <Identity entry={entry} />
-          <CharacterFacts entry={entry} />
+          <FactList rows={characterFacts(entry)} />
           <Facts fields={[...fields, ...entry.fields]} values={entry.values} />
         </section>
         <section className="grid min-w-0 gap-4">

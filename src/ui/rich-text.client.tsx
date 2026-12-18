@@ -91,8 +91,7 @@ export function RichTextEditor({
     setCursor({ start: node.selectionStart, end: node.selectionEnd });
   }
   return (
-    <section className="grid min-w-0 gap-2">
-      <h2 className="text-lg">Description</h2>
+    <div className="grid min-w-0 gap-2">
       <div className="writing-surface grid min-w-0 rounded-control border border-control-border bg-surface">
         <div
           className="flex flex-wrap items-center gap-1 border-b border-border px-1"
@@ -190,6 +189,6 @@ export function RichTextEditor({
       <p className="text-sm text-muted" id="format-help">
         Select text to format or type @ to link an entry.
       </p>
-    </section>
+    </div>
   );
 }
