@@ -6,7 +6,7 @@ import { Landing } from './landing';
 import { SessionCheck } from './session-check.client';
 
 const DESCRIPTION =
-  'LorEvolve is a workspace for building fictional worlds. It is at an early stage: accounts and a private workspace work today.';
+  'Build fictional worlds in LorEvolve. Keep your characters and lore together in a private workspace.';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {

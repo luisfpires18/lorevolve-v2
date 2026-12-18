@@ -30,10 +30,12 @@ describe('landing page entry points', () => {
     }
   });
 
-  it('always says what a universe is and who can access it', () => {
+  it('leaves the workspace and its imagery out of every signed-out state', () => {
     for (const html of [render(true, true), render(false, true), render(false, false)]) {
-      expect(html).toContain('A universe holds one world’s lore, stories and timeline.');
-      expect(html).toContain('Each universe is private to your account.');
+      expect(html).not.toContain('My Universes');
+      expect(html).not.toContain('No universes yet');
+      expect(html).not.toContain('<img');
+      expect(html).not.toContain('role="img"');
     }
   });
 });

@@ -103,8 +103,8 @@
   --text-2xl: 1.75rem;
   --text-2xl--line-height: 2.25rem;
   /* Display size: the landing page heading only. */
-  --text-display: 3.5rem;
-  --text-display--line-height: 4rem;
+  --text-display: clamp(2.25rem, 6.4vw, 7.5rem);
+  --text-display--line-height: 1.12;
   --text-3xl: 2.5rem;
   --text-3xl--line-height: 2.75rem;
 
@@ -215,8 +215,79 @@ main.page-column:has(.universe-workspace) {
   padding: 0;
 }
 
-.auth-illustration {
-  background: url('/beacon.webp') center / cover;
+.landing {
+  padding-bottom: 5dvh;
+}
+
+.landing a {
+  min-height: 3.25rem;
+  padding-inline: 2rem;
+  font-size: var(--text-lg);
+}
+
+.access {
+  max-width: clamp(24rem, 30vw, 34rem);
+}
+
+.access h1 {
+  font-size: clamp(var(--text-2xl), 3.5vw, 3.5rem);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.access > p:last-child {
+  text-align: center;
+}
+
+.access form :is(input:not([type='hidden']), button[type='submit']) {
+  min-height: 3.25rem;
+}
+
+.access form label {
+  font-size: var(--text-base);
+}
+
+.access form button[type='submit'] {
+  font-size: var(--text-lg);
+}
+
+@media (height < 54rem) {
+  main:has(.access) {
+    padding-block: 0.75rem;
+  }
+
+  .access {
+    gap: 1.25rem;
+  }
+
+  .access form {
+    gap: 0.75rem;
+  }
+
+  .access form :is(input:not([type='hidden']), button[type='submit']) {
+    min-height: 2.75rem;
+  }
+}
+
+@media (width >= 96rem) and (height >= 54rem) {
+  .landing > p {
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+  }
+
+  .landing a,
+  .access form :is(input:not([type='hidden']), button[type='submit']) {
+    min-height: 3.75rem;
+    font-size: var(--text-lg);
+  }
+
+  .access form {
+    gap: 1.5rem;
+  }
+
+  .access :is(p, a, label) {
+    font-size: var(--text-base);
+  }
 }
 
 .profile-landscape {

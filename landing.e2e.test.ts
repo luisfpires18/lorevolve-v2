@@ -13,15 +13,11 @@ test('signed out: says what works today and leads to both entry points', async (
   await expect(page.locator('header')).toHaveAttribute('data-actor', '');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEADING);
   await expect(page.getByRole('main')).toContainText(
-    'Create your account, choose a profile picture and make your private workspace feel like yours.',
+    'Create your account to keep your characters and lore together in one private place.',
   );
-  await expect(page.getByRole('main')).toContainText('Each universe is private to your account.');
-  await expect(page.getByRole('img', { name: /workspace of a new account/ })).toBeVisible();
+  await expect(page.getByText('My Universes')).toHaveCount(0);
+  await expect(page.locator('img, [role="img"], header input[type="radio"]')).toHaveCount(0);
   await expect(page.getByRole('heading')).toHaveCount(1);
-  for (const image of await page.locator('img').all())
-    await expect
-      .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
-      .toBeGreaterThan(0);
 
   await page.getByRole('main').getByRole('link', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/\/sign-up$/);
@@ -36,7 +32,6 @@ test('keyboard reaches both entry points in order, with a visible ring', async (
   const stops = [
     page.getByRole('link', { name: 'Skip to content' }),
     page.getByRole('link', { name: 'LorEvolve' }),
-    page.getByRole('radio', { name: 'System' }),
     main.getByRole('link', { name: 'Create an account' }),
     main.getByRole('link', { name: 'Sign in' }),
   ];
@@ -44,7 +39,7 @@ test('keyboard reaches both entry points in order, with a visible ring', async (
     await page.keyboard.press('Tab');
     await expect(stop).toBeFocused();
   }
-  const ring = await stops[4]?.evaluate((el) => getComputedStyle(el).outlineStyle);
+  const ring = await stops[3]?.evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(ring).toBe('solid');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
@@ -53,6 +48,7 @@ test('keyboard reaches both entry points in order, with a visible ring', async (
 
 test('the hero is the first screen, with its actions in view', async ({ page }) => {
   for (const [width, height] of [
+    [2560, 1260],
     [1440, 900],
     [768, 1024],
     [390, 844],
@@ -65,8 +61,8 @@ test('the hero is the first screen, with its actions in view', async ({ page }) 
       scroll: document.documentElement.scrollHeight - window.innerHeight,
     }));
     expect(size.sideways, `sideways scroll at ${String(width)}`).toBe(0);
-    // One screen where it fits; a phone may scroll to the end of the preview.
-    if (width >= 768) expect(size.scroll, `page height at ${String(width)}`).toBe(0);
+    expect((await page.getByRole('main').boundingBox())?.width).toBe(width);
+    expect(size.scroll, `page height at ${String(width)}`).toBe(0);
     for (const name of ['Create an account', 'Sign in']) {
       const link = page.getByRole('main').getByRole('link', { name });
       await expect(link).toBeInViewport({ ratio: 1 });
@@ -115,11 +111,19 @@ test('signed in: the root leads to the workspace and shows nothing public', asyn
   await expect(page).toHaveURL(/\/workspace$/);
 });
 
-test('the auth column keeps its width inside the page column', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 800 });
-  for (const path of ['/sign-in', '/sign-up', '/forgot-password']) {
-    await page.goto(path);
-    const column = page.getByRole('main').locator('form');
-    expect((await column.boundingBox())?.width, path).toBe(384);
+test('account access fills the viewport with one readable form and no artwork', async ({
+  page,
+}) => {
+  for (const width of [1024, 2560]) {
+    await page.setViewportSize({ width, height: 1100 });
+    for (const path of ['/sign-in', '/sign-up', '/forgot-password']) {
+      await page.goto(path);
+      const main = page.getByRole('main');
+      await expect(page.locator('img, [role="img"], header input[type="radio"]')).toHaveCount(0);
+      expect((await main.boundingBox())?.width, path).toBe(width);
+      const form = await main.locator('form').boundingBox();
+      expect(form?.width, path).toBe(width === 1024 ? 384 : 544);
+      expect((form?.x ?? 0) + (form?.width ?? 0) / 2, path).toBeCloseTo(width / 2);
+    }
   }
 });
