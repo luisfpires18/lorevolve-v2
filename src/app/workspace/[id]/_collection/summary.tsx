@@ -30,8 +30,8 @@ export function excerpt(description: Entry['description']) {
 function thumb(list: boolean, art: string | null) {
   if (list) return 'size-10 shrink-0 overflow-hidden rounded-inner';
   return art
-    ? 'h-24 w-20 shrink-0 overflow-hidden rounded-control sm:h-28 sm:w-22'
-    : 'size-14 shrink-0 self-start overflow-hidden rounded-control [&_svg]:size-7';
+    ? 'h-24 w-20 shrink-0 overflow-hidden rounded-control @min-[14rem]:h-30 @min-[14rem]:w-23'
+    : 'size-14 shrink-0 overflow-hidden rounded-control [&_svg]:size-7';
 }
 
 function ResultType({ entry, path, name }: { entry: Entry; path: string; name: string }) {
@@ -41,7 +41,7 @@ function ResultType({ entry, path, name }: { entry: Entry; path: string; name: s
       title={path}
     >
       <TypeIcon name={name} />
-      <span className="line-clamp-2">
+      <span className="line-clamp-1">
         {isCharacter(entry) && <>{entry.profile.status} · </>}
         {name}
       </span>
@@ -72,19 +72,19 @@ export function Summary({ entry, list }: { entry: Entry; list: boolean }) {
         <span
           className={
             list
-              ? 'line-clamp-2 font-medium leading-snug'
-              : 'line-clamp-4 font-serif tracking-tight leading-snug'
+              ? 'line-clamp-1 @md:line-clamp-2 font-medium leading-snug'
+              : 'line-clamp-3 font-serif tracking-tight leading-snug'
           }
         >
           {entry.name}
         </span>
         <ResultType entry={entry} path={path} name={name} />
-        {text && (list || entry.name.length < 35) && (
+        {text && (list || entry.name.length < 30) && (
           <span
             className={
               list
                 ? 'hidden truncate font-sans font-normal text-muted @2xl:block'
-                : 'line-clamp-2 text-sm leading-snug font-normal text-muted'
+                : 'line-clamp-1 @min-[14rem]:line-clamp-2 text-sm leading-snug font-normal text-muted'
             }
           >
             {text}

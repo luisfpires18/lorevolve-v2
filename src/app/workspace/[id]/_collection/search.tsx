@@ -35,7 +35,7 @@ export function Search({ criteria, update, children }: SearchProps & { children:
     );
   const used = fields.filter(({ field }) => field.id in filters || extra.includes(field.id));
   function reset() {
-    update({ limit: criteria.limit });
+    update({});
     setExtra([]);
   }
   const typePicker = (
@@ -74,19 +74,6 @@ export function Search({ criteria, update, children }: SearchProps & { children:
             <span className="max-[23rem]:sr-only">{filteredLabel(count)}</span>
           </span>
         </Button>
-        <Select
-          label="Items per page"
-          value={criteria.limit}
-          onChange={(event) => {
-            update({ ...criteria, limit: Number(event.target.value) });
-          }}
-        >
-          {[12, 24, 48, 96].map((size) => (
-            <option key={size} value={size}>
-              {size} per page
-            </option>
-          ))}
-        </Select>
         {children}
         {canReset(q, count, sort, extra) && (
           <Button variant="quiet" onClick={reset}>
