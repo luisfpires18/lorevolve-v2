@@ -4,6 +4,7 @@ import { Checkbox } from '../../../../ui/checkbox';
 import { Button } from '../../../../ui/button';
 import { Field, TextArea } from '../../../../ui/field';
 import { Select } from '../../../../ui/select';
+import { DetailSection } from './details';
 import { labels } from './fields';
 
 function Choices({ field, update }: { field: Definition; update: (value: Definition) => void }) {
@@ -147,35 +148,34 @@ export function Definitions({
       Add field
     </Button>
   );
+  const editors = fields.map((field, i) => (
+    <DefinitionEditor
+      key={field.id}
+      field={field}
+      index={i}
+      open={!initialIds.has(field.id)}
+      compact={compact}
+      update={update}
+      remove={() => {
+        onChange(fields.filter((item) => item.id !== field.id));
+      }}
+    />
+  ));
+  if (compact) {
+    return (
+      <div className="@container grid min-w-0 gap-4">
+        {editors}
+        <div>{add}</div>
+      </div>
+    );
+  }
   return (
-    <div className="@container grid min-w-0 gap-4">
-      {!compact && (
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg">Fields</h2>
-          {add}
-        </div>
-      )}
-      {!compact && !fields.length && (
+    <DetailSection icon="custom" title="Fields" action={add}>
+      {fields.length ? (
+        <div className="@container grid min-w-0 divide-y divide-border">{editors}</div>
+      ) : (
         <p className="text-sm text-muted">No fields defined on this type.</p>
       )}
-      {fields.length > 0 && (
-        <div className={compact ? 'grid min-w-0 gap-4' : 'grid min-w-0 divide-y divide-border'}>
-          {fields.map((field, i) => (
-            <DefinitionEditor
-              key={field.id}
-              field={field}
-              index={i}
-              open={!initialIds.has(field.id)}
-              compact={compact}
-              update={update}
-              remove={() => {
-                onChange(fields.filter((item) => item.id !== field.id));
-              }}
-            />
-          ))}
-        </div>
-      )}
-      {compact && <div>{add}</div>}
-    </div>
+    </DetailSection>
   );
 }

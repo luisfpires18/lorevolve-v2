@@ -11,9 +11,9 @@ import {
 import { usePreference } from '../../../../ui/use-preference';
 import { TypeBranch, typeTree } from './type-tree';
 import { CatalogueTitle, EditActions } from './tabs';
-import { Notice } from '../../../../ui/notice';
 import { useCollection, preview } from './context';
 import { Definitions } from './definitions';
+import { DetailSection } from './details';
 import { inheritedFields, fieldSources, Facts, TypePicker } from './fields';
 
 import { Removal } from './removal';
@@ -142,46 +142,46 @@ export function EditType({ type, parent }: { type?: LoreType; parent?: string })
           event.preventDefault();
           save([change], 'types');
         }}
-        className="grid min-w-0 gap-5"
+        className="entry-editor grid min-w-0 gap-5"
       >
         <EditActions
           subject="type"
           cancel="#types"
           creating={!type}
           dirty={name !== initial.name || parentId !== initial.parent || fields !== initial.fields}
-          disabled={busy || !!warning}
+          disabled={busy}
+          warning={warning}
         />
-        {warning && <Notice tone="error">{warning}</Notice>}
-        <div className="grid min-w-0 items-start gap-6 @min-[60rem]:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)] @min-[60rem]:gap-10">
-          <section className="grid min-w-0 gap-4">
-            <h2 className="flex min-h-11 items-center text-lg">Type details</h2>
-            <div className="grid gap-4 @lg:grid-cols-2 @min-[60rem]:grid-cols-1">
-              <Field
-                label="Type name"
-                name="name"
-                required
-                maxLength={160}
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                }}
-              />
-              <TypePicker
-                label="Parent type"
-                empty="No parent"
-                exclude={id}
-                value={parentId}
-                onChange={setParent}
-              />
-            </div>
-            <TypeImpact type={type} />
-            {inherited.length > 0 && (
-              <div className="grid min-w-0 gap-3">
-                <h2 className="text-lg">Inherited fields</h2>
-                <Facts fields={inherited} sources={fieldSources(state.types)} />
+        <div className="type-layout">
+          <div className="entry-writing grid min-w-0 gap-5">
+            <DetailSection icon="type" title="Type details">
+              <div className="grid min-w-0 gap-4 @lg:grid-cols-2 @min-[60rem]:grid-cols-1">
+                <Field
+                  label="Type name"
+                  name="name"
+                  required
+                  maxLength={160}
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                  }}
+                />
+                <TypePicker
+                  label="Parent type"
+                  empty="No parent"
+                  exclude={id}
+                  value={parentId}
+                  onChange={setParent}
+                />
               </div>
+              <TypeImpact type={type} />
+            </DetailSection>
+            {inherited.length > 0 && (
+              <DetailSection icon="choice" title="Inherited fields">
+                <Facts fields={inherited} sources={fieldSources(state.types)} />
+              </DetailSection>
             )}
-          </section>
+          </div>
           <Definitions fields={fields} onChange={setFields} />
         </div>
       </form>

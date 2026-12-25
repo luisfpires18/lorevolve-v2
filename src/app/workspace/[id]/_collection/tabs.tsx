@@ -1,6 +1,7 @@
 import { useCollection } from './context';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { CollectionHeader } from '../../../../ui/collection';
+import { Notice } from '../../../../ui/notice';
 import { Icon } from '../../../../ui/icon';
 import { Button, buttonClasses } from '../../../../ui/button';
 
@@ -29,37 +30,62 @@ export function Tabs({ route }: { route: string }) {
   );
 }
 
+function ValidationLink() {
+  return (
+    <Button
+      variant="quiet"
+      onClick={(event) => {
+        const form = event.currentTarget.form;
+        form?.querySelector<HTMLElement>('[aria-invalid=true], [role=alert][tabindex]')?.focus();
+      }}
+    >
+      Review errors
+    </Button>
+  );
+}
+
 export function EditActions({
   subject,
-  feedback,
+  warning,
+  invalidFields = false,
   cancel,
   creating,
   dirty,
   disabled,
 }: {
   subject: string;
-  feedback?: ReactNode;
+  warning: string;
+  invalidFields?: boolean;
   cancel: string;
   creating: boolean;
   dirty: boolean;
   disabled: boolean;
 }) {
+  const notice = useRef<HTMLParagraphElement>(null);
+  const invalid = invalidFields || !!warning;
   return (
-    <div className="entry-actions flex flex-wrap items-center justify-between gap-2">
-      <h1>
-        {creating ? 'New' : 'Edit'} {subject}
-      </h1>
-      {feedback}
-      {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
-      <div className="ml-auto flex items-center gap-4">
-        <a href={cancel} className={buttonClasses('quiet') + ' no-underline'}>
-          Cancel
-        </a>
-        <Button type="submit" disabled={disabled}>
-          Save {subject}
-        </Button>
+    <>
+      <div className="entry-actions flex flex-wrap items-center justify-between gap-2">
+        <h1>
+          {creating ? 'New' : 'Edit'} {subject}
+        </h1>
+        {invalid && <ValidationLink />}
+        {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
+        <div className="ml-auto flex items-center gap-4">
+          <a href={cancel} className={buttonClasses('quiet') + ' no-underline'}>
+            Cancel
+          </a>
+          <Button type="submit" disabled={disabled || invalid}>
+            Save {subject}
+          </Button>
+        </div>
       </div>
-    </div>
+      {warning && (
+        <Notice ref={notice} tone="error">
+          {warning}
+        </Notice>
+      )}
+    </>
   );
 }
 

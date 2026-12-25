@@ -177,8 +177,22 @@ async function expectCenteredPreview(page: Page) {
   ).toBe(true);
 }
 
+async function expectAlignedTypeRow(page: Page) {
+  const row = await page
+    .getByLabel('Field name')
+    .first()
+    .evaluate((el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return { top, bottom };
+    });
+  expect((await page.getByLabel('Type name').boundingBox())?.y).toBe(row.top);
+  expect((await page.getByLabel('Field kind').first().boundingBox())?.y).toBe(row.top);
+  expect((await button(page, 'Remove field Guild').boundingBox())?.y).toBeLessThan(row.bottom);
+}
+
 test('type fields stay aligned across kinds and stack on phones', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1240 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await startType(page);
   const names = page.getByLabel('Field name');
   const kinds = page.getByLabel('Field kind');
@@ -193,10 +207,23 @@ test('type fields stay aligned across kinds and stack on phones', async ({ page 
   await link(page, 'Archivist 3 fields').click();
   await expect(names).toHaveCount(3);
   await check(page, 'type-2560');
-  const type = await page.getByLabel('Type name').boundingBox();
-  const first = await names.first().boundingBox();
-  expect(first?.y).toBe(type?.y);
-  expect((await button(page, 'Remove field Guild').boundingBox())?.x).toBeGreaterThan(2200);
+  const frame = page.locator('.entry-page');
+  const content = await page.locator('#universe-content').evaluate((el) => {
+    const { left, right } = el.getBoundingClientRect();
+    return (left + right) / 2;
+  });
+  const dimensions = await frame.evaluate((el) => {
+    const { left, right, width } = el.getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return { center: (left + right) / 2, width: width / rem };
+  });
+  expect(dimensions.width).toBe(68);
+  expect(Math.abs(dimensions.center - content)).toBeLessThan(1);
+  await expect(frame.locator('.entry-editor .detail-section h2')).toHaveText([
+    'Type details',
+    'Fields',
+  ]);
+  await expectAlignedTypeRow(page);
   for (const controls of [
     names,
     kinds,
@@ -209,9 +236,19 @@ test('type fields stay aligned across kinds and stack on phones', async ({ page 
     expect(positions).toHaveLength(3);
     expect(new Set(positions).size).toBe(1);
   }
-  await page.setViewportSize({ width: 320, height: 820 });
-  await check(page, 'type-320');
+  for (const width of [1440, 1280, 768, 390, 320]) {
+    await page.emulateMedia({ colorScheme: width === 1440 ? 'dark' : 'light' });
+    await page.setViewportSize({ width, height: 820 });
+    await check(page, 'type-' + String(width));
+    if (width >= 1280) await expectAlignedTypeRow(page);
+  }
+  const nameBottom = await names.first().evaluate((el) => el.getBoundingClientRect().bottom);
+  const kindTop = await kinds.first().evaluate((el) => el.getBoundingClientRect().top);
+  expect(kindTop).toBeGreaterThan(nameBottom);
   await expect(page.getByLabel('Choices, one per line')).toHaveValue('Junior\nSenior');
+  await names.last().scrollIntoViewIfNeeded();
+  await expect(button(page, 'Save type')).toBeInViewport();
+  await expect(link(page, 'Cancel')).toBeInViewport();
   await link(page, 'Cancel').click();
   await expect(link(page, 'Archivist 3 fields')).toBeVisible();
 });

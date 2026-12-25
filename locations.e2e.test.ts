@@ -35,6 +35,11 @@ async function setup(page: Page) {
   await page.getByLabel('Field name').fill('Terrain');
   await button(page, 'Save type').click();
   await expect(link(page, 'New type')).toBeVisible();
+  await link(page, 'Landmark 1 field').click();
+  const actions = page.locator('.entry-page .entry-editor .entry-actions');
+  await expect(actions).toHaveCSS('position', 'sticky');
+  await check(page, 'type-1440-dark');
+  await link(page, 'Cancel').click();
   await link(page, 'Back to locations').click();
 }
 
