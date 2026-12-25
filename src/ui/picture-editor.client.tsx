@@ -46,7 +46,7 @@ async function openDraft(url: string, kind: Props['kind'], file?: File) {
   return { picture: await openPicture(await response.blob()), file, initial };
 }
 
-export async function publish(
+async function publish(
   endpoint: string,
   version: number,
   onSaved: Props['onSaved'],
