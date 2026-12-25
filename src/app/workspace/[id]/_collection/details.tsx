@@ -25,20 +25,32 @@ type SymbolName = keyof typeof symbols;
 export function DetailSection({
   title,
   icon,
+  action,
   children,
 }: {
   title: string;
   icon: SymbolName;
+  action?: ReactNode;
   children: ReactNode;
 }) {
+  const heading = (
+    <h2 className="flex items-center gap-2 text-lg">
+      <span className="text-primary">
+        <Icon path={symbols[icon]} />
+      </span>
+      {title}
+    </h2>
+  );
   return (
     <section className="detail-section grid min-w-0 content-start gap-4">
-      <h2 className="flex items-center gap-2 text-lg">
-        <span className="text-primary">
-          <Icon path={symbols[icon]} />
-        </span>
-        {title}
-      </h2>
+      {action ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {heading}
+          {action}
+        </div>
+      ) : (
+        heading
+      )}
       {children}
     </section>
   );

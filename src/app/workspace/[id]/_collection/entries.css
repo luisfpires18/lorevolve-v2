@@ -1,4 +1,5 @@
-.entry-layout {
+.entry-layout,
+.type-layout {
   display: grid;
   min-width: 0;
   align-items: start;
@@ -145,8 +146,11 @@
   .entry-layout[data-landscape='true']:has(.entry-art) {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
-  .entry-editor .entry-layout {
+  .entry-editor .entry-layout,
+  .type-layout {
     gap: 1.25rem;
+  }
+  .entry-editor .entry-layout {
     grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
   }
   .entry-support,
@@ -160,6 +164,14 @@
   .entry-copy:has(+ .entry-support:empty, + .entry-support > .entry-facts:only-child:empty) {
     grid-column: 1/-1;
     max-width: 46rem;
+  }
+}
+@container (min-width: 62rem) {
+  .type-layout {
+    grid-template-columns: minmax(19rem, 1fr) minmax(0, 2fr);
+  }
+  .type-layout .detail-section:first-child > h2 {
+    min-height: 2.75rem;
   }
 }
 .entry-editor .entry-actions {

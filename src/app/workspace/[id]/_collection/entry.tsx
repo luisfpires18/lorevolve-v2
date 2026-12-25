@@ -1,6 +1,6 @@
 import { DetailSection } from './details';
 import { useProfile } from './identity';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import {
   effectiveFields,
   type Entry,
@@ -8,9 +8,7 @@ import {
   type Change,
 } from '../../../../modules/lore';
 import { EditActions } from './tabs';
-import { Button } from '@/ui/button';
 import { Field } from '../../../../ui/field';
-import { Notice } from '../../../../ui/notice';
 import { RichTextEditor } from '../../../../ui/rich-text.client';
 import { preview, useCollection } from './context';
 import { Definitions } from './definitions';
@@ -160,21 +158,6 @@ function PictureSection({ entry }: { entry?: Entry }) {
   );
 }
 
-function ValidationLink({ invalid }: { invalid: boolean }) {
-  if (!invalid) return null;
-  return (
-    <Button
-      variant="quiet"
-      onClick={(event) => {
-        const form = event.currentTarget.form;
-        form?.querySelector<HTMLElement>('[aria-invalid=true], [role=alert][tabindex]')?.focus();
-      }}
-    >
-      Review errors
-    </Button>
-  );
-}
-
 function PendingRemovals({ fields }: { fields: Definition[] }) {
   if (!fields.length) return null;
   const names = fields.map((field) => '“' + field.name + '”').join(', ');
@@ -214,7 +197,6 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
   const previous = previousSchema(entry, typeId, state);
   const warning = profile.invalid ? '' : checkEdit(change, collection);
   const shared = { values, setValues, previous };
-  const notice = useRef<HTMLParagraphElement>(null);
   function update(next: Definition[]) {
     const kept = new Set(next.map((f) => f.id));
     setValues(
@@ -238,18 +220,14 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
       className="entry-editor grid min-w-0 gap-5"
     >
       <EditActions
-        feedback={<ValidationLink invalid={invalid} />}
+        warning={warning}
+        invalidFields={profile.invalid}
         subject={labels.single}
         cancel={entry ? link(id) : '#catalogue'}
         creating={!entry}
         dirty={dirty}
-        disabled={busy || invalid || !typeId}
+        disabled={busy || !typeId}
       />
-      {warning && (
-        <Notice ref={notice} tone="error">
-          {warning}
-        </Notice>
-      )}
       <div className="entry-layout">
         <div className="entry-writing grid min-w-0 gap-5">
           <DetailSection icon="identity" title="Identity">

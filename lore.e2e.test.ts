@@ -393,11 +393,16 @@ test('keyboard drafting, cancelled navigation and inherited changes keep the sav
   await page.getByLabel('Field kind').selectOption('text');
   await page.getByLabel('Field name').fill('Bound');
   await expect(page.getByText(/Duplicate field/)).toBeVisible();
+  await button(page, 'Review errors').press('Enter');
+  await expect(page.getByText(/Duplicate field/)).toBeFocused();
   await page.getByLabel('Field name').fill('Place of origin');
   await button(page, 'Save type').click();
   await page.getByRole('link', { name: /^Greatsword.*1 field.*2 inherited/ }).click();
   await expect(page.getByText('From Weapon')).toBeVisible();
   await expect(page.getByText('From Sword')).toBeVisible();
+  const actions = page.locator('.entry-page .entry-editor .entry-actions');
+  await expect(actions).toHaveCSS('position', 'sticky');
+  await shot(page, 'type-inherited-320');
   await page.getByLabel('Parent type').selectOption({ label: 'Profession' });
   await expect(button(page, 'Save type')).toBeDisabled();
   await link(page, 'Back to lore').click();
