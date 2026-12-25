@@ -166,9 +166,9 @@
     max-width: 46rem;
   }
 }
-@container (min-width: 62rem) {
+@container (min-width: 60rem) {
   .type-layout {
-    grid-template-columns: minmax(19rem, 1fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(41rem, 2fr);
   }
   .type-layout .detail-section:first-child > h2 {
     min-height: 2.75rem;

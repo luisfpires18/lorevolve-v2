@@ -177,6 +177,19 @@ async function expectCenteredPreview(page: Page) {
   ).toBe(true);
 }
 
+async function expectAlignedTypeRow(page: Page) {
+  const row = await page
+    .getByLabel('Field name')
+    .first()
+    .evaluate((el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return { top, bottom };
+    });
+  expect((await page.getByLabel('Type name').boundingBox())?.y).toBe(row.top);
+  expect((await page.getByLabel('Field kind').first().boundingBox())?.y).toBe(row.top);
+  expect((await button(page, 'Remove field Guild').boundingBox())?.y).toBeLessThan(row.bottom);
+}
+
 test('type fields stay aligned across kinds and stack on phones', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1240 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -210,9 +223,7 @@ test('type fields stay aligned across kinds and stack on phones', async ({ page 
     'Type details',
     'Fields',
   ]);
-  const type = await page.getByLabel('Type name').boundingBox();
-  const first = await names.first().boundingBox();
-  expect(first?.y).toBe(type?.y);
+  await expectAlignedTypeRow(page);
   for (const controls of [
     names,
     kinds,
@@ -225,10 +236,11 @@ test('type fields stay aligned across kinds and stack on phones', async ({ page 
     expect(positions).toHaveLength(3);
     expect(new Set(positions).size).toBe(1);
   }
-  for (const width of [1440, 768, 390, 320]) {
+  for (const width of [1440, 1280, 768, 390, 320]) {
     await page.emulateMedia({ colorScheme: width === 1440 ? 'dark' : 'light' });
     await page.setViewportSize({ width, height: 820 });
     await check(page, 'type-' + String(width));
+    if (width >= 1280) await expectAlignedTypeRow(page);
   }
   const nameBottom = await names.first().evaluate((el) => el.getBoundingClientRect().bottom);
   const kindTop = await kinds.first().evaluate((el) => el.getBoundingClientRect().top);

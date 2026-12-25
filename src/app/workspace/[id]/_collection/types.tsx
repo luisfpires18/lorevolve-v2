@@ -155,7 +155,7 @@ export function EditType({ type, parent }: { type?: LoreType; parent?: string })
         <div className="type-layout">
           <div className="entry-writing grid min-w-0 gap-5">
             <DetailSection icon="type" title="Type details">
-              <div className="grid min-w-0 gap-4 @lg:grid-cols-2 @min-[62rem]:grid-cols-1">
+              <div className="grid min-w-0 gap-4 @lg:grid-cols-2 @min-[60rem]:grid-cols-1">
                 <Field
                   label="Type name"
                   name="name"
