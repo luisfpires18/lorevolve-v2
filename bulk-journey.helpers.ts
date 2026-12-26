@@ -42,6 +42,26 @@ async function selectRows(page: Page, count: number) {
   const rows = checkboxes(page);
   await expect(rows).toHaveCount(count);
   for (const row of await rows.all()) await row.press('Space');
+  await expect(page.getByRole('checkbox', { name: /^Select Record /, checked: true })).toHaveCount(
+    count,
+  );
+}
+
+async function checkPageFocus(page: Page) {
+  // Move focus again in the same frame as the page change, before a deferred focus can steal it.
+  await button(page, 'Next').evaluate(async (next) => {
+    (next as HTMLButtonElement).click();
+    await Promise.resolve();
+    const rows = document.querySelectorAll<HTMLInputElement>('#lore-page li input[type=checkbox]');
+    if (rows.length !== 5) throw new Error('Second page did not render');
+    rows[1]?.focus();
+    await new Promise<number>((resolve) => {
+      requestAnimationFrame(resolve);
+    });
+  });
+  await expect(checkboxes(page).nth(1)).toBeFocused();
+  await button(page, 'Previous').press('Enter');
+  await expect(checkboxes(page).first()).toBeFocused();
 }
 
 async function retry(page: Page, widths: number[]) {
@@ -73,7 +93,9 @@ export async function bulkJourney(page: Page, path: string, call: Client) {
   await page.getByLabel('Items per page').selectOption('96');
   await button(page, 'Select entries').click();
   await selectRows(page, 96);
-  await button(page, 'Next').click();
+  await checkPageFocus(page);
+  await button(page, 'Next').press('Enter');
+  await expect(checkboxes(page).first()).toBeFocused();
   await selectRows(page, 5);
   await expect(button(page, 'Move to Trash')).toHaveCount(0);
   await expect(button(page, 'Delete permanently')).toHaveCount(0);

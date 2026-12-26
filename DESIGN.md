@@ -283,6 +283,7 @@ The collection’s landscape setting gives PictureEditor a 16:9 crop. Keep that 
 - RichTextEditor adds selection formatting and @ search to TextArea. RichText renders structured spans in the preview and article as text, emphasis and accessible links. Unavailable entries keep their IDs and show a neutral label.
 - Mentioned in links incoming Character and Location references to their source collections. Removal and AI review identify the source collection and show when it is in Trash.
 - SelectionActions shares the 100-record limit with workspace saves. With a larger selection, catalogue and Trash replace bulk actions with an alert until the user deselects enough rows. Individual records remain accessible.
+- Previous and Next focus the first checkbox in selection mode and the first preview otherwise. Focus moves as the page renders so it cannot interrupt a later keyboard action.
 - Removal uses one inline confirmation for live and trashed records, including selected rows. It focuses Cancel first and returns focus to the trigger on cancellation or Escape. Recovery groups saved facts beside the destination and checks field mappings through the same operation as submission.
 
 ### Browsing Lore · #88

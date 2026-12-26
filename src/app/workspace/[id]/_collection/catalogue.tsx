@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { type Entry } from '../../../../modules/lore';
 import { Icon } from '../../../../ui/icon';
 import { NewLink, ViewSwitch } from '../../../../ui/collection';
@@ -182,7 +182,16 @@ export function Catalogue({ criteria, update }: SearchProps) {
   const [selecting, setSelecting] = useState(false);
   const [view, setView] = usePreference(domain + ':layout');
   const { size, choice, results, controls } = usePagination(domain);
+  const paging = useRef(false);
   const index = criteria.offset ?? 0;
+  // Focus the first action during the page change, before a new keystroke can target a row.
+  useLayoutEffect(() => {
+    if (!paging.current) return;
+    paging.current = false;
+    const first = results.current?.querySelector<HTMLElement>('input[type=checkbox], button');
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: 'nearest' });
+  }, [index, results]);
   const { items, total, error, offset } = matches(collection, {
     ...criteria,
     limit: size,
@@ -238,12 +247,8 @@ export function Catalogue({ criteria, update }: SearchProps) {
         offset={offset}
         size={size}
         move={(next) => {
+          paging.current = true;
           move(next);
-          requestAnimationFrame(() => {
-            const first = results.current?.querySelector('button');
-            first?.focus({ preventScroll: true });
-            first?.scrollIntoView({ block: 'nearest' });
-          });
         }}
       />
     </>
