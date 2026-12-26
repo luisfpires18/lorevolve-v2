@@ -2,6 +2,7 @@
 // Module admissions: add a module here only through an approved issue.
 const APPROVED_MODULES = ['account', 'universe', 'lore', 'character', 'location'];
 
+const independentOfAccount = APPROVED_MODULES.filter((name) => name !== 'account').join('|');
 const approved = APPROVED_MODULES.join('|');
 const PUBLIC_ENTRY = '^src/modules/[^/]+/(index|server)\\.tsx?$';
 const SCHEMA = '^src/modules/[^/]+/schema(\\.tsx?$|/)';
@@ -25,7 +26,7 @@ module.exports = {
       name: 'account-independent',
       severity: 'error',
       from: { path: '^src/modules/account/' },
-      to: { path: '^src/modules/(universe|lore|character|location)/' },
+      to: { path: `^src/modules/(${independentOfAccount})/` },
     },
     {
       name: 'mcp-not-to-database',
