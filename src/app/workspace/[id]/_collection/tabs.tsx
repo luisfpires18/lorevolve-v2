@@ -3,31 +3,65 @@ import { useDraftWarning } from './draft';
 import { useRef, type ReactNode } from 'react';
 import { CollectionHeader } from '../../../../ui/collection';
 import { Notice } from '../../../../ui/notice';
-import { Icon } from '../../../../ui/icon';
+import { Icon, trashPath } from '../../../../ui/icon';
 import { Button, buttonClasses } from '../../../../ui/button';
 
-export function Tabs({ route }: { route: string }) {
-  const { labels } = useCollection();
-  const current = route.split('/')[0];
+function currentView(route: string) {
+  const page = route.split('/')[0] ?? 'catalogue';
+  if (['type', 'types', 'new-type'].includes(page)) return 'types';
+  if (['trash', 'restore'].includes(page)) return 'trash';
+  return 'catalogue';
+}
+
+export function Tabs({ route, total }: { route: string; total?: number }) {
+  const { labels, state } = useCollection();
+  const current = currentView(route);
+  const entries = state.entries.filter((item) => !item.trashed).length;
+  const types = state.types.filter((item) => !item.trashed).length;
+  const trash = state.entries.length + state.types.length - entries - types;
+  const views = [
+    [
+      'catalogue',
+      'All ' + labels.plural,
+      entries,
+      'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    ],
+    ['types', 'Types', types, 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4'],
+    ['trash', 'Trash', trash, trashPath],
+  ] as const;
   return (
-    <nav
-      className="flex flex-wrap items-center text-sm font-medium sm:gap-1"
-      aria-label={labels.catalogue}
-    >
-      {['catalogue', 'types', 'trash'].map((view) => (
-        <a
-          key={view}
-          data-view={view}
-          className="link-row min-w-11 justify-center rounded-control border-0 px-1 text-muted no-underline hover:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-primary sm:px-3"
-          href={'#' + view}
-          aria-current={view === current ? 'page' : undefined}
-        >
-          {view === 'catalogue' && route !== 'catalogue'
-            ? 'Back to ' + labels.catalogue.toLowerCase()
-            : view.charAt(0).toUpperCase() + view.slice(1)}
-        </a>
-      ))}
-    </nav>
+    <>
+      <nav
+        className="flex flex-wrap justify-between border-b border-border font-semibold sm:justify-start sm:gap-6"
+        aria-label={labels.catalogue + ' views'}
+      >
+        {views.map(([view, label, count, icon]) => (
+          <a
+            key={view}
+            data-view={view}
+            className="group link-row -mb-px min-h-12 gap-1 rounded-t-control border-b-2 border-transparent px-1 text-muted no-underline hover:bg-highlight hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:bg-highlight aria-[current=page]:text-primary sm:gap-2 sm:px-2 max-[375px]:text-sm max-[375px]:[&_svg]:hidden"
+            href={'#' + view}
+            aria-describedby={'count-' + view}
+            aria-current={view === current ? 'page' : undefined}
+          >
+            <Icon path={icon} />
+            {label}
+            <span
+              id={'count-' + view}
+              aria-hidden="true"
+              className="min-w-5 rounded-control bg-foreground/5 px-1 text-center text-sm font-medium tabular-nums group-aria-[current=page]:bg-primary/15 max-sm:hidden"
+            >
+              {count}
+            </span>
+          </a>
+        ))}
+      </nav>
+      {total !== undefined && total < entries && (
+        <p role="status" className="text-sm text-muted">
+          {total} of {entries} {labels.plural}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -97,30 +131,16 @@ export function CatalogueTitle({
   children,
 }: {
   route: 'catalogue' | 'types' | 'trash';
-  total: number;
+  total?: number;
   children?: ReactNode;
 }) {
   const { labels } = useCollection();
-  const back = 'Back to ' + labels.catalogue.toLowerCase();
   const refresh = 'Refresh ' + labels.catalogue.toLowerCase();
-  const count =
-    route === 'catalogue' ? (
-      <>
-        {total}{' '}
-        <span className="max-sm:sr-only">{total === 1 ? labels.single : labels.plural}</span>
-      </>
-    ) : (
-      total
-    );
   return (
-    <CollectionHeader
-      title={labels[route]}
-      count={count}
-      tools={
-        <>
-          <div className="collapsed-routes hidden [&_a[aria-current=page]]:hidden [&_a[data-view=catalogue]]:hidden">
-            <Tabs route={route} />
-          </div>
+    <div className="grid gap-3">
+      <CollectionHeader
+        title={labels.catalogue}
+        tools={
           <Button
             variant="swatch"
             aria-label={refresh}
@@ -131,16 +151,11 @@ export function CatalogueTitle({
           >
             <Icon path="M20 5v5h-5M4 19v-5h5M4 10a8 8 0 0 1 15-2l1 2M20 14a8 8 0 0 1-15 2l-1-2" />
           </Button>
-        </>
-      }
-    >
-      {route !== 'catalogue' && (
-        <a className={buttonClasses('quiet') + ' no-underline'} href="#catalogue" title={back}>
-          <Icon path="M19 12H5m7-7-7 7 7 7" />
-          <span className="max-lg:sr-only lg:ml-2">{back}</span>
-        </a>
-      )}
-      {children}
-    </CollectionHeader>
+        }
+      >
+        {children}
+      </CollectionHeader>
+      <Tabs route={route} total={total} />
+    </div>
   );
 }

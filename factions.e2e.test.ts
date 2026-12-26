@@ -98,7 +98,7 @@ test('create, illustrate, find and restore a faction from the shared workspace',
   await page.getByLabel('Field name').fill('Mandate');
   await button('Save type').click();
   await expect(link('Council 1 field')).toBeVisible();
-  await link('Back to factions').click();
+  await link('All factions').click();
   await link('New faction').click();
   await page.getByLabel('Faction name').fill('North Council');
   await page.getByLabel('Type', { exact: true }).selectOption({ label: 'Council' });
@@ -116,7 +116,7 @@ test('create, illustrate, find and restore a faction from the shared workspace',
   await expect(button('Re-crop picture')).toBeEnabled();
   await button('Save faction').click();
   await expect(link('Edit faction')).toBeVisible();
-  await link('Back to factions').click();
+  await link('All factions').click();
   const search = page.getByLabel('Search factions');
   await search.fill('waterkeepers');
   const preview = page.getByRole('button', { name: /^Preview North Council/ });
@@ -126,7 +126,7 @@ test('create, illustrate, find and restore a faction from the shared workspace',
   await expect(preview).toBeFocused();
   await preview.click();
   await link('Open faction').click();
-  await link('Back to factions').click();
+  await link('All factions').click();
   await expect(search).toHaveValue('waterkeepers');
   await preview.click();
   await link('Open faction').click();
@@ -157,4 +157,48 @@ test('create, illustrate, find and restore a faction from the shared workspace',
     effectiveFields: [{ name: 'Mandate' }],
   });
   expect((await client('faction_trash', {})).total).toBe(0);
+});
+
+test('Types and Trash stay in the selected collection at every rail size', async ({ page }) => {
+  await register(page);
+  await page.goto('/workspace');
+  await page.getByLabel('Universe name').fill('Crossroads');
+  await page.getByRole('button', { name: 'Create universe' }).click();
+  await expect(page).toHaveURL(/\/workspace\/[a-f0-9-]+$/);
+  const base = page.url();
+  const rail = page.getByRole('navigation', { name: 'Universe', exact: true });
+  for (const name of ['Lore', 'Characters', 'Locations', 'Factions']) {
+    const section = rail.getByRole('link', { name, exact: true });
+    await section.click();
+    const views = page.getByRole('navigation', { name: name + ' views' });
+    for (const label of ['Types', 'Trash']) {
+      const link = views.getByRole('link', { name: label });
+      await link.press('Enter');
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(section).toHaveAttribute('aria-current', 'page');
+      await expect(page).toHaveURL(base + '/' + name.toLowerCase() + '#' + label.toLowerCase());
+      await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
+    }
+  }
+  await page.getByRole('button', { name: 'Hide sidebar' }).click();
+  await page.getByRole('link', { name: 'Types', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Faction types' })).toBeFocused();
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 720 });
+      await expect(page.getByRole('link', { name: 'All factions' })).toBeInViewport();
+      await expect(page.getByRole('link', { name: 'Trash', exact: true })).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    }
+  }
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(rail.getByRole('link', { name: /^(Types|Trash)$/ })).toHaveCount(0);
+  await expect(rail.getByRole('link', { name: 'Factions' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
 });

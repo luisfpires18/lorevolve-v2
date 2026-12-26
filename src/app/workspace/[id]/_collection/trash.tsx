@@ -219,7 +219,8 @@ export function Trash() {
   const items = records.filter((r) => selected.includes(r.id));
   return (
     <>
-      <CatalogueTitle route="trash" total={records.length} />
+      <CatalogueTitle route="trash" />
+      <h2 data-view-title>{labels.trash}</h2>
       {records.length > 0 && (
         <p className="text-muted">
           Choose Restore to review saved details. Restoring a selection uses the original types and

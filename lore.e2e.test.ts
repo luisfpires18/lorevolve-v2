@@ -78,7 +78,7 @@ async function types(page: Page) {
   expect(edges).toHaveLength(5);
   expect(new Set(edges).size).toBe(1);
   await shot(page, 'types');
-  await link(page, 'Back to lore').click();
+  await link(page, 'All entries').click();
   await expect(page.getByText('No entries yet.', { exact: false })).toBeVisible();
 }
 
@@ -127,7 +127,7 @@ async function populate(page: Page) {
     await start(page, name, type, text);
     await finish(page, name);
     await illustrate(page, index++);
-    await link(page, 'Back to lore').click();
+    await link(page, 'All entries').click();
   }
 }
 
@@ -159,7 +159,7 @@ async function create(page: Page) {
   await link(page, 'Rune of Returning').click();
   await expect(page.getByRole('heading', { name: 'Mentioned in' })).toBeVisible();
   await shot(page, 'backlinks');
-  await link(page, 'Back to lore').click();
+  await link(page, 'All entries').click();
 }
 
 async function sizes(page: Page) {
@@ -238,7 +238,7 @@ async function filters(page: Page) {
   await button(page, 'Preview ' + blade).click();
   await link(page, 'Edit entry').click();
   await finish(page, blade);
-  await link(page, 'Back to lore').click();
+  await link(page, 'All entries').click();
   await expect(page.getByLabel('Search lore')).toHaveValue('Dawn');
   await button(page, 'Reset filters').click();
 }
@@ -287,7 +287,7 @@ async function recover(page: Page) {
   await erase.click();
   await button(page, 'Confirm permanent deletion').click();
   await expect(page.getByText('Trash is empty.', { exact: false })).toBeVisible();
-  await link(page, 'Back to lore').click();
+  await link(page, 'All entries').click();
   await button(page, 'Preview ' + blade).click();
   await expect(page.getByText('House Vermillion')).toBeVisible();
 }
@@ -323,7 +323,7 @@ async function conflict(page: Page) {
   page.once('dialog', async (dialog) => dialog.accept());
   await button(page, 'Reload latest version').click();
   await expect(page.getByLabel('Origin')).toHaveValue('Winter court');
-  await link(page, 'Back to lore').click();
+  await link(page, 'All entries').click();
 }
 
 async function touch(page: Page) {
@@ -407,7 +407,7 @@ test('keyboard drafting, cancelled navigation and inherited changes keep the sav
   await page.getByLabel('Parent type').selectOption({ label: 'Profession' });
   await expect(button(page, 'Save type')).toBeDisabled();
   page.once('dialog', async (dialog) => dialog.accept());
-  await link(page, 'Back to lore').click();
+  await link(page, 'All entries').click();
   await button(page, 'Preview Crescent').click();
   await expect(page.getByText('Northern sea')).toBeVisible();
 });

@@ -82,7 +82,9 @@ function useRestorePosition(route: string) {
       const target = route === 'catalogue' ? document.getElementById(opener.current) : null;
       if (target) target.focus({ preventScroll: true });
       else if (location.hash) {
-        const heading = document.querySelector<HTMLElement>('#lore-page h1');
+        const heading =
+          document.querySelector<HTMLElement>('#lore-page [data-view-title]') ??
+          document.querySelector<HTMLElement>('#lore-page h1');
         if (heading) {
           heading.tabIndex = -1;
           heading.focus({ preventScroll: true });

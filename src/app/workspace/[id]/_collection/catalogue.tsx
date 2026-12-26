@@ -170,7 +170,14 @@ function CatalogueHeader({
   );
 }
 function emptyMessage(hasTypes: boolean, entries: Entry[], labels: Collection['labels']) {
-  if (!hasTypes) return 'Create a type such as ' + labels.examples + ' to start your collection.';
+  if (!hasTypes)
+    return (
+      'Create a type such as ' +
+      labels.examples +
+      ' before adding your first ' +
+      labels.single +
+      '.'
+    );
   if (!entries.some((entry) => !entry.trashed))
     return 'No ' + labels.plural + ' yet. Choose New ' + labels.single + ' to start writing.';
   return 'No matching ' + labels.plural + '. Try another search or reset your filters.';
@@ -239,7 +246,10 @@ export function Catalogue({ criteria, update }: SearchProps) {
           list={view === 'list'}
         />
       ) : (
-        <p className="text-muted">{emptyMessage(hasTypes, state.entries, labels)}</p>
+        <div className="grid gap-1">
+          {!hasTypes && <h2>No {labels.plural} yet</h2>}
+          <p className="text-muted">{emptyMessage(hasTypes, state.entries, labels)}</p>
+        </div>
       )}
       <Pagination
         controls={controls}

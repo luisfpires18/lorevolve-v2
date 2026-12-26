@@ -69,9 +69,6 @@ body:has(.universe-workspace) {
     }
   }
   body:has(.universe-workspace[data-collapsed='true']) {
-    .collapsed-routes {
-      display: block;
-    }
     --rail-width: 3.75rem;
     --rail-padding: 0.5rem;
   }
@@ -90,9 +87,6 @@ body:has(.universe-workspace) {
     .menu-disclosure > button > span {
       width: 100%;
       min-width: 0;
-    }
-    .universe-workspace :is([data-view='types'], [data-view='trash']) {
-      display: none;
     }
   }
 }

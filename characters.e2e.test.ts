@@ -32,7 +32,7 @@ async function create(page: Page) {
   await startType(page);
   await button(page, 'Save type').click();
   await expect(link(page, 'New type')).toBeVisible();
-  await link(page, 'Back to characters').click();
+  await link(page, 'All characters').click();
   await link(page, 'New character').click();
   await page.getByLabel('Character name').fill('Aster Reed');
   await page.getByLabel('Type', { exact: true }).selectOption({ label: 'Archivist' });
@@ -93,7 +93,7 @@ test('author, frame and find a character by alias and status', async ({ page }) 
   await expectWideLayout(page);
   await link(page, 'Cancel').click();
   await page.setViewportSize({ width: 1440, height: 950 });
-  await link(page, 'Back to characters').click();
+  await link(page, 'All characters').click();
   const size = page.getByLabel('Items per page');
   await expect(size).toHaveValue('auto');
   await size.selectOption('48');

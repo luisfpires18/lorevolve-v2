@@ -1,5 +1,4 @@
 import type { Domain } from '@/modules/universe';
-import { trashPath } from '@/ui/icon';
 
 export const collectionPaths = {
   lore: '/lore',
@@ -38,13 +37,6 @@ export const destinations = [
     factionIcon,
     'Browse kingdoms, councils and other organizations.',
   ],
-  [
-    '/lore#types',
-    'Types',
-    'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
-    'Define the fields shared by a group of entries.',
-  ],
-  ['/lore#trash', 'Trash', trashPath, 'Restore entries and types or delete them forever.'],
   [
     '/changes',
     'AI Changes',

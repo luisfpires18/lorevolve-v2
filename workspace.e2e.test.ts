@@ -259,17 +259,23 @@ test('the universe rail follows keyboard navigation, hash history and responsive
     );
   await active('Overview');
   const base = page.url();
-  await nav.getByRole('link', { name: 'Types', exact: true }).focus();
+  await expect(nav.getByRole('link', { name: /^(Types|Trash)$/ })).toHaveCount(0);
+  await nav.getByRole('link', { name: 'Lore', exact: true }).click();
+  const views = page.getByRole('navigation', { name: 'Lore views' });
+  await views.getByRole('link', { name: 'Types', exact: true }).focus();
   await page.keyboard.press('Enter');
-  await active('Types');
+  await active('Lore');
+  await expect(views.getByRole('link', { name: 'Types' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'Lore types' })).toBeVisible();
-  await nav.getByRole('link', { name: 'Trash', exact: true }).click();
-  await active('Trash');
+  await views.getByRole('link', { name: 'Trash', exact: true }).click();
+  await active('Lore');
+  await expect(views.getByRole('link', { name: 'Trash' })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
   await expect(page.locator('#universe-content')).toBeFocused();
   await expect(page).toHaveURL(/#trash$/);
   await page.goBack();
-  await active('Types');
+  await active('Lore');
+  await expect(views.getByRole('link', { name: 'Types' })).toHaveAttribute('aria-current', 'page');
   await page.goto(base + '/changes');
   await active('AI Changes');
   await nav.getByRole('link', { name: 'MCP connections' }).click();
@@ -338,18 +344,20 @@ test('skip navigation takes priority over pending Lore focus restoration', async
   await page.getByLabel('Universe name').fill('Saltmere');
   await page.getByRole('button', { name: 'Create universe' }).click();
   const nav = page.getByRole('navigation', { name: 'Universe' });
-  await nav.getByRole('link', { name: 'Types', exact: true }).click();
+  await nav.getByRole('link', { name: 'Lore', exact: true }).click();
+  const views = page.getByRole('navigation', { name: 'Lore views' });
+  await views.getByRole('link', { name: 'Types', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Lore types' })).toBeFocused();
   // Activate Skip during the gap between rendering Trash and restoring focus.
   await page.getByRole('link', { name: 'Skip to content' }).evaluate((link) => {
     const observer = new MutationObserver(() => {
-      if (document.querySelector('#lore-page h1')?.textContent !== 'Trash') return;
+      if (document.querySelector('#lore-page [data-view-title]')?.textContent !== 'Trash') return;
       observer.disconnect();
       if (link instanceof HTMLAnchorElement) link.click();
     });
     observer.observe(document.body, { childList: true, subtree: true });
   });
-  await nav.getByRole('link', { name: 'Trash', exact: true }).click();
+  await views.getByRole('link', { name: 'Trash', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Trash', exact: true })).toBeVisible();
   await afterPaint(page);
   await expect(page.locator('#universe-content')).toBeFocused();
@@ -365,7 +373,7 @@ test('skip navigation takes priority over pending Lore focus restoration', async
     });
     observer.observe(document.body, { childList: true, subtree: true });
   });
-  await nav.getByRole('link', { name: 'Types', exact: true }).click();
+  await views.getByRole('link', { name: 'Types', exact: true }).click();
   await expect(page.getByRole('link', { name: 'New type', exact: true })).toBeVisible();
   await afterPaint(page);
   await expect(page.getByRole('link', { name: 'New type', exact: true })).toBeFocused();
