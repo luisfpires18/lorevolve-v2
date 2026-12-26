@@ -1,22 +1,17 @@
-import { queryLocations, applyLocation, type LocationChange } from '@/modules/location';
+import { type Domain, applyCollection, landscape } from '@/modules/universe';
+import { queryLocations } from '@/modules/location';
+import { queryCharacters, type Profile } from '@/modules/character';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import {
-  apply,
   query,
   type Change,
   type Lore,
   type LoreType,
   type Entry,
   type Query,
-} from '../../../../modules/lore';
+} from '@/modules/lore';
 
-import {
-  applyCharacter,
-  type CharacterChange,
-  queryCharacters,
-  type Profile,
-} from '@/modules/character';
-
+export type { Domain };
 const collections = {
   lore: {
     catalogue: 'Lore',
@@ -25,7 +20,7 @@ const collections = {
     single: 'entry',
     label: 'Entry',
     plural: 'entries',
-    landscape: false,
+    landscape: landscape.lore,
     picture: 'picture',
     examples: 'Rune or Profession',
     find: query,
@@ -37,7 +32,7 @@ const collections = {
     single: 'location',
     label: 'Location',
     plural: 'locations',
-    landscape: true,
+    landscape: landscape.location,
     picture: 'picture',
     examples: 'Region or Settlement',
     find: queryLocations,
@@ -49,13 +44,12 @@ const collections = {
     single: 'character',
     label: 'Character',
     plural: 'characters',
-    landscape: false,
+    landscape: landscape.character,
     picture: 'portrait',
     examples: 'Protagonist or Supporting character',
     find: queryCharacters,
   },
-} as const;
-export type Domain = keyof typeof collections;
+} as const satisfies Record<Domain, unknown>;
 export type Criteria = Query & {
   status?: Profile['status'];
   parentId?: string | null;
@@ -87,24 +81,11 @@ export function useCollection() {
   return { ...context, labels: collections[context.domain] };
 }
 
-function hasProfile(change: Change): change is CharacterChange | LocationChange {
-  return change.op !== 'entry' || 'profile' in change;
-}
-function isLocationChange(change: CharacterChange | LocationChange): change is LocationChange {
-  return change.op !== 'entry' || 'parentId' in change.profile;
-}
-function applyDraft(domain: Domain, state: Lore, change: Change, targets: Entry[]) {
-  if (domain === 'lore') return apply(state, change);
-  if (!hasProfile(change)) throw new Error('Missing profile.');
-  if (domain === 'character') return applyCharacter(state, change, targets);
-  if (!isLocationChange(change)) throw new Error('Choose a parent or select No parent.');
-  return applyLocation(state, change, targets);
-}
 export function preview({ domain, state, targets }: Workspace, changes: Change[]) {
   try {
     return {
       next: changes.reduce(
-        (current, change) => applyDraft(domain, current, change, targets),
+        (current, change) => applyCollection(domain, current, change, targets),
         state,
       ),
       error: '',

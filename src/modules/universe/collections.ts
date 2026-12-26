@@ -1,0 +1,37 @@
+import { z } from 'zod';
+import { applyCharacter } from '../character';
+import { applyLocation } from '../location';
+import { apply, type Change, type Entry, type Lore } from '../lore';
+
+export const domains = ['lore', 'character', 'location'] as const;
+export const domainSchema = z.enum(domains);
+export type Domain = z.infer<typeof domainSchema>;
+
+export const landscape = {
+  lore: false,
+  character: false,
+  location: true,
+} satisfies Record<Domain, boolean>;
+
+const rules = {
+  lore: apply,
+  character: applyCharacter,
+  location: applyLocation,
+} satisfies Record<Domain, (state: Lore, change: Change, targets: Entry[]) => Lore>;
+
+// Draft previews, direct saves and approved changes run the same domain rules.
+export function applyCollection(domain: Domain, state: Lore, change: Change, targets: Entry[]) {
+  return rules[domainSchema.parse(domain)](state, change, targets);
+}
+
+const collectionKind = z.tuple([
+  domainSchema,
+  z.enum(['create', 'update', 'trash', 'restore', 'erase', 'image']),
+]);
+
+// The only unqualified proposal kind is a universe update.
+export function parseCollectionKind(kind: string) {
+  if (kind === 'update') return;
+  const [domain, action] = collectionKind.parse(kind.split('.'));
+  return { domain, action };
+}

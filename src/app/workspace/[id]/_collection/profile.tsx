@@ -160,7 +160,7 @@ function Classification({ entry }: { entry: Entry }) {
 }
 
 function QuickDetails({ entry }: { entry: Entry }) {
-  const { state, universeId, labels } = useCollection();
+  const { state, universeId, domain, labels } = useCollection();
   const fields = populated(entry, [...effectiveFields(state, entry.typeId), ...entry.fields]);
   return (
     <article
@@ -169,7 +169,7 @@ function QuickDetails({ entry }: { entry: Entry }) {
     >
       {entry.image && (
         <div className="quick-art flex justify-center overflow-hidden rounded-control">
-          <EntryImage entry={entry} universeId={universeId} original />
+          <EntryImage domain={domain} entry={entry} universeId={universeId} original />
         </div>
       )}
       <div className="grid min-w-0 gap-4">

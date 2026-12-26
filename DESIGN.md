@@ -269,6 +269,7 @@ The collection’s landscape setting gives PictureEditor a 16:9 crop. Keep that 
 - PictureEditor shares file selection, crop restoration and removal between universe settings
   and Lore. EntryPictureEditor binds the entry revision and returns the saved record. EntryImage
   uses the private crop in results and the original in preview and details. With no art, use TypeIcon in the catalogue and retain a readable name everywhere.
+- Collection previews, editors and reviewed images carry an explicit collection. A matching entry ID elsewhere cannot resolve a picture. Review labels keep Lore mentions separate from local parent and field names.
 - AI Changes uses Difference to name each record, affected records and operation. Changed fields show labelled before and after values, stacked on phones. Restores and erasures explicitly require human approval. Permanent deletion adds a separate confirmation for both single and batch approval.
 
 ### Lore workspace
