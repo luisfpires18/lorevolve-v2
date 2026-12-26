@@ -1,7 +1,7 @@
 import { sourceName } from '@/modules/universe';
 import { children as childLocations } from '@/modules/location';
 import { useEffect, useRef, useState } from 'react';
-import { type Change, type Entry, type LoreType } from '../../../../modules/lore';
+import { selectionWarning, type Change, type Entry, type LoreType } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
 import { useCollection, preview } from './context';
@@ -106,6 +106,44 @@ function Confirm({
           {erase ? 'Confirm permanent deletion' : 'Confirm move'}
         </Button>
       </div>
+    </div>
+  );
+}
+
+export function SelectionActions({
+  items,
+  destination,
+}: {
+  items: Item[];
+  destination: 'catalogue' | 'trash';
+}) {
+  const { busy, save } = useCollection();
+  if (!items.length) return null;
+  const warning = selectionWarning(items.length);
+  if (warning)
+    return (
+      <div className="sticky top-0 z-10 rounded-control bg-background">
+        <Notice tone="error">{warning}</Notice>
+      </div>
+    );
+  const remove = (
+    <Removal destination={destination} items={items} key={items.map((i) => i.id).join()} />
+  );
+  if (destination === 'catalogue') return remove;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        disabled={busy}
+        onClick={() => {
+          save(
+            items.map(({ id }) => ({ op: 'restore', id })),
+            'trash',
+          );
+        }}
+      >
+        Restore selected
+      </Button>
+      {remove}
     </div>
   );
 }

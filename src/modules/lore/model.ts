@@ -37,6 +37,13 @@ export type Entry = z.infer<typeof entry> & {
 };
 export type Lore = { types: LoreType[]; entries: Entry[] };
 
+const batchLimit = 100;
+export function selectionWarning(count: number) {
+  return count > batchLimit
+    ? String(count) + ' selected. Select up to ' + String(batchLimit) + ' records at a time.'
+    : '';
+}
+
 const create = z.boolean().optional();
 export const entryChangeSchema = entry.extend({ op: z.literal('entry'), create });
 export const collectionChanges = [
