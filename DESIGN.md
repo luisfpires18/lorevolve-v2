@@ -274,7 +274,8 @@ The collection’s landscape setting gives PictureEditor a 16:9 crop. Keep that 
 
 ### Lore workspace
 
-- CollectionWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
+- CollectionWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload or explicit discard, which refreshes the destination.
+- EditActions uses the same unsaved draft warning for entries and types. Cancel, Back and reload protect edits even after a conflict. Successful saves open the destination without a discard prompt.
 - The catalogue groups its title, count, refresh and actions above search. Grid cards fill the remaining width with a 16rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Keep the reading measure independent of the catalogue width.
 - Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button opens a quick preview. Preserve the client-side view preference and query across navigation.
 - Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.

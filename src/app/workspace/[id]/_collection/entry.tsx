@@ -1,6 +1,6 @@
 import { DetailSection } from './details';
 import { useProfile } from './identity';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   effectiveFields,
   type Entry,
@@ -101,43 +101,6 @@ function hasEdits(change: Draft, initial: Draft) {
   );
 }
 
-// No draft content leaves the tab. Guard links and browser reload while editing.
-function useDraftWarning(dirty: boolean, single: string) {
-  useEffect(() => {
-    if (!dirty) return;
-    const editor = location.href;
-    const discard = () => window.confirm('Discard unsaved changes to this ' + single + '?');
-    let leaving = false;
-    function leave(event: BeforeUnloadEvent) {
-      if (!leaving) event.preventDefault();
-    }
-    function follow(event: MouseEvent) {
-      const anchor = event.target instanceof Element && event.target.closest('a');
-      if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || anchor.hash === '#main')
-        return;
-      if (discard()) {
-        leaving = true;
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    function back(event: PopStateEvent) {
-      if (leaving || location.href === editor || discard()) return;
-      event.stopImmediatePropagation();
-      history.pushState(history.state, '', editor);
-    }
-    window.addEventListener('beforeunload', leave);
-    window.addEventListener('popstate', back, true);
-    document.addEventListener('click', follow, true);
-    return () => {
-      window.removeEventListener('beforeunload', leave);
-      window.removeEventListener('popstate', back, true);
-      document.removeEventListener('click', follow, true);
-    };
-  }, [dirty, single]);
-}
-
 function PictureSection({ entry }: { entry?: Entry }) {
   const { labels, universeId, version, onSaved } = useCollection();
   return (
@@ -210,7 +173,6 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
   }
   const invalid = Boolean(warning || profile.invalid);
   const dirty = profile.dirty || hasEdits(change, initial);
-  useDraftWarning(dirty && !busy, labels.single);
   return (
     <form
       onSubmit={(event) => {
