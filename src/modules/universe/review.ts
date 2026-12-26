@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, sql } from 'drizzle-orm';
+import { and, eq, exists, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../platform/db';
 import {
@@ -32,26 +32,7 @@ export async function setAutoApprove(actor: Actor, id: string, enabled: boolean)
   if (!rows.length) throw new Error('Universe unavailable');
 }
 
-export async function listChanges(actor: Actor, id: string) {
-  const rows = await db
-    .select()
-    .from(p)
-    .where(scoped(actor, id))
-    .orderBy(desc(p.createdAt), desc(p.id));
-  return rows.map(
-    ({ id, batchId, kind, status, requester, createdAt, decidedAt, before, after }) => ({
-      id,
-      batchId,
-      kind,
-      status,
-      requester,
-      createdAt,
-      decidedAt,
-      before: JSON.parse(before) as Record<string, unknown>,
-      after: JSON.parse(after) as Record<string, unknown>,
-    }),
-  );
-}
+export { listChanges } from './review-list';
 
 export async function changeStatus(conn: Connection, id: string) {
   const row = await lookup(conn, eq(p.id, z.uuid().parse(id)));

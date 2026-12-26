@@ -3,7 +3,7 @@ import { incomingMentions } from './mentions';
 import { children, isLocation, locationProfileSchema } from '../location';
 import { and, eq, exists, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
-import { type Change, type Entry, type Lore, backlinks } from '../lore';
+import { type Change, type Entry, type MentionTarget, type Lore, backlinks } from '../lore';
 import { cleanupLoreImages, stageLoreImage, verifyLoreImage } from '../lore/server';
 import { type Domain, landscape } from './collections';
 import { loreImageReferences, prepareLore, previewLore, snapshot } from './lore';
@@ -34,7 +34,7 @@ function category(change: Change, domain: Domain = 'lore') {
   return domain + '.' + change.op;
 }
 
-function mentionLabels(targets: Entry[], change: Change, prior?: Entry) {
+function mentionLabels(targets: MentionTarget[], change: Change, prior?: Entry) {
   const names = new Map<string, string>();
   const spans = change.op === 'entry' ? change.description : [];
   for (const span of [...(prior?.description ?? []), ...spans])

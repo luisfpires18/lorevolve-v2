@@ -5,6 +5,58 @@ import { test, expect } from '@playwright/test';
 import { register } from './e2e.helpers';
 import { connectMcp } from './mcp.helpers';
 
+test('older and newer history pages keep pending decisions accessible', async ({ page }) => {
+  test.setTimeout(120000);
+  await register(page);
+  await page.goto('/workspace');
+  await page.getByLabel('Universe name').fill('Review archive');
+  await page.getByRole('button', { name: 'Create universe' }).click();
+  await expect(page).toHaveURL(/\/workspace\/[a-f0-9-]+$/);
+  const id = new URL(page.url()).pathname.split('/').pop();
+  if (!id) throw new Error('Missing universe');
+  const call = await connectMcp(page, id);
+  const { version } = await call('current_universe', {});
+  for (let i = 0; i < 22; i++) {
+    const result = await call('propose_change', {
+      requestId: randomUUID(),
+      version: i === 0 ? version : Number(version) + 1,
+      patch: { description: 'Revision ' + String(i) },
+    });
+    expect(result.status).toBe(i === 0 ? 'pending' : 'stale');
+  }
+  await page.goto('/workspace/' + id + '/changes');
+  const history = page.getByRole('region', { name: 'History' });
+  const older = history.getByRole('link', { name: 'Older changes' });
+  const newer = history.getByRole('link', { name: 'Newer changes' });
+  await expect(history.getByRole('article')).toHaveCount(20);
+  await expect(newer).toHaveCount(0);
+  await older.focus();
+  await page.keyboard.press('Enter');
+  await expect(history.getByRole('article')).toHaveCount(1);
+  await expect(older).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pending (1)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reject' })).toBeEnabled();
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      await expect(newer).toBeVisible();
+      if (width === 1440 || width === 390)
+        await page.screenshot({
+          path: 'test-results/history-' + colorScheme + '-' + String(width) + '.png',
+          fullPage: true,
+        });
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
+  await newer.click();
+  await expect(history.getByRole('article')).toHaveCount(20);
+  await expect(older).toBeVisible();
+});
+
 test('review proposals individually and in a batch before changing the policy', async ({
   page,
 }) => {

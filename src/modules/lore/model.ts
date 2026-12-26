@@ -36,6 +36,8 @@ export type Entry = z.infer<typeof entry> & {
   snapshot?: { name: string; fields: Definition[] };
 };
 export type Lore = { types: LoreType[]; entries: Entry[] };
+// An active target needs only a label. Local edits may also pass entries in Trash.
+export type MentionTarget = Pick<Entry, 'id' | 'name'> & { trashed?: boolean };
 
 const batchLimit = 100;
 export function selectionWarning(count: number) {

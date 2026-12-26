@@ -10,6 +10,7 @@ export {
   type Entry,
   type Lore,
   type LoreType,
+  type MentionTarget,
 } from './model';
 export { descendants, effectiveFields } from './hierarchy';
 export {

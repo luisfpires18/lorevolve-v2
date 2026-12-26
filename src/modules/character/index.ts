@@ -5,6 +5,7 @@ import {
   query,
   querySchema,
   type Entry,
+  type MentionTarget,
   type Lore,
   type Change,
 } from '../lore';
@@ -39,7 +40,7 @@ export function queryCharacters(state: Lore, input: z.infer<typeof characterQuer
 export function applyCharacter(
   state: Lore,
   change: Change | CharacterChange,
-  targets: Entry[],
+  targets: MentionTarget[],
 ): Lore {
   if (change.op !== 'entry') return applyWithTargets(state, change, targets);
   if (!('profile' in change)) throw new Error('Missing profile.');

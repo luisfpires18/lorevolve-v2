@@ -16,7 +16,7 @@ import {
   type Lore,
 } from '../lore';
 import type { Domain } from './collections';
-import { readLore } from './lore';
+import { readCollection } from './lore';
 import { proposeLore, proposePicture } from './lore-review';
 import { type Universe } from './metadata';
 import { proposeChange, changeStatus } from './review';
@@ -113,7 +113,7 @@ function isTypeList(name: ReadTool) {
 }
 async function reads(connection: Context['connection'], name: ReadTool, args: unknown) {
   const domain = toolDomains[name];
-  const { version, state } = await readLore(
+  const { version, state } = await readCollection(
     { id: connection.ownerId },
     connection.universeId,
     domain,

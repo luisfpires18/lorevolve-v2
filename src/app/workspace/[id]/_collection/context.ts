@@ -7,7 +7,7 @@ import {
   type Change,
   type Lore,
   type LoreType,
-  type Entry,
+  type MentionTarget,
   type Query,
 } from '@/modules/lore';
 
@@ -68,7 +68,7 @@ export interface Snapshot {
 export interface Workspace extends Snapshot {
   domain: Domain;
   incoming: MentionSource[];
-  targets: Entry[];
+  targets: MentionTarget[];
   universeId: string;
   remember: (id: string) => void;
   save: (changes: Change[], destination: string) => void;

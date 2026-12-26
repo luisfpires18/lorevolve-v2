@@ -6,7 +6,7 @@ import { and, eq, exists, inArray, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../platform/db';
 import { selectionWarning, workspaceChangeSchema, type Change, type Lore } from '../lore';
-import { assembleLore, cleanupLoreImages } from '../lore/server';
+import { assembleLore, cleanupLoreImages, loadMentionTargets } from '../lore/server';
 import { universes as u, proposals as p } from './schema';
 
 const schemas = {
@@ -18,21 +18,31 @@ type Actor = { id: string };
 const scope = (actor: Actor, id: string) =>
   and(eq(u.ownerId, actor.id), eq(u.id, z.uuid().parse(id)));
 
-export async function snapshot(actor: Actor, id: string, domain: Domain = 'lore') {
+async function load(actor: Actor, id: string, domain: Domain, withTargets: boolean) {
   const revision = db.select({ version: u.loreVersion }).from(u).where(scope(actor, id));
-  const entries = storage.lore.load(actor.id, id);
-  const [[row], rows, extra] =
-    domain !== 'lore'
-      ? await db.batch([revision, entries, storage[domainSchema.parse(domain)].load(actor.id, id)])
+  const entries = storage[domainSchema.parse(domain)].load(actor.id, id);
+  const [[row], rows, targets] =
+    withTargets && domain !== 'lore'
+      ? await db.batch([revision, entries, loadMentionTargets(actor.id, id)])
       : await db.batch([revision, entries]);
   if (!row) throw new Error('Universe unavailable.');
-  const lore = assembleLore(rows);
-  const records = extra ? assembleLore(extra) : lore;
-  return { ...row, ...records, domain, targets: lore.state.entries.filter((e) => !e.trashed) };
+  return { ...row, ...assembleLore(rows), domain, targets: targets ?? [] };
 }
+
+export async function snapshot(actor: Actor, id: string, domain: Domain = 'lore') {
+  const current = await load(actor, id, domain, true);
+  if (domain === 'lore') current.targets = current.state.entries.filter((e) => !e.trashed);
+  return current;
+}
+
 export async function readLore(actor: Actor, id: string, domain: Domain = 'lore') {
-  const { version, state, targets } = await snapshot(actor, id, domain);
-  return { version, state, targets: domain !== 'lore' ? targets : [] };
+  const { version, state, targets } = await load(actor, id, domain, true);
+  return { version, state, targets };
+}
+
+export async function readCollection(actor: Actor, id: string, domain: Domain) {
+  const { version, state } = await load(actor, id, domain, false);
+  return { version, state };
 }
 
 // Pending first: a concurrent approval can only move a key from pending into storage.

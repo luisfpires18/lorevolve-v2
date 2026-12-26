@@ -11,6 +11,7 @@ import {
   workspaceEntrySchema,
   type Lore,
   type Entry,
+  type MentionTarget,
   type Change,
 } from '../lore';
 
@@ -79,7 +80,7 @@ function validateParent(state: Lore, id: string, parentId: string | null) {
 export function applyLocation(
   state: Lore,
   change: Change | LocationChange,
-  targets: Entry[],
+  targets: MentionTarget[],
 ): Lore {
   if (change.op !== 'entry') return applyWithTargets(state, change, targets);
   if (!('profile' in change)) throw new Error('Missing profile.');

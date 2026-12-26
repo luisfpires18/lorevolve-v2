@@ -4,6 +4,7 @@ import {
   type Change,
   type Lore,
   type Entry,
+  type MentionTarget,
   type LoreType,
 } from './model';
 import { effectiveFields, saveType } from './hierarchy';
@@ -51,7 +52,7 @@ function checkIntent(create: boolean | undefined, record?: Entry | LoreType) {
 function edit(
   lore: Lore,
   change: Extract<Change, { op: 'type' | 'entry' }>,
-  targets: Entry[],
+  targets: MentionTarget[],
   record?: Entry | LoreType,
 ) {
   checkIntent(change.create, record);
@@ -72,7 +73,7 @@ export function apply(lore: Lore, input: Change): Lore {
 
 // Cross-collection descriptions must resolve against the authorized Lore entries,
 // independently of the records receiving the update.
-export function applyWithTargets(lore: Lore, input: Change, targets: Entry[]): Lore {
+export function applyWithTargets(lore: Lore, input: Change, targets: MentionTarget[]): Lore {
   const parsed =
     input.op === 'image' ? imageSchema.safeParse(input) : workspaceChangeSchema.safeParse(input);
   if (!parsed.success) {
@@ -89,7 +90,7 @@ function attachImage(lore: Lore, record: Entry | LoreType, image: string | null)
   return replace(lore, { ...record, image });
 }
 
-function applyValidated(lore: Lore, change: Change, targets: Entry[]): Lore {
+function applyValidated(lore: Lore, change: Change, targets: MentionTarget[]): Lore {
   const record =
     lore.types.find((t) => t.id === change.id) ?? lore.entries.find((e) => e.id === change.id);
   if (change.op === 'type' || change.op === 'entry') return edit(lore, change, targets, record);

@@ -4,7 +4,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { db } from '../../platform/db';
 import { changeStatus, decideChanges, listChanges, proposeChange, setAutoApprove } from './review';
 import { eligibleForAutomaticReview } from './review-policy';
-import { universes, mcpConnections } from './schema';
+import { universes, mcpConnections, proposals } from './schema';
 
 const migrations = import.meta.glob<string>('../../../drizzle/*.sql', {
   query: '?raw',
@@ -36,7 +36,7 @@ it('preserves pending diffs and applies once on retries, even with conflicting d
   const first = await proposeChange(conn, input);
   expect(first.status).toBe('pending');
   expect(await read()).toMatchObject({ name: 'Before', version: 1 });
-  expect(await listChanges(actor, universeId)).toMatchObject([
+  expect((await listChanges(actor, universeId)).pending).toMatchObject([
     { before: { name: 'Before' }, after: { name: 'After' }, requester: 'Editor', decidedAt: null },
   ]);
   await setAutoApprove(actor, universeId, true);
@@ -76,7 +76,7 @@ it('checks current ownership and connection revocation', async () => {
   const { actor, conn, universeId, read } = await fixture();
   const other = await fixture();
   const change = await proposeChange(conn, input);
-  expect(await listChanges(other.actor, universeId)).toEqual([]);
+  expect(await listChanges(other.actor, universeId)).toMatchObject({ pending: [], history: [] });
   await expect(setAutoApprove(other.actor, universeId, true)).rejects.toThrow();
   await db
     .update(mcpConnections)
@@ -104,6 +104,52 @@ it('isolates automatic policy and blocks callers overriding it', async () => {
   expect(await proposeChange(conn, input)).toEqual(result);
   expect(await read()).toMatchObject({ version: 2 });
   expect((await proposeChange(other.conn, input)).status).toBe('pending');
-  expect((await listChanges(actor, universeId))[0]?.decidedAt).toBeTypeOf('number');
-  expect(await listChanges(actor, universeId)).toMatchObject([{ status: 'automatic' }]);
+  expect((await listChanges(actor, universeId)).history[0]?.decidedAt).toBeTypeOf('number');
+  expect((await listChanges(actor, universeId)).history).toMatchObject([{ status: 'automatic' }]);
+});
+
+it('pages decisions by stable creation time and ID while retaining all pending reviews', async () => {
+  const { actor, conn, universeId } = await fixture();
+  const ids = Array.from({ length: 44 }, () => crypto.randomUUID())
+    .sort()
+    .reverse();
+  for (const id of ids) {
+    await db.insert(proposals).values({
+      id,
+      connectionId: conn.id,
+      actorId: actor.id,
+      universeId,
+      requestId: id,
+      version: 1,
+      requester: 'Editor',
+      status: 'rejected',
+      kind: 'update',
+      before: '{}',
+      after: '{}',
+      createdAt: 12345,
+      batchId: id,
+    });
+  }
+  const pending = await proposeChange(conn, input);
+  const first = await listChanges(actor, universeId);
+  expect(first.history).toHaveLength(20);
+  expect(first.newer).toBeUndefined();
+  expect(first.older).toBeTruthy();
+  await setAutoApprove(actor, universeId, true);
+  await proposeChange(conn, { ...input, requestId: 'newer' });
+  const middle = await listChanges(actor, universeId, first.older);
+  const last = await listChanges(actor, universeId, middle.older);
+  for (const page of [first, middle, last])
+    expect(page.pending.map((row) => row.id)).toEqual([pending.id]);
+  expect([...first.history, ...middle.history, ...last.history].map((row) => row.id)).toEqual(ids);
+  expect(last.older).toBeUndefined();
+  expect(await listChanges(actor, universeId, last.newer)).toEqual(middle);
+  expect((await listChanges(actor, universeId, middle.newer)).history).toEqual(first.history);
+  expect(await listChanges(actor, universeId, 'malformed')).toEqual(
+    await listChanges(actor, universeId),
+  );
+  expect(await listChanges({ id: crypto.randomUUID() }, universeId, first.older)).toMatchObject({
+    pending: [],
+    history: [],
+  });
 });

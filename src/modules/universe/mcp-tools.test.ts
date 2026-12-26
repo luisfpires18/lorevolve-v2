@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { dispatch } from './mcp-tools';
 
-vi.mock('./lore', () => ({ readLore: vi.fn() }));
+vi.mock('./lore', () => ({ readCollection: vi.fn() }));
 vi.mock('./lore-review', () => ({ proposeLore: vi.fn(), proposePicture: vi.fn() }));
 vi.mock('./review', () => ({ proposeChange: vi.fn(), changeStatus: vi.fn() }));
 vi.mock('./mentions', () => ({ incomingMentions: vi.fn() }));

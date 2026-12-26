@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { applyCharacter } from '../character';
 import { applyLocation } from '../location';
-import { apply, type Change, type Entry, type Lore } from '../lore';
+import { apply, type Change, type MentionTarget, type Lore } from '../lore';
 
 export const domains = ['lore', 'character', 'location'] as const;
 export const domainSchema = z.enum(domains);
@@ -17,10 +17,15 @@ const rules = {
   lore: apply,
   character: applyCharacter,
   location: applyLocation,
-} satisfies Record<Domain, (state: Lore, change: Change, targets: Entry[]) => Lore>;
+} satisfies Record<Domain, (state: Lore, change: Change, targets: MentionTarget[]) => Lore>;
 
 // Draft previews, direct saves and approved changes run the same domain rules.
-export function applyCollection(domain: Domain, state: Lore, change: Change, targets: Entry[]) {
+export function applyCollection(
+  domain: Domain,
+  state: Lore,
+  change: Change,
+  targets: MentionTarget[],
+) {
   return rules[domainSchema.parse(domain)](state, change, targets);
 }
 

@@ -1,4 +1,10 @@
-export { assembleLore, guardedRows, loadRecords, storeRecords } from './storage';
+export {
+  assembleLore,
+  guardedRows,
+  loadRecords,
+  loadMentionTargets,
+  storeRecords,
+} from './storage';
 export {
   cleanupLoreImages,
   entryUsesImage,

@@ -1,4 +1,4 @@
-import type { Change, Entry, Definition, Lore } from './model';
+import type { Change, Entry, Definition, Lore, MentionTarget } from './model';
 import { checkDefinitions, checkEntry, folded } from './fields';
 import { effectiveFields } from './hierarchy';
 
@@ -15,7 +15,7 @@ function existingMentions(old?: Entry) {
   return existing;
 }
 
-function checkMentions(entries: Entry[], edit: Edit, old?: Entry) {
+function checkMentions(entries: MentionTarget[], edit: Edit, old?: Entry) {
   const targets = new Set(entries.filter((e) => !e.trashed).map((e) => e.id));
   const existing = existingMentions(old);
   let size = 0;
@@ -74,7 +74,7 @@ export function saveEntry(
   lore: Lore,
   edit: Edit,
   old: Entry | undefined,
-  mentions: Entry[],
+  mentions: MentionTarget[],
 ): Entry {
   checkDefinitions(lore, edit.id, edit.fields);
   checkMentions(mentions, edit, old);

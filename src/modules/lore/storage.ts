@@ -10,6 +10,20 @@ export function loadRecords(ownerId: string, universeId: string) {
     .where(and(eq(records.universeId, universeId), eq(records.ownerId, ownerId)));
 }
 
+export function loadMentionTargets(ownerId: string, universeId: string) {
+  return db
+    .select({ id: records.id, name: sql<string>`json_extract(${records.payload}, '$.name')` })
+    .from(records)
+    .where(
+      and(
+        eq(records.universeId, universeId),
+        eq(records.ownerId, ownerId),
+        sql`json_type(${records.payload}, '$.typeId') = 'text'`,
+        sql`json_extract(${records.payload}, '$.trashed') = 0`,
+      ),
+    );
+}
+
 export function assembleLore(rows: { id: string; payload: string | null }[]) {
   const state: Lore = { entries: [], types: [] };
   const erased = new Set<string>();
