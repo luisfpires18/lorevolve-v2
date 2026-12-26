@@ -279,6 +279,7 @@ The collection’s landscape setting gives PictureEditor a 16:9 crop. Keep that 
 - Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button opens a quick preview. Preserve the client-side view preference and query across navigation.
 - Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.
 - RichTextEditor adds selection formatting and @ search to TextArea. RichText renders structured spans in the preview and article as text, emphasis and accessible links. Unavailable entries keep their IDs and show a neutral label.
+- Mentioned in links incoming Character and Location references to their source collections. Removal and AI review identify the source collection and show when it is in Trash.
 - Removal uses one inline confirmation for live and trashed records, including selected rows. It focuses Cancel first and returns focus to the trigger on cancellation or Escape. Recovery groups saved facts beside the destination and checks field mappings through the same operation as submission.
 
 ### Browsing Lore · #88

@@ -1,1 +1,1 @@
-export { locationUsesImage, loadLocations, storeLocations } from './storage';
+export { locationMentions, locationUsesImage, loadLocations, storeLocations } from './storage';

@@ -7,3 +7,4 @@ export {
   landscape,
   parseCollectionKind,
 } from './collections';
+export { sourceName, type MentionSource } from './mention-label';
