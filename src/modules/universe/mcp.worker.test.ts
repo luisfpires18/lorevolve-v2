@@ -95,6 +95,7 @@ it('requires a known collection and operation', () => {
     description: [],
   };
   expect(() => applyCollection('character', state, entry, [])).toThrow('Missing profile');
+  expect(() => applyCollection('faction', state, entry, [])).toThrow('Missing profile');
   expect(() => applyCollection('location', state, entry, [])).toThrow('Missing profile');
 });
 
@@ -134,6 +135,7 @@ it('keeps coincident IDs independent through MCP reads, replay, policy and erasu
   const variants = {
     lore: {},
     character: { profile },
+    faction: { profile },
     location: { profile: { ...profile, parentId: null } },
   };
   let version = 1;

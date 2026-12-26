@@ -78,6 +78,13 @@
       "when": 1797634960385,
       "tag": "0010_faithful_james_howlett",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798317508876,
+      "tag": "0011_faction_records",
+      "breakpoints": true
     }
   ]
 }

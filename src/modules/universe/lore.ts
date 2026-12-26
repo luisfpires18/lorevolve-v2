@@ -1,3 +1,4 @@
+import { factionWorkspaceChangeSchema } from '../faction';
 import { locationWorkspaceChangeSchema } from '../location';
 import { characterWorkspaceChangeSchema } from '../character';
 import { applyCollection, domainSchema, domains, type Domain } from './collections';
@@ -13,6 +14,7 @@ const schemas = {
   lore: workspaceChangeSchema,
   character: characterWorkspaceChangeSchema,
   location: locationWorkspaceChangeSchema,
+  faction: factionWorkspaceChangeSchema,
 } satisfies Record<Domain, z.ZodType<Change>>;
 type Actor = { id: string };
 const scope = (actor: Actor, id: string) =>

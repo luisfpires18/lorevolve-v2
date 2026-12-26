@@ -1,5 +1,6 @@
 import { incomingMentions } from './mentions';
 import { schemas, picture, tools } from './tool-schemas';
+import { queryFactions } from '../faction';
 import { queryCharacters } from '../character';
 import { ancestors, children, queryLocations } from '../location';
 import { z } from 'zod';
@@ -72,16 +73,27 @@ const toolDomains = {
   location_trash: 'location',
   propose_location: 'location',
   propose_location_image: 'location',
+  faction_types: 'faction',
+  factions: 'faction',
+  faction_detail: 'faction',
+  faction_trash: 'faction',
+  propose_faction: 'faction',
+  propose_faction_image: 'faction',
 } as const satisfies Record<CollectionTool, Domain>;
 
+const profileQueries = {
+  locations: queryLocations,
+  characters: queryCharacters,
+  factions: queryFactions,
+};
 function profileRead(
   state: Lore,
   version: number,
-  name: 'characters' | 'locations' | 'location_detail',
+  name: keyof typeof profileQueries | 'location_detail',
   args: unknown,
 ) {
-  if (name === 'locations' || name === 'characters') {
-    const page = name === 'locations' ? queryLocations(state, args) : queryCharacters(state, args);
+  if (name !== 'location_detail') {
+    const page = profileQueries[name](state, args);
     return {
       version,
       total: page.total,
@@ -103,7 +115,20 @@ function profileRead(
 }
 
 function isTypeList(name: ReadTool) {
-  return name === 'lore_types' || name === 'character_types' || name === 'location_types';
+  return (
+    name === 'faction_types' ||
+    name === 'lore_types' ||
+    name === 'character_types' ||
+    name === 'location_types'
+  );
+}
+function isTrashList(name: ReadTool) {
+  return (
+    name === 'faction_trash' ||
+    name === 'character_trash' ||
+    name === 'location_trash' ||
+    name === 'lore_trash'
+  );
 }
 async function reads(connection: Context['connection'], name: ReadTool, args: unknown) {
   const domain = toolDomains[name];
@@ -113,11 +138,22 @@ async function reads(connection: Context['connection'], name: ReadTool, args: un
     domain,
   );
   if (isTypeList(name)) return { version, ...queryTypes(state, args) };
+  if (isTrashList(name)) {
+    const page = queryTrash(state, args);
+    return {
+      version,
+      total: page.total,
+      items: page.items.map((item) =>
+        'image' in item ? { ...item, image: undefined, hasImage: !!item.image } : item,
+      ),
+    };
+  }
   switch (name) {
     case 'lore_entries': {
       const page = query(state, args);
       return { version, total: page.total, items: page.items.map(summary) };
     }
+    case 'faction_detail':
     case 'character_detail':
     case 'lore_detail':
       return { version, ...detail(state, schemas.lore_detail.parse(args).id) };
@@ -136,25 +172,18 @@ async function reads(connection: Context['connection'], name: ReadTool, args: un
         .map(({ domain, id, name, typeId, hasImage }) => ({ domain, id, name, typeId, hasImage }));
       return { version, items: [...local, ...external] };
     }
-    case 'location_trash':
-    case 'character_trash':
-    case 'lore_trash': {
-      const page = queryTrash(state, args);
-      return {
-        version,
-        total: page.total,
-        items: page.items.map((item) =>
-          'image' in item ? { ...item, image: undefined, hasImage: !!item.image } : item,
-        ),
-      };
-    }
     default:
       return profileRead(state, version, name, args);
   }
 }
 
 function isCollectionProposal(name: string) {
-  return name === 'propose_location' || name === 'propose_character' || name === 'propose_lore';
+  return (
+    name === 'propose_faction' ||
+    name === 'propose_location' ||
+    name === 'propose_character' ||
+    name === 'propose_lore'
+  );
 }
 async function execute(
   { connection, universe }: Context,
@@ -168,6 +197,7 @@ async function execute(
     });
   switch (name) {
     case 'propose_lore_image':
+    case 'propose_faction_image':
     case 'propose_location_image':
     case 'propose_character_image':
       return proposePicture(connection, {

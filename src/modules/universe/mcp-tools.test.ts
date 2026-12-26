@@ -58,6 +58,12 @@ it('negotiates protocol and advertises strict schemas without owner-only actions
         'location_trash',
         'propose_location',
         'propose_location_image',
+        'faction_types',
+        'factions',
+        'faction_detail',
+        'faction_trash',
+        'propose_faction',
+        'propose_faction_image',
       ].map((name) => ({ name, inputSchema: { type: 'object', additionalProperties: false } })),
     },
   });
