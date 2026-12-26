@@ -131,7 +131,9 @@ it('guards pending type proposals, descendant impact, rejection and replay', asy
   expect(await c.save(2, sword, great, blade)).toMatchObject({ errors: [], version: 3 });
   const update = { ...weapon, create: false, fields: [{ ...weight, name: 'Mass' }] };
   const proposal = await c.propose(3, update);
-  const pending = (await listChanges(c.owner, c.id)).find((item) => item.id === proposal.id);
+  const pending = (await listChanges(c.owner, c.id)).pending.find(
+    (item) => item.id === proposal.id,
+  );
   expect(pending?.before.affected).toEqual(
     expect.arrayContaining([sword.name, great.name, blade.name]),
   );

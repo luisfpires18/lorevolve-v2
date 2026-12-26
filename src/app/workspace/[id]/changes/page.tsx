@@ -8,12 +8,18 @@ import { Changes } from './changes.client';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'AI Changes' };
 
-export default async function ChangesPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ChangesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ history?: string | string[] }>;
+}) {
   const { id } = await params;
   const actor = await requireActor(`/workspace/${id}/changes`);
   const universe = await readUniverse(actor, id);
   if (!universe) notFound();
-  const changes = await listChanges(actor, id);
+  const changes = await listChanges(actor, id, (await searchParams).history);
   return (
     <>
       <SessionCheck actor={actor.id} />

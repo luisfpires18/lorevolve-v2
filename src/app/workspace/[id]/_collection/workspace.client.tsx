@@ -2,7 +2,7 @@
 
 import type { MentionSource } from '@/modules/universe';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import type { Change, Lore, Entry } from '../../../../modules/lore';
+import type { Change, Lore, MentionTarget } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
 import {
@@ -24,7 +24,7 @@ import { EditType, Types } from './types';
 interface Props {
   domain: Domain;
   incoming: MentionSource[];
-  targets: Entry[];
+  targets: MentionTarget[];
   state: Lore;
   version: number;
   universeId: string;

@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { beforeAll, expect, it } from 'vitest';
 import { db } from '../../platform/db';
 import { grantConnection } from './connections';
-import { readLore, saveLore } from './lore';
+import { readCollection, readLore, saveLore } from './lore';
 import { proposeLore } from './lore-review';
 import { createUniverse } from './operations';
 import { incomingMentions } from './mentions';
@@ -39,6 +39,45 @@ const entry = {
   description: [],
   profile: { aliases: [], status: 'Idea' as const, parentId: null },
 };
+it('keeps only active mention IDs and names as unrelated Lore grows', async () => {
+  const { id } = await createUniverse(owner, { name: 'Targets' });
+  const location = await saveLore(owner, id, 1, [type, entry], 'location');
+  const initial = await saveLore(owner, id, location.version, [type], 'lore');
+  let version = initial.version;
+  for (let count = 0; count <= 500; count += 50) {
+    if (count) {
+      const entries = Array.from({ length: 50 }, (_, index) => ({
+        op: 'entry',
+        create: true,
+        id: uuid(),
+        typeId: type.id,
+        name: 'Term ' + String(count + index),
+        fields: [],
+        values: {},
+        description: [{ text: 'q'.repeat(1024) }],
+      }));
+      const result = await saveLore(owner, id, version, entries);
+      expect(result.errors).toEqual([]);
+      version = result.version;
+    }
+    if (![0, 100, 500].includes(count)) continue;
+    const data = await readLore(owner, id, 'location');
+    expect(data.targets).toHaveLength(count);
+    expect(data.targets.every((row) => Object.keys(row).sort().join() === 'id,name')).toBe(true);
+    const bytes = new TextEncoder().encode(JSON.stringify(data)).length;
+    expect(bytes).toBeLessThan(500 + 80 * count);
+    expect(await readCollection(owner, id, 'location')).toEqual({ version, state: location.state });
+  }
+  const [target] = (await readLore(owner, id, 'character')).targets;
+  if (!target) throw new Error('Missing fixture');
+  const trashed = await saveLore(owner, id, version, [{ op: 'trash', id: target.id }]);
+  expect(trashed.errors).toEqual([]);
+  expect((await readLore(owner, id, 'location')).targets).not.toContainEqual(target);
+  const erased = await saveLore(owner, id, trashed.version, [{ op: 'erase', id: target.id }]);
+  expect(erased.errors).toEqual([]);
+  expect((await readLore(owner, id, 'character')).targets).toHaveLength(499);
+  await expect(readCollection({ id: uuid() }, id, 'location')).rejects.toThrow();
+});
 it('isolates scoped rows and recovers after partial failure without rewriting Characters', async () => {
   const a = await createUniverse(owner, { name: 'A' });
   const b = await createUniverse(owner, { name: 'B' });
@@ -151,7 +190,7 @@ it('reports scoped cross-collection impact even when a Lore target is in Trash',
     version: trashed.version,
     change: { op: 'erase', id: term.id },
   });
-  expect((await listChanges(owner, id))[0]?.before.affected).toEqual([
+  expect((await listChanges(owner, id)).pending[0]?.before.affected).toEqual([
     'Character · Aster',
     'Location · River',
   ]);

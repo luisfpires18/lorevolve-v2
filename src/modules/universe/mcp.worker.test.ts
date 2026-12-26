@@ -175,7 +175,7 @@ it('keeps coincident IDs independent through MCP reads, replay, policy and erasu
     { status: 'approved' },
   ]);
   await expect(call('location_detail', { id: item.id })).rejects.toThrow('Rejected');
-  const history = await listChanges(owner, id);
+  const { history } = await listChanges(owner, id);
   for (const domain of domainSchema.options) {
     const row = history.find((r) => r.kind === domain + '.create' && r.after.id === item.id);
     if (domain === 'location') {

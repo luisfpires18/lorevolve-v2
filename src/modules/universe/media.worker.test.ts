@@ -50,7 +50,7 @@ it('keeps pending previews private and publishes a complete pair once on retry',
   expect((await proposeUniverseImage(conn, upload)).id).toBe(change.id);
   expect(await objects()).toHaveLength(2);
   expect((await readUniverse(actor, id))?.coverKey).toBeNull();
-  const key = String((await listChanges(actor, id))[0]?.after.coverKey);
+  const key = String((await listChanges(actor, id)).pending[0]?.after.coverKey);
   await sweep();
   expect(await readUniverseImage({ id: 'other' }, id, key)).toBeNull();
   expect(await readUniverseImage(actor, id, key)).toBeTruthy();
@@ -89,7 +89,7 @@ it('binds automatic image retries to the original request and reports MCP confli
     expect(JSON.stringify(conflict)).toContain('Request ID already used');
   }
   expect(await readUniverse(actor, id)).toMatchObject({ version: 2, iconKey: null });
-  expect(await listChanges(actor, id)).toHaveLength(1);
+  expect((await listChanges(actor, id)).history).toHaveLength(1);
   expect(await objects()).toHaveLength(2);
 });
 
@@ -108,7 +108,7 @@ it.each([true, false])(
       proposeUniverseImage(conn, upload),
       proposeUniverseImage(conn, { ...upload, kind: identical ? 'cover' : 'icon' }),
     ]);
-    const winner = (await listChanges(actor, id))[0];
+    const winner = (await listChanges(actor, id)).pending[0];
     if (!winner) throw new Error('Missing proposal');
     expect(winner.status).toBe('pending');
     const accepted = results.filter((r) => r.status === 'fulfilled');
@@ -196,7 +196,7 @@ it('rejects concurrent collection uploads with the same request ID and different
   );
   expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
   expect(results.find((r) => r.status === 'rejected')?.reason).toBeInstanceOf(RequestConflict);
-  expect(await listChanges(actor, id)).toHaveLength(1);
+  expect((await listChanges(actor, id)).pending).toHaveLength(1);
   expect((await files.list({ prefix: 'lore/' + id + '/' })).objects).toHaveLength(2);
 });
 
@@ -210,7 +210,7 @@ it.each(['workspace', 'review'])('retires pending art on permanent erase via %s'
     id: sibling,
     version,
   });
-  const changes = await listChanges(actor, id);
+  const changes = (await listChanges(actor, id)).pending;
   const key = String(changes.find((row) => row.id === pending.id)?.after.image);
   const retainedKey = String(changes.find((row) => row.id === retained.id)?.after.image);
   expect(await verifyLoreImage(id, key)).toBe(true);
@@ -226,7 +226,7 @@ it.each(['workspace', 'review'])('retires pending art on permanent erase via %s'
   } else {
     expect((await saveLore(actor, id, version, [erase])).errors).toEqual([]);
   }
-  const stale = (await listChanges(actor, id)).find((row) => row.id === pending.id);
+  const stale = (await listChanges(actor, id)).history.find((row) => row.id === pending.id);
   expect(stale?.status).toBe('stale');
   expect(stale?.before).toEqual({});
   expect(stale?.after).toEqual({ id: entryId });
@@ -279,7 +279,7 @@ it('limits pending Lore previews to the owner, retires rejected pairs and applie
   expect(await proposePicture(conn, input)).toEqual(first);
   expect(await proposePicture(conn, { ...input, domain: 'lore' })).toEqual(first);
   await expect(proposePicture(conn, { ...input, base64: 'changed' })).rejects.toThrow();
-  const key = String((await listChanges(actor, id))[0]?.after.image);
+  const key = String((await listChanges(actor, id)).pending[0]?.after.image);
   expect(await readEntryPicture(actor, id, key, false)).toBeTruthy();
   expect(await readEntryPicture({ id: 'other' }, id, key, true)).toBeNull();
   expect(await readEntryPicture(actor, id, key, false, entryId)).toBeNull();
@@ -340,7 +340,7 @@ it('scopes pending and approved artwork to the selected collection even for matc
     base64,
     requestId: 'place',
   });
-  const key = String((await listChanges(actor, id))[0]?.after.image);
+  const key = String((await listChanges(actor, id)).pending[0]?.after.image);
   expect(await readEntryPicture(actor, id, key, false, undefined, 'location')).toBeTruthy();
   expect(await readEntryPicture(actor, id, key, false, undefined, 'lore')).toBeNull();
   expect(await readEntryPicture(actor, id, key, false, entryId, 'location')).toBeNull();
