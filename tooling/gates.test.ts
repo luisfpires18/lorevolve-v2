@@ -45,6 +45,7 @@ describe('dependency rules', () => {
     ['schema-owner-private', 'src/modules/universe/mcp-tools.ts'],
     ['routes-not-to-database', 'src/app/query.ts'],
     ['schema-owner-private', 'src/modules/universe/leak.ts'],
+    ['schema-owner-private', 'src/modules/universe/faction-leak.ts'],
     ['no-circular', 'src/modules/account/a.ts'],
     ['ui-not-to-modules', 'src/ui/label.ts'],
     ['unapproved-module', 'src/modules/billing/index.ts'],
@@ -71,7 +72,13 @@ describe('dependency rules', () => {
   ];
 
   it('keeps account independent of every admitted business module', () => {
-    for (const name of ['universe/server', 'lore/server', 'character/index', 'location/index']) {
+    for (const name of [
+      'universe/server',
+      'lore/server',
+      'character/index',
+      'location/index',
+      'faction/index',
+    ]) {
       expect(found).toContain(
         `account-independent src/modules/account/reverse.ts -> src/modules/${name}.ts`,
       );

@@ -5,14 +5,14 @@ Create folders only when a slice needs them.
 
 ## Layout
 
-| Path                           | Holds                                                                               |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| `src/app`                      | Routes, layouts, Server Actions, Route Handlers. Thin: call operations.             |
-| `src/modules/<name>`           | Business modules. Admitted: `account`, `universe`, `lore`, `character`, `location`. |
-| `src/modules/<name>/index.ts`  | Client-safe public contract.                                                        |
-| `src/modules/<name>/server.ts` | Server-only public contract (operations).                                           |
-| `src/ui`                       | Shared UI. Never imports business modules.                                          |
-| `src/platform`                 | Cloudflare bindings, database, email. The only place for `cloudflare:*`.            |
+| Path                           | Holds                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `src/app`                      | Routes, layouts, Server Actions, Route Handlers. Thin: call operations.                        |
+| `src/modules/<name>`           | Business modules. Admitted: `account`, `universe`, `lore`, `character`, `location`, `faction`. |
+| `src/modules/<name>/index.ts`  | Client-safe public contract.                                                                   |
+| `src/modules/<name>/server.ts` | Server-only public contract (operations).                                                      |
+| `src/ui`                       | Shared UI. Never imports business modules.                                                     |
+| `src/platform`                 | Cloudflare bindings, database, email. The only place for `cloudflare:*`.                       |
 
 ## Rules
 
@@ -103,8 +103,36 @@ Location owns its records, types, tombstones and geographical containment. Stabl
 identify places independently of names. A parent place never contributes field definitions.
 Keep type inheritance in the shared Lore rules and reject containment cycles, including paths
 through Trash. Mentions target authorized Lore in the same universe. Universe coordinates the
-same revision, grant, review and private image operations for all three collections. Reuse
+same revision, grant, review and private image operations across collections. Reuse
 the collection workspace and its media controls. Political organizations remain separate.
+
+## Faction ownership (#180)
+
+Faction owns its types, records, tombstones and organizational links. A faction is a
+collective that acts together, including a sovereign state. A kingdom can have one political
+Faction and a same-named Location for its land. Losing territory or dissolving the state
+preserves the place. Type names are configurable and never determine behavior.
+
+- A faction may report to one parent faction. Reject cycles even through Trash. Moving a
+  scouting organization changes its reporting line alone. Only type ancestry supplies fields.
+  Diplomacy is independent. Store each tie once and derive its inverse. Reversing a symmetric
+  tie gives the same fact. Preserve direction for ties such as tribute.
+- Allegiance and membership are independent even for the same Character and Faction.
+  Joining a subordinate group confers no allegiance. One membership per pair holds assignments
+  with optional rank, role and dates. Leaving and returning adds a period. Distinct assignments
+  can overlap within or across factions. Reject exact duplicates and definitely reversed bounds
+  using Character date precision. Undated service implies no current date. Explicit leadership
+  belongs to an assignment and can be shared.
+- Capital and headquarters each link to one optional Location. Territories link to distinct
+  Locations. A place can serve several roles. Moving headquarters leaves the capital and
+  territory unchanged. Neither geography nor matching names establish a link.
+
+Universe coordinates workspace saves and MCP proposals through the same public operations,
+grant checks, revision, review and guarded writes. Resolve each endpoint by owner, universe,
+collection and stable ID at creation and approval. Derive inverse views from Faction-owned
+facts. Show incoming impact in removal and proposal review. Trash preserves unavailable links.
+Revalidate on restore. Permanent erasure retires affected links and redacts deleted data while
+preserving surviving records. Never reconnect by name (#156).
 
 ## Platform
 

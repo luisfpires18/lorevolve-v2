@@ -1,6 +1,6 @@
 // Gate config. Changes here need governance approval (see AGENTS.md "Protected files").
 // Module admissions: add a module here only through an approved issue.
-const APPROVED_MODULES = ['account', 'universe', 'lore', 'character', 'location'];
+const APPROVED_MODULES = ['account', 'universe', 'lore', 'character', 'location', 'faction'];
 
 const independentOfAccount = APPROVED_MODULES.filter((name) => name !== 'account').join('|');
 const approved = APPROVED_MODULES.join('|');
