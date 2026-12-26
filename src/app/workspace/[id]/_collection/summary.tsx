@@ -1,3 +1,4 @@
+import { isFaction } from '@/modules/faction';
 import { isLocation } from '@/modules/location';
 import { isCharacter } from '@/modules/character';
 import type { Entry } from '../../../../modules/lore';
@@ -47,7 +48,9 @@ function ResultType({ entry, path, name }: { entry: Entry; path: string; name: s
     >
       <TypeIcon name={name} />
       <span className="line-clamp-1">
-        {(isLocation(entry) || isCharacter(entry)) && <>{entry.profile.status} · </>}
+        {(isLocation(entry) || isCharacter(entry) || isFaction(entry)) && (
+          <>{entry.profile.status} · </>
+        )}
         {name}
       </span>
       {name !== path && <span className="sr-only">{path}</span>}

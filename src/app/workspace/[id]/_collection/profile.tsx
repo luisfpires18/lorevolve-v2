@@ -20,7 +20,7 @@ const link = (id: string) => '#entry/' + id;
 
 function RelatedEntries({ entry, compact }: { entry: Entry; compact: boolean }) {
   const { state, domain, incoming: mentions, universeId } = useCollection();
-  if (domain === 'character') return null;
+  if (domain === 'character' || domain === 'faction') return null;
   const incoming =
     domain === 'location' ? childLocations(state, entry.id) : backlinks(state, entry.id);
   const external = mentions.filter((row) => row.target === entry.id && !row.trashed);

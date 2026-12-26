@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { RequestFields } from './review-policy';
 import { ENTRY_MAX_BYTES, PICTURE_MAX_BYTES } from '../../media/limits';
 import { characterChangeSchema, characterQuerySchema, statuses } from '../character';
+import { factionChangeSchema, factionQuerySchema } from '../faction';
 import { locationChangeSchema, locationQuerySchema } from '../location';
 import { querySchema, trashQuerySchema, typeQuerySchema, changeSchema } from '../lore';
 import { MetadataPatch } from './metadata';
@@ -66,8 +67,27 @@ export const schemas = {
     change: locationChangeSchema,
   }),
   propose_location_image: picture,
+  faction_types: typeQuerySchema,
+  factions: factionQuerySchema,
+  faction_detail: z.strictObject({ id: z.uuid() }),
+  faction_trash: trashQuerySchema,
+  propose_faction: z.strictObject({
+    ...proposal,
+    change: factionChangeSchema,
+  }),
+  propose_faction_image: picture,
 };
 const descriptions = {
+  faction_types: 'List nested faction types and their custom field definitions.',
+  factions:
+    'Search factions by name or alias and filter by status, type branch and typed fields. Returns summaries and version.',
+  faction_detail:
+    'Read a faction or type with effective fields. Lore mentions reference lore_detail IDs.',
+  faction_trash: 'Search recoverable factions and types.',
+  propose_faction:
+    'Use the factions version and a unique requestId. For creation use a lowercase UUID and create:true. Supply complete entries with aliases and status in profile. Optional founded and dissolved accept signed years or ISO dates. Restore and erase require review.',
+  propose_faction_image:
+    'Upload, crop or remove a private faction picture using the same limits as propose_lore_image.',
   location_types:
     'Read nested location types and their own field definitions. Type parents control inheritance only.',
   locations:
@@ -99,7 +119,7 @@ const descriptions = {
   lore_detail:
     'Read a type or entry with effective fields, structured mentions and local definitions.',
   lore_backlinks:
-    'List active Lore, Character and Location references to a Lore entry, identified by domain and ID.',
+    'List active Lore, Character, Location and Faction references to a Lore entry, identified by domain and ID.',
   lore_trash: 'Search recoverable types and entries with original definitions.',
   propose_lore:
     'Use version from lore_types or lore_entries. Supply a new lowercase UUID and create:true for new records. Send complete fields and values on edits. Restore may map source field IDs to target IDs. Restore and erase require review. Reuse requestId on retry.',

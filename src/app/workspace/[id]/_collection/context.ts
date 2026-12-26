@@ -1,4 +1,5 @@
 import { type MentionSource, type Domain, applyCollection, landscape } from '@/modules/universe';
+import { queryFactions } from '@/modules/faction';
 import { queryLocations } from '@/modules/location';
 import { queryCharacters, type Profile } from '@/modules/character';
 import { createContext, useContext, useSyncExternalStore } from 'react';
@@ -24,6 +25,18 @@ const collections = {
     picture: 'picture',
     examples: 'Rune or Profession',
     find: query,
+  },
+  faction: {
+    catalogue: 'Factions',
+    types: 'Faction types',
+    trash: 'Faction trash',
+    single: 'faction',
+    label: 'Faction',
+    plural: 'factions',
+    landscape: landscape.faction,
+    picture: 'picture',
+    examples: 'Kingdom or Council',
+    find: queryFactions,
   },
   location: {
     catalogue: 'Locations',

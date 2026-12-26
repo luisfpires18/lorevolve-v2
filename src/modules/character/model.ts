@@ -4,36 +4,26 @@ import {
   entryChangeSchema,
   workspaceEntrySchema,
   aliases,
+  historicalDate,
+  chronological,
   statuses,
   type Change,
   type Entry,
 } from '../lore';
 
 export { statuses };
-const when = z.union([z.iso.date(), z.string().regex(/^[+-]?\d{1,10}$/)]);
-
-function year(date: string) {
-  return Number(date[4] === '-' ? date.slice(0, 4) : date);
-}
-
-// A year is less precise than a date. Don't order two moments within a
-// year unless both specify a day, or infer an age from the system clock.
-function chronological({ birth, death }: { birth?: string; death?: string }) {
-  if (!birth || !death) return true;
-  if (year(birth) !== year(death)) return year(birth) < year(death);
-  if (birth[4] !== '-' || death[4] !== '-') return true;
-  return birth <= death;
-}
-
 export const profileSchema = z
   .strictObject({
     aliases,
     status: z.enum(statuses),
-    birth: when.optional(),
-    death: when.optional(),
+    birth: historicalDate.optional(),
+    death: historicalDate.optional(),
     age: z.int().nonnegative().optional(),
   })
-  .refine(chronological, { path: ['death'], error: 'Death cannot precede birth.' });
+  .refine(({ birth, death }) => chronological(birth, death), {
+    path: ['death'],
+    error: 'Death cannot precede birth.',
+  });
 
 export type Profile = z.infer<typeof profileSchema>;
 export type Character = Entry & { profile: Profile };

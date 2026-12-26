@@ -176,15 +176,24 @@ it('reports scoped cross-collection impact even when a Lore target is in Trash',
   const c = await saveLore(owner, id, base.version, [type, person], 'character');
   const p = await saveLore(owner, id, c.version, [type, { ...entry, description }], 'location');
   expect(p.errors).toEqual([]);
+  const faction = await saveLore(
+    owner,
+    id,
+    p.version,
+    [type, { ...person, name: 'Council' }],
+    'faction',
+  );
+  expect(faction.errors).toEqual([]);
   const rows = await incomingMentions(owner, id, term.id);
   expect(rows).toMatchObject([
     { domain: 'character', id: entry.id, name: 'Aster', target: term.id, trashed: false },
+    { domain: 'faction', id: entry.id, name: 'Council', target: term.id, trashed: false },
     { domain: 'location', id: entry.id, name: 'River', target: term.id, trashed: false },
   ]);
   expect(await incomingMentions({ id: uuid() }, id)).toEqual([]);
   expect(await incomingMentions(owner, uuid())).toEqual([]);
   expect(await incomingMentions(owner, id, uuid())).toEqual([]);
-  const trashed = await saveLore(owner, id, p.version, [{ op: 'trash', id: term.id }]);
+  const trashed = await saveLore(owner, id, faction.version, [{ op: 'trash', id: term.id }]);
   const proposal = await proposeLore(conn, {
     requestId: uuid(),
     version: trashed.version,
@@ -192,6 +201,7 @@ it('reports scoped cross-collection impact even when a Lore target is in Trash',
   });
   expect((await listChanges(owner, id)).pending[0]?.before.affected).toEqual([
     'Character · Aster',
+    'Faction · Council',
     'Location · River',
   ]);
   await decideChanges(owner, id, [proposal.id], 'reject');
@@ -199,7 +209,7 @@ it('reports scoped cross-collection impact even when a Lore target is in Trash',
   expect((await readLore(owner, id, 'location')).targets).toMatchObject([{ id: term.id }]);
   const erased = await saveLore(owner, id, restored.version, [{ op: 'erase', id: term.id }]);
   expect(erased.errors).toEqual([]);
-  for (const domain of ['character', 'location'] as const) {
+  for (const domain of ['character', 'location', 'faction'] as const) {
     const read = await readLore(owner, id, domain);
     expect(read.targets).toEqual([]);
     expect(read.state.entries[0]?.description).toEqual(description);

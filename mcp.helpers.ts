@@ -24,6 +24,12 @@ const advertised = [
   'location_trash',
   'propose_location',
   'propose_location_image',
+  'faction_types',
+  'factions',
+  'faction_detail',
+  'faction_trash',
+  'propose_faction',
+  'propose_faction_image',
 ];
 
 function checkAdvertised(tools: { name: string }[]) {

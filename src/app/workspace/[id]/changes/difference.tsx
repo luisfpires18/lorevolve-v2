@@ -124,6 +124,7 @@ function ReviewImage({
 const prefixes = {
   lore: '',
   location: 'Locations · ',
+  faction: 'Factions · ',
   character: 'Characters · ',
 } satisfies Record<Domain, string>;
 const actions = {
