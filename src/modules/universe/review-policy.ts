@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+export class RequestConflict extends Error {
+  constructor() {
+    super('Request ID already used. Check the original proposal or choose a new requestId.');
+  }
+}
+
 export function eligibleForAutomaticReview(kind: string) {
   return ['create', 'update', 'trash'].includes(kind);
 }

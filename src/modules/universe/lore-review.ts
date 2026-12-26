@@ -15,6 +15,7 @@ import {
   scoped,
 } from './review-guards';
 import { mcpConnections as c, proposals as p } from './schema';
+import { imageFingerprint, imageResult } from './image-request';
 
 type Input = { domain?: Domain; requestId: string; batchId?: string; version: number };
 type Picture = Input & { id: string; base64?: string; crop?: unknown; remove?: boolean };
@@ -181,22 +182,13 @@ export async function proposeLore(conn: Connection, input: Input & { change: Cha
 }
 
 export async function proposePicture(conn: Connection, input: Picture) {
-  const hash = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(JSON.stringify(input)),
+  // Lore was the default collection in the original MCP request shape.
+  const fingerprint = await imageFingerprint(
+    input.domain === 'lore' ? { ...input, domain: undefined } : input,
   );
-  const fingerprint = btoa(String.fromCharCode(...new Uint8Array(hash)));
+  const kind = (input.domain ?? 'lore') + '.image';
   const prior = await byRequest(conn, input);
-  if (prior) {
-    if (
-      prior.kind !== (input.domain ?? 'lore') + '.image' ||
-      (JSON.parse(prior.before) as { fingerprint?: string }).fingerprint !== fingerprint ||
-      prior.version !== input.version ||
-      (JSON.parse(prior.after) as Change).id !== input.id
-    )
-      throw new Error('Request already used.');
-    return summary(prior);
-  }
+  if (prior) return imageResult(prior, fingerprint, kind, input);
   const { state, version } = await current(conn, input.domain);
   const item = state.entries.find((e) => e.id === input.id && !e.trashed);
   if (!item || version !== input.version) throw new Error('Entry unavailable.');
@@ -206,7 +198,7 @@ export async function proposePicture(conn: Connection, input: Picture) {
     : await stageLoreImage(id, item.image, { ...input, landscape: input.domain === 'location' });
   try {
     const row = await submit(conn, input, { op: 'image', id: item.id, image }, fingerprint);
-    return summary(row);
+    return imageResult(row, fingerprint, kind, input);
   } finally {
     const keys = [item.image, image].filter((k): k is string => !!k);
     await cleanupLoreImages(id, () => loreImageReferences(actor(conn), id), keys);
@@ -229,15 +221,19 @@ export async function decideLore(row: Proposal, decisionId: string) {
   if (change.op === 'image' && change.image && !(await verifyLoreImage(universeId, change.image)))
     throw new Error('Missing image.');
   const state = previewLore(base, change);
-  await db.batch([update, ...mutations(conn, decisionId, version, state, change.id, base.domain)]);
-  if (change.op === 'erase') await cleanProposal({ ...row, status: 'approved' });
+  const [, , , pending] = await db.batch([
+    update,
+    ...mutations(conn, decisionId, version, state, change.id, base.domain),
+  ]);
+  if (change.op === 'erase') await cleanProposal({ ...row, status: 'approved' }, pending);
 }
 
-export async function cleanProposal(row: Proposal) {
+export async function cleanProposal(row: Proposal, pending: { key: string }[] = []) {
   if (!/[.](image|erase)$/.test(row.kind) || row.status === 'pending') return;
   const keys = [row.before, row.after]
     .map((raw) => (JSON.parse(raw) as { image?: string }).image)
     .filter((k): k is string => !!k);
+  keys.push(...pending.map((item) => item.key));
   const id = row.universeId;
   if (keys.length)
     await cleanupLoreImages(id, () => loreImageReferences({ id: row.actorId }, id), keys);

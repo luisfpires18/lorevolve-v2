@@ -1,11 +1,15 @@
 import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
 import { stagePicture, decodePicture } from '../../platform/private.server';
 import { db } from '../../platform/db';
 import { files } from '../../platform/files';
 import { imagePath, sweepUniverseMedia } from './media-sweep';
 import { readUniverse } from './operations';
-import { proposeCover } from './review';
-import { universes } from './schema';
+import { proposeMedia } from './review';
+import { imageFingerprint, imageResult } from './image-request';
+import { lookup } from './review-guards';
+import { RequestFields } from './review-policy';
+import { universes, proposals } from './schema';
 
 export { readUniverseImage } from './media-sweep';
 
@@ -63,19 +67,15 @@ export async function proposeUniverseImage(
   const actor = { id: connection.ownerId };
   const id = connection.universeId;
   if (!(await readUniverse(actor, id))) throw new Error('Universe unavailable.');
-  const key = await stagePicture(
-    imagePath(id, ''),
-    input.kind,
-    decodePicture(input.base64),
-    input.crop,
-    files,
-  );
-  const result = await proposeCover(connection, {
-    version: input.version,
-    requestId: input.requestId,
-    batchId: input.batchId,
-    patch: input.kind === 'cover' ? { coverKey: key } : { iconKey: key },
-  });
-  await sweepUniverseMedia(actor, id, key);
-  return result;
+  const request = z.object(RequestFields).parse(input);
+  const { kind, base64, crop } = input;
+  const fingerprint = await imageFingerprint({ ...request, kind, base64, crop });
+  const prior = await lookup(connection, eq(proposals.requestId, request.requestId));
+  if (prior) return imageResult(prior, fingerprint, 'update', request);
+  const key = await stagePicture(imagePath(id, ''), kind, decodePicture(base64), crop, files);
+  try {
+    return await proposeMedia(connection, { ...request, fingerprint, patch: patch(kind, key) });
+  } finally {
+    await sweepUniverseMedia(actor, id, key);
+  }
 }

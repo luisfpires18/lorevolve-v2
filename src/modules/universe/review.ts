@@ -16,11 +16,12 @@ import {
 import { decideLore, cleanProposal } from './lore-review';
 import { MetadataPatch } from './metadata';
 import { sweepUniverseMedia, universeImageExists } from './media-sweep';
-import { MediaPatch, RequestFields } from './review-policy';
+import { MediaPatch, RequestFields, RequestConflict } from './review-policy';
+import { imageResult } from './image-request';
 import { universes as u, proposals as p, mcpConnections as c } from './schema';
 
 const Edit = z.strictObject({ ...RequestFields, patch: MetadataPatch });
-const Upload = z.strictObject({ ...RequestFields, patch: MediaPatch });
+const Upload = z.strictObject({ ...RequestFields, patch: MediaPatch, fingerprint: z.string() });
 type Request = z.infer<typeof Edit> | z.infer<typeof Upload>;
 export async function setAutoApprove(actor: Actor, id: string, enabled: boolean) {
   const rows = await db
@@ -61,7 +62,7 @@ export async function changeStatus(conn: Connection, id: string) {
 export function proposeChange(conn: Connection, input: unknown) {
   return propose(conn, Edit.parse(input));
 }
-export function proposeCover(conn: Connection, input: unknown) {
+export function proposeMedia(conn: Connection, input: unknown) {
   return propose(conn, Upload.parse(input));
 }
 
@@ -117,20 +118,22 @@ async function propose(conn: Connection, input: Request) {
       kind: 'update',
       batchId: input.batchId ?? id,
       createdAt: now,
-      before: JSON.stringify(before),
+      before: JSON.stringify(
+        'fingerprint' in input ? { ...before, fingerprint: input.fingerprint } : before,
+      ),
       after: JSON.stringify(patch),
       status,
       decidedAt: sql`case when (${status})='pending' then null else ${now} end`,
     })
     .onConflictDoNothing({ target: [p.connectionId, p.requestId] });
   await db.batch([insert, apply(conn, patch, decisionId)]);
-  return savedResult(conn, requestId, patch);
+  return savedResult(conn, input);
 }
-async function savedResult(conn: Connection, requestId: string, patch: Request['patch']) {
-  const saved = await lookup(conn, eq(p.requestId, requestId));
+async function savedResult(conn: Connection, input: Request) {
+  const saved = await lookup(conn, eq(p.requestId, input.requestId));
   if (!saved) throw new Error('Connection unavailable');
-  if (!MediaPatch.safeParse(patch).success && saved.after !== JSON.stringify(patch))
-    throw new Error('Request ID already used');
+  if ('fingerprint' in input) return imageResult(saved, input.fingerprint, 'update', input);
+  if (saved.after !== JSON.stringify(input.patch)) throw new RequestConflict();
   await cleanup(saved);
   return summary(saved);
 }
