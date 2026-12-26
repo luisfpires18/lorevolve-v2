@@ -299,8 +299,8 @@ for (const theme of ['light', 'dark'] as const) {
   test(`shared type editor matches its mobile baseline (${theme})`, async ({ page }) => {
     test.skip(process.platform !== 'linux', 'visual baselines are Linux only');
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-    await page.setViewportSize({ width: 390, height: 844 });
     await startType(page);
+    await page.setViewportSize({ width: 390, height: 844 });
     await button(page, 'Add field').click();
     await page.getByLabel('Field name').fill('Guild');
     await button(page, 'Save type').click();
