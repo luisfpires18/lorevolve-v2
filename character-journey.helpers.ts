@@ -1,7 +1,7 @@
 import { randomUUID as uuid } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
-import { toggleApproval } from './mcp.helpers';
+import { toggleApproval } from './mcp.helpers.ts';
 import type { journey } from './lore-journey.helpers';
 
 type Journey = ReturnType<typeof journey>;
