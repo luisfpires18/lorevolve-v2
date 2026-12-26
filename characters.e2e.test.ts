@@ -284,3 +284,35 @@ test('removing a saved character-only field keeps the rest of the draft', async 
   await expect(page.getByLabel('test', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Field name')).toHaveCount(0);
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`shared entry editor matches its desktop baseline (${theme})`, async ({ page }) => {
+    test.skip(process.platform !== 'linux', 'visual baselines are Linux only');
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await create(page);
+    await link(page, 'Edit character').click();
+    await expect(page.getByLabel('Character name')).toHaveValue('Aster Reed');
+    await editorSnapshot(page, `entry-${theme}-1440`);
+  });
+
+  test(`shared type editor matches its mobile baseline (${theme})`, async ({ page }) => {
+    test.skip(process.platform !== 'linux', 'visual baselines are Linux only');
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await startType(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await button(page, 'Add field').click();
+    await page.getByLabel('Field name').fill('Guild');
+    await button(page, 'Save type').click();
+    await page.getByRole('link', { name: /^Archivist 1 field/ }).click();
+    await expect(page.getByLabel('Field name')).toHaveValue('Guild');
+    await editorSnapshot(page, `type-${theme}-390`);
+  });
+}
+
+async function editorSnapshot(page: Page, name: string) {
+  const editor = page.locator('.entry-page');
+  await page.evaluate(() => document.fonts.ready);
+  await page.mouse.move(0, 0);
+  await expect(editor).toHaveScreenshot(name + '.png', { animations: 'disabled' });
+}
