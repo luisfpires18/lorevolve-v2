@@ -102,7 +102,7 @@ export const locationQuerySchema = querySchema.extend({
   parentId: key.nullable().optional(),
   ancestorId: key.optional(),
 });
-export function queryLocations(state: Lore, input: z.infer<typeof locationQuerySchema>) {
+export function queryLocations(state: Lore, input: unknown) {
   const { q = '', status, parentId, ancestorId, ...filters } = locationQuerySchema.parse(input);
   const term = folded(q);
   for (const id of [parentId, ancestorId]) {

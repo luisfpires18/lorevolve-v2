@@ -217,7 +217,7 @@ export async function saveLore(
 ) {
   const schema = schemas[domainSchema.parse(domain)];
   const warning = selectionWarning(Array.isArray(input) ? input.length : 0);
-  if (warning) return { ...(await readLore(actor, id, domain)), errors: [warning] };
+  if (warning) return { ...(await readCollection(actor, id, domain)), errors: [warning] };
   const changes = z.array(schema).min(1).parse(input);
   const errors: string[] = [];
   let current = await snapshot(actor, id, domain);
@@ -237,7 +237,7 @@ export async function saveLore(
     return { state, version, errors };
   } catch {
     return {
-      ...(await readLore(actor, id, domain)),
+      ...(await readCollection(actor, id, domain)),
       errors: [
         ...errors,
         'Could not confirm all changes. Check Trash and the latest records before retrying.',

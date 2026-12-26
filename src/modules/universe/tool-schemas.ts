@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { ENTRY_MAX_BYTES } from '../../media/limits';
+import { RequestFields } from './review-policy';
+import { ENTRY_MAX_BYTES, PICTURE_MAX_BYTES } from '../../media/limits';
 import { characterChangeSchema, characterQuerySchema, statuses } from '../character';
 import { locationChangeSchema, locationQuerySchema } from '../location';
 import { querySchema, trashQuerySchema, typeQuerySchema, changeSchema } from '../lore';
 import { MetadataPatch } from './metadata';
+// Collection IDs already in storage retain their exact spelling on retry.
 const key = z.string().min(1).max(96);
-const proposal = { requestId: key, batchId: key.optional(), version: z.int().nonnegative() };
+const proposal = { requestId: key, batchId: key.optional(), version: RequestFields.version };
 const fraction = z.number().min(0).max(1);
 export const picture = z
   .strictObject({
@@ -26,12 +28,15 @@ export const picture = z
   );
 export const schemas = {
   current_universe: z.strictObject({}),
-  propose_change: z.strictObject({ ...proposal, patch: MetadataPatch }),
+  propose_change: z.strictObject({ ...RequestFields, patch: MetadataPatch }),
   change_status: z.strictObject({ id: z.uuid() }),
   propose_image: z.strictObject({
-    ...proposal,
+    ...RequestFields,
     kind: z.enum(['cover', 'icon']),
-    base64: z.string().min(1).max(2796204),
+    base64: z
+      .string()
+      .min(1)
+      .max(Math.ceil(PICTURE_MAX_BYTES / 3) * 4),
     crop: z
       .strictObject({ x: fraction, y: fraction, width: fraction, height: fraction })
       .optional(),
@@ -41,7 +46,7 @@ export const schemas = {
   lore_detail: z.strictObject({ id: z.uuid() }),
   lore_backlinks: z.strictObject({ id: z.uuid() }),
   lore_trash: trashQuerySchema,
-  propose_lore: z.strictObject({ ...proposal, version: z.int().positive(), change: changeSchema }),
+  propose_lore: z.strictObject({ ...proposal, change: changeSchema }),
   propose_lore_image: picture,
   character_types: typeQuerySchema,
   characters: characterQuerySchema,
@@ -49,7 +54,6 @@ export const schemas = {
   character_trash: trashQuerySchema,
   propose_character: z.strictObject({
     ...proposal,
-    version: z.int().positive(),
     change: characterChangeSchema,
   }),
   propose_character_image: picture,
@@ -59,7 +63,6 @@ export const schemas = {
   location_trash: trashQuerySchema,
   propose_location: z.strictObject({
     ...proposal,
-    version: z.int().positive(),
     change: locationChangeSchema,
   }),
   propose_location_image: picture,
