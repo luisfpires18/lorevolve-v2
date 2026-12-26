@@ -60,7 +60,7 @@ for (const [section, subject] of [
       await expect(type).toHaveValue('Draft');
       expect(await promptFor(page, cancel, true)).toBe('confirm');
       await expect(link(page, 'Original 0 fields')).toBeVisible();
-      await link(page, 'Back to ' + section.toLowerCase()).click();
+      await link(page, 'All ' + (section === 'Lore' ? 'entries' : section.toLowerCase())).click();
       await link(page, 'New ' + subject).click();
       const name = page.getByRole('textbox', { name: subject + ' name', exact: false });
       await name.fill('Aster');

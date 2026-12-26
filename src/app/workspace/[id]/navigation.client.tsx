@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import { UniversePicture, type Identity } from '../universe-picture.client';
-import { useLocation } from './_collection/context';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,21 +10,10 @@ import { Button } from '../../../ui/button';
 import { destinations, collectionPaths } from './destinations';
 import { Icon } from '../../../ui/icon';
 
-function sectionHash(route: string) {
-  const section = route.split('/')[0];
-  if (section === 'type' || section === 'types' || section === 'new-type') return '#types';
-  if (section === 'trash' || section === 'restore') return '#trash';
-  return '';
-}
-
 function Navigation({ universe, close }: { universe: Identity; close?: () => void }) {
   const base = '/workspace/' + universe.id;
   const path = usePathname();
-  const route = useLocation();
-  const collection =
-    Object.values(collectionPaths).find((suffix) => path === base + suffix) ?? collectionPaths.lore;
-  const browsing = path === base + collection;
-  const current = browsing ? path + sectionHash(route) : path;
+  const browsing = Object.values(collectionPaths).some((suffix) => path === base + suffix);
   return (
     <nav aria-label="Universe" className="flex flex-col gap-1">
       <Link
@@ -44,12 +32,8 @@ function Navigation({ universe, close }: { universe: Identity; close?: () => voi
         <Icon path="m7 9 5-5 5 5m-10 6 5 5 5-5" />
       </Link>
       {destinations.map(([suffix, label, icon]) => {
-        const target = suffix.replace('/lore#', collection + '#');
-        const active = current === base + target;
-        const hash =
-          browsing && target.startsWith(collection)
-            ? target.slice(collection.length) || '#catalogue'
-            : '';
+        const active = path === base + suffix;
+        const hash = browsing && active ? '#catalogue' : '';
         const Item = hash ? 'a' : Link;
         return (
           <div key={suffix}>

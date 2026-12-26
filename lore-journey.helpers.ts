@@ -199,7 +199,7 @@ async function browser(j: Journey, s: Samples) {
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 15000 });
   expect((await call('lore_detail', { id: s.blade.id })).name).toBe(name);
   await j.article();
-  await page.getByRole('link', { name: 'Back to lore' }).click();
+  await page.getByRole('link', { name: 'All entries' }).click();
   await expect(page.getByLabel('Search lore')).toHaveValue('watch');
   await expect(btn('Preview ' + name)).toBeVisible();
   console.log('UI filters and MCP agree. Preview, picture, editing and return passed.');

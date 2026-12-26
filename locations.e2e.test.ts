@@ -40,7 +40,7 @@ async function setup(page: Page) {
   await expect(actions).toHaveCSS('position', 'sticky');
   await check(page, 'type-1440-dark');
   await link(page, 'Cancel').click();
-  await link(page, 'Back to locations').click();
+  await link(page, 'All locations').click();
 }
 
 async function add(page: Page, name: string, inside?: string) {
@@ -67,9 +67,9 @@ async function add(page: Page, name: string, inside?: string) {
 
 async function geography(page: Page) {
   await add(page, 'Island');
-  await link(page, 'Back to locations').click();
+  await link(page, 'All locations').click();
   await add(page, 'Cliff', 'Island');
-  await link(page, 'Back to locations').click();
+  await link(page, 'All locations').click();
   await add(page, 'Beacon', 'Cliff');
   const path = page.getByRole('navigation', { name: 'Parent locations' });
   await expect(path.getByRole('link')).toHaveText(['Island', 'Cliff']);
@@ -97,7 +97,7 @@ async function geography(page: Page) {
 }
 
 async function filter(page: Page) {
-  await link(page, 'Back to locations').click();
+  await link(page, 'All locations').click();
   const image = preview(page, 'Beacon').locator('img');
   await expect
     .poll(() =>
@@ -141,7 +141,7 @@ async function recover(page: Page) {
   await link(page, 'Restore').click();
   await button(page, 'Confirm restore').click();
   await expect(page.getByText(/Trash is empty/)).toBeVisible();
-  await link(page, 'Back to locations').click();
+  await link(page, 'All locations').click();
   await preview(page, 'Beacon').click();
   await expect(
     page.getByRole('navigation', { name: 'Parent locations' }).getByRole('link'),
@@ -155,14 +155,14 @@ async function browseTree(page: Page) {
   for (const name of chain.slice(1)) {
     await add(page, name, previous);
     previous = name;
-    if (name !== 'Drawer') await link(page, 'Back to locations').click();
+    if (name !== 'Drawer') await link(page, 'All locations').click();
   }
   await expect(
     page.getByRole('navigation', { name: 'Parent locations' }).getByRole('link'),
   ).toHaveCount(8);
   await page.setViewportSize({ width: 320, height: 820 });
   await check(page, 'hierarchy-320-dark');
-  await link(page, 'Back to locations').click();
+  await link(page, 'All locations').click();
   await crossPage(page);
   await page.getByLabel('Items per page').selectOption('48');
   await expect(page.getByLabel('Items per page')).toHaveValue('48');

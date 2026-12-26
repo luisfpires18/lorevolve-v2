@@ -37,9 +37,10 @@ export function Types() {
   const branches = typeTree(active, search, order);
   return (
     <>
-      <CatalogueTitle route="types" total={active.length}>
+      <CatalogueTitle route="types">
         <NewLink href="#new-type">New type</NewLink>
       </CatalogueTitle>
+      <h2 data-view-title>{labels.types}</h2>
       {active.length > 0 && (
         <CollectionTools>
           <SearchField
@@ -61,7 +62,7 @@ export function Types() {
       )}
       {!active.length ? (
         <p className="text-muted">
-          Create your first type, such as {labels.examples}, before adding {labels.plural}.
+          Create a type such as {labels.examples} to define the fields your {labels.plural} share.
         </p>
       ) : !branches.size ? (
         <p role="status" className="text-muted">

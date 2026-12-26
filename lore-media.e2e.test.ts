@@ -14,7 +14,7 @@ async function setup(page: Page) {
   await page.getByLabel('Type name').fill('Rune');
   await page.getByRole('button', { name: 'Save type' }).click();
   await expect(page.getByRole('heading', { name: 'Lore types' })).toBeVisible();
-  await link('Back to lore').click();
+  await link('All entries').click();
   await link('New entry').click();
   await page.getByLabel('Entry name').fill('Seal of the ebb tide');
   await page.getByRole('combobox', { name: 'Type', exact: true }).selectOption({ label: 'Rune' });
