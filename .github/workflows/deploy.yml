@@ -5,6 +5,11 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      extended:
+        type: boolean
+        description: Run the 101-record bulk and history checks on disposable data
+        default: false
 
 permissions:
   contents: read
@@ -51,6 +56,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: pnpm exec node tooling/dev-accounts.mjs create
       - name: Exercise browser and MCP through the public dev origin
+        env:
+          BULK_EVIDENCE: lore-evidence
+          EXTENDED_CHECKS: ${{ inputs.extended && 'true' || 'false' }}
         run: node tooling/dev-journey.mjs
       - name: Remove only this run's disposable data
         if: always() && steps.provision.outcome == 'success'
