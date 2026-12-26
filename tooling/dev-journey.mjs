@@ -1,3 +1,4 @@
+import { extendedChecks } from './dev-extended.mjs';
 import { chromium, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -229,6 +230,9 @@ async function journey() {
   await a.getByRole('button', { name: 'Revoke access' }).click();
   await expect(a.getByText('No clients have access.')).toBeVisible();
   await referenceClient.expectDenied();
+  if (process.env.EXTENDED_CHECKS === 'true') {
+    await extendedChecks(a, await create(a, 'Bulk fixtures', true));
+  }
   await a.goto(path + '/connections');
   await a.getByRole('button', { name: 'Revoke access' }).click();
   await expect(a.getByText('No clients have access.')).toBeVisible();
