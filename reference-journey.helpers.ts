@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
-import { type connectMcp, toggleApproval } from './mcp.helpers';
+import { type connectMcp, toggleApproval } from './mcp.helpers.ts';
 
 type Call = Awaited<ReturnType<typeof connectMcp>>;
 

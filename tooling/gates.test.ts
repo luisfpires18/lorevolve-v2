@@ -1,4 +1,5 @@
 // Proves the quality gates reject what AGENTS.md forbids. Fixtures live in tooling/fixtures.
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { cruise, type IConfiguration } from 'dependency-cruiser';
@@ -8,6 +9,18 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 const root = path.resolve(import.meta.dirname, '..');
 const depConfig = createRequire(import.meta.url)('../.dependency-cruiser.cjs') as IConfiguration;
+
+it('loads shared dev helpers under native Node without the Playwright transformer', () => {
+  execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      "import './character-journey.helpers.ts'; import './reference-journey.helpers.ts'; import './tooling/dev-extended.mjs';",
+    ],
+    { cwd: root },
+  );
+});
 
 async function dependencyViolations(tree: 'bad' | 'good'): Promise<string[]> {
   const result = await cruise(['src'], {
