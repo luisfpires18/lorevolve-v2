@@ -1,11 +1,11 @@
-import { locationUsesImage } from '../location/server';
-import { characterUsesImage } from '../character/server';
+import { domainSchema, type Domain, landscape } from './collections';
+import { storage } from './collection-storage';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import { proposals as p } from './schema';
 import { readUniverse } from './operations';
-import { cleanupLoreImages, entryUsesImage, readLoreImage, stageLoreImage } from '../lore/server';
-import { type Domain, readLore, saveLoreImage, loreImageReferences } from './lore';
+import { cleanupLoreImages, readLoreImage, stageLoreImage } from '../lore/server';
+import { readLore, saveLoreImage, loreImageReferences } from './lore';
 
 type Actor = { id: string };
 
@@ -15,7 +15,9 @@ export async function readEntryPicture(
   key: string,
   source: boolean,
   entryId?: string,
+  domain: Domain = 'lore',
 ) {
+  const collection = storage[domainSchema.parse(domain)];
   return readLoreImage(id, key, source, async () => {
     if (!(await readUniverse(actor, id))) return false;
     if (entryId === undefined) {
@@ -27,7 +29,7 @@ export async function readEntryPicture(
             eq(p.actorId, actor.id),
             eq(p.universeId, id),
             eq(p.status, 'pending'),
-            sql`${p.kind} in ('lore.image','character.image','location.image')`,
+            eq(p.kind, domain + '.image'),
             sql`json_extract(${p.after},'$.image')=${key}`,
           ),
         )
@@ -35,11 +37,7 @@ export async function readEntryPicture(
         .get();
       if (pending) return true;
     }
-    return (
-      (await entryUsesImage(actor.id, id, key, entryId)) ||
-      (await characterUsesImage(actor.id, id, key, entryId)) ||
-      locationUsesImage(actor.id, id, key, entryId)
-    );
+    return collection.usesImage(actor.id, id, key, entryId);
   });
 }
 
@@ -60,7 +58,7 @@ export async function publishEntryPicture(
       ? await stageLoreImage(id, entry.image, {
           bytes: bytes ?? undefined,
           crop,
-          landscape: domain === 'location',
+          landscape: landscape[domain],
         })
       : null;
   const candidates = [entry.image, image].filter((key): key is string => key !== null);

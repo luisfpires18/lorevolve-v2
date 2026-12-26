@@ -1,4 +1,5 @@
 import { useCollection } from './context';
+import { useDraftWarning } from './draft';
 import { useRef, type ReactNode } from 'react';
 import { CollectionHeader } from '../../../../ui/collection';
 import { Notice } from '../../../../ui/notice';
@@ -62,6 +63,7 @@ export function EditActions({
   disabled: boolean;
 }) {
   const notice = useRef<HTMLParagraphElement>(null);
+  useDraftWarning(dirty, subject);
   const invalid = invalidFields || !!warning;
   return (
     <>

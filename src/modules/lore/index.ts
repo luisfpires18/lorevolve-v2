@@ -4,11 +4,13 @@ export {
   workspaceEntrySchema,
   workspaceChangeSchema,
   collectionChanges,
+  selectionWarning,
   type Change,
   type Definition,
   type Entry,
   type Lore,
   type LoreType,
+  type MentionTarget,
 } from './model';
 export { descendants, effectiveFields } from './hierarchy';
 export {

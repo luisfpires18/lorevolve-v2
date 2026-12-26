@@ -320,6 +320,7 @@ async function conflict(page: Page) {
   await expect(button(page, 'Save entry')).toBeDisabled();
   await expect(page.getByLabel('Origin')).toHaveValue('Glass court');
   await shot(page, 'conflict');
+  page.once('dialog', async (dialog) => dialog.accept());
   await button(page, 'Reload latest version').click();
   await expect(page.getByLabel('Origin')).toHaveValue('Winter court');
   await link(page, 'Back to lore').click();
@@ -405,6 +406,7 @@ test('keyboard drafting, cancelled navigation and inherited changes keep the sav
   await shot(page, 'type-inherited-320');
   await page.getByLabel('Parent type').selectOption({ label: 'Profession' });
   await expect(button(page, 'Save type')).toBeDisabled();
+  page.once('dialog', async (dialog) => dialog.accept());
   await link(page, 'Back to lore').click();
   await button(page, 'Preview Crescent').click();
   await expect(page.getByText('Northern sea')).toBeVisible();

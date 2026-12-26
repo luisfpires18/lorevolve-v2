@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { domainSchema } from '@/modules/universe';
 import { getActor } from '../../../../../modules/account/server';
 import { publishEntryPicture, readEntryPicture } from '../../../../../modules/universe/server';
 import { pictureResponse } from '../../../../../media/response.server';
@@ -14,15 +15,18 @@ export async function GET(request: Request, context: Context) {
   const search = new URL(request.url).searchParams;
   const source = search.get('source') === '1';
   const entryId = search.get('entry') ?? undefined;
+  const domain = domainSchema.safeParse(search.get('domain') ?? 'lore');
   const object =
-    actor && (await readEntryPicture(actor, id, key, source, entryId).catch(() => null));
+    actor && domain.success
+      ? await readEntryPicture(actor, id, key, source, entryId, domain.data).catch(() => null)
+      : null;
   return pictureResponse(object);
 }
 
 const params = z.object({
   id: z.uuid(),
   key: z.uuid(),
-  domain: z.enum(['lore', 'character', 'location']),
+  domain: domainSchema,
   action: z.enum(['save', 'remove']),
   version: z.coerce.number().int().nonnegative(),
 });

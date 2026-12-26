@@ -1,3 +1,4 @@
+import { incomingMentions } from './mentions';
 import { schemas, picture, tools } from './tool-schemas';
 import { queryCharacters, characterQuerySchema } from '../character';
 import { ancestors, children, queryLocations, locationQuerySchema } from '../location';
@@ -14,11 +15,13 @@ import {
   type Entry,
   type Lore,
 } from '../lore';
-import { readLore } from './lore';
+import type { Domain } from './collections';
+import { readCollection } from './lore';
 import { proposeLore, proposePicture } from './lore-review';
 import { type Universe } from './metadata';
 import { proposeChange, changeStatus } from './review';
 import { proposeUniverseImage } from './media';
+import { RequestConflict } from './review-policy';
 
 type Context = {
   connection: { id: string; ownerId: string; universeId: string };
@@ -46,9 +49,40 @@ function detail(state: Lore, id: string) {
   };
 }
 
-const collectionFor = (name: string) =>
-  name.startsWith('location') ? 'location' : name.startsWith('character') ? 'character' : 'lore';
-function profileRead(state: Lore, version: number, name: keyof typeof schemas, args: unknown) {
+type CollectionTool = Exclude<
+  keyof typeof schemas,
+  'current_universe' | 'propose_change' | 'change_status' | 'propose_image'
+>;
+type ReadTool = Exclude<CollectionTool, `propose_${string}`>;
+
+const toolDomains = {
+  lore_types: 'lore',
+  lore_entries: 'lore',
+  lore_detail: 'lore',
+  lore_backlinks: 'lore',
+  lore_trash: 'lore',
+  propose_lore: 'lore',
+  propose_lore_image: 'lore',
+  character_types: 'character',
+  characters: 'character',
+  character_detail: 'character',
+  character_trash: 'character',
+  propose_character: 'character',
+  propose_character_image: 'character',
+  location_types: 'location',
+  locations: 'location',
+  location_detail: 'location',
+  location_trash: 'location',
+  propose_location: 'location',
+  propose_location_image: 'location',
+} as const satisfies Record<CollectionTool, Domain>;
+
+function profileRead(
+  state: Lore,
+  version: number,
+  name: 'characters' | 'locations' | 'location_detail',
+  args: unknown,
+) {
   if (name === 'locations' || name === 'characters') {
     const page =
       name === 'locations'
@@ -65,27 +99,26 @@ function profileRead(state: Lore, version: number, name: keyof typeof schemas, a
       })),
     };
   }
-  if (name === 'location_detail') {
-    const { id } = schemas.location_detail.parse(args);
-    return {
-      version,
-      ...detail(state, id),
-      ancestors: ancestors(state, id).map(summary),
-      children: children(state, id).map(summary),
-    };
-  }
-
-  throw new Error('Unknown read.');
+  const { id } = schemas.location_detail.parse(args);
+  return {
+    version,
+    ...detail(state, id),
+    ancestors: ancestors(state, id).map(summary),
+    children: children(state, id).map(summary),
+  };
 }
-async function reads(connection: Context['connection'], name: keyof typeof schemas, args: unknown) {
-  const domain = collectionFor(name);
-  const { version, state } = await readLore(
+
+function isTypeList(name: ReadTool) {
+  return name === 'lore_types' || name === 'character_types' || name === 'location_types';
+}
+async function reads(connection: Context['connection'], name: ReadTool, args: unknown) {
+  const domain = toolDomains[name];
+  const { version, state } = await readCollection(
     { id: connection.ownerId },
     connection.universeId,
     domain,
   );
-  if (name.endsWith('_types'))
-    return { version, ...queryTypes(state, typeQuerySchema.parse(args)) };
+  if (isTypeList(name)) return { version, ...queryTypes(state, typeQuerySchema.parse(args)) };
   switch (name) {
     case 'lore_entries': {
       const page = query(state, querySchema.parse(args));
@@ -94,11 +127,21 @@ async function reads(connection: Context['connection'], name: keyof typeof schem
     case 'character_detail':
     case 'lore_detail':
       return { version, ...detail(state, schemas.lore_detail.parse(args).id) };
-    case 'lore_backlinks':
-      return {
-        version,
-        items: backlinks(state, schemas.lore_backlinks.parse(args).id).map(summary),
-      };
+    case 'lore_backlinks': {
+      const { id } = schemas.lore_backlinks.parse(args);
+      if (!state.entries.some((entry) => entry.id === id && !entry.trashed))
+        return { version, items: [] };
+      const incoming = await incomingMentions(
+        { id: connection.ownerId },
+        connection.universeId,
+        id,
+      );
+      const local = backlinks(state, id).map((item) => ({ ...summary(item), domain: 'lore' }));
+      const external = incoming
+        .filter((item) => !item.trashed)
+        .map(({ domain, id, name, typeId, hasImage }) => ({ domain, id, name, typeId, hasImage }));
+      return { version, items: [...local, ...external] };
+    }
     case 'location_trash':
     case 'character_trash':
     case 'lore_trash': {
@@ -127,17 +170,16 @@ async function execute(
   if (isCollectionProposal(name))
     return proposeLore(connection, {
       ...schemas[name].parse(args),
-      domain: collectionFor(name.replace('propose_', '')),
+      domain: toolDomains[name],
     });
   switch (name) {
+    case 'propose_lore_image':
     case 'propose_location_image':
     case 'propose_character_image':
       return proposePicture(connection, {
         ...picture.parse(args),
-        domain: collectionFor(name.replace('propose_', '')),
+        domain: toolDomains[name],
       });
-    case 'propose_lore_image':
-      return proposePicture(connection, picture.parse(args));
     default:
       return reads(connection, name, args);
     case 'current_universe': {
@@ -198,6 +240,8 @@ async function invoke(context: Context, params: unknown) {
 
     return { result: { content: [{ type: 'text', text: JSON.stringify(output) }] } };
   } catch (reason) {
+    if (reason instanceof RequestConflict)
+      return { result: { isError: true, content: [{ type: 'text', text: reason.message }] } };
     if (reason instanceof z.ZodError)
       return error(
         -32602,

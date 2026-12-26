@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Button } from '@/ui/button';
+import { Button, ButtonLink } from '@/ui/button';
 import { Checkbox, SelectRow } from '@/ui/checkbox';
 import { useHydrated } from '@/ui/use-hydrated';
 import { Notice } from '@/ui/notice';
@@ -10,7 +10,12 @@ import { changeTitle, Difference, type Proposal } from './difference';
 type Decision = 'approve' | 'reject';
 interface Props {
   universe: string;
-  changes: Proposal[];
+  changes: {
+    pending: Proposal[];
+    history: Proposal[];
+    newer?: string;
+    older?: string;
+  };
   automatic: boolean;
   decide: (ids: string[], decision: Decision) => Promise<{ id: string; status: string }[]>;
   save: (enabled: boolean) => Promise<void>;
@@ -54,6 +59,39 @@ function Actions({
   );
 }
 
+function History({ universe, changes }: Pick<Props, 'universe' | 'changes'>) {
+  const { history, newer, older } = changes;
+  if (!history.length) return null;
+  const page = (cursor: string) =>
+    '/workspace/' + universe + '/changes?history=' + cursor + '#history';
+  return (
+    <section aria-labelledby="history">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+        <h2 id="history">History</h2>
+        {(newer || older) && (
+          <nav aria-label="History pages" className="flex flex-wrap gap-2">
+            {newer && (
+              <ButtonLink href={page(newer)} variant="secondary" prefetch={false}>
+                Newer changes
+              </ButtonLink>
+            )}
+            {older && (
+              <ButtonLink href={page(older)} variant="secondary" prefetch={false}>
+                Older changes
+              </ButtonLink>
+            )}
+          </nav>
+        )}
+      </div>
+      {history.map((item) => (
+        <article key={item.id} className="border-b border-border">
+          <Difference item={item} universe={universe} />
+        </article>
+      ))}
+    </section>
+  );
+}
+
 export function Changes({ universe, changes, automatic, decide, save }: Props) {
   const [selected, select] = useState<string[]>([]);
   const [failed, setFailed] = useState<string[]>([]);
@@ -61,8 +99,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
   const [error, setError] = useState('');
   const hydrated = useHydrated();
   const [busy, start] = useTransition();
-  const pending = changes.filter((c) => c.status === 'pending');
-  const history = changes.filter((c) => c.status !== 'pending');
+  const { pending } = changes;
   const ids = pending.map((c) => c.id);
   const chosen = pending.filter((item) => selected.includes(item.id));
   const chosenIds = chosen.map((item) => item.id);
@@ -182,16 +219,7 @@ export function Changes({ universe, changes, automatic, decide, save }: Props) {
             </article>
           ))}
         </fieldset>
-        {history.length > 0 && (
-          <section>
-            <h2 className="pt-4">History</h2>
-            {history.map((item) => (
-              <article key={item.id} className="border-b border-border">
-                <Difference item={item} universe={universe} />
-              </article>
-            ))}
-          </section>
-        )}
+        <History universe={universe} changes={changes} />
       </div>
     </div>
   );

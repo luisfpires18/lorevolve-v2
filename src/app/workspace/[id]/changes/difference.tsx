@@ -1,3 +1,4 @@
+import { type Domain, parseCollectionKind } from '@/modules/universe';
 import type { Definition, Entry } from '../../../../modules/lore';
 export interface Proposal {
   id: string;
@@ -10,6 +11,7 @@ export interface Proposal {
 }
 
 function Value({
+  domain,
   field,
   value,
   universe,
@@ -19,13 +21,14 @@ function Value({
   field: string;
   value: unknown;
   universe: string;
+  domain?: Domain;
   preview: boolean;
   labels: Record<string, string>;
 }) {
   if (value == null || value === '') return <span className="text-muted">None</span>;
   if (field === 'coverKey' || field === 'iconKey' || field === 'image') {
     if (!preview || typeof value !== 'string') return <>Image on file at review time</>;
-    return <ReviewImage field={field} universe={universe} value={value} />;
+    return <ReviewImage domain={domain} field={field} universe={universe} value={value} />;
   }
   return <>{readable(field, value, labels)}</>;
 }
@@ -67,7 +70,7 @@ function formatValue(field: string, value: unknown, labels: Record<string, strin
       if ('mention' in span)
         return (
           <span key={index} className="font-medium text-primary">
-            @{labels[span.mention] ?? span.mention}
+            @{labels['mention:' + span.mention] ?? labels[span.mention] ?? span.mention}
           </span>
         );
       const text = span.italic ? <em>{span.text}</em> : span.text;
@@ -93,6 +96,7 @@ function formatMapping(field: string, value: unknown, labels: Record<string, str
 }
 
 function ReviewImage({
+  domain,
   field,
   universe,
   value,
@@ -100,40 +104,43 @@ function ReviewImage({
   field: string;
   universe: string;
   value: string;
+  domain?: Domain;
 }) {
   const alt =
     field === 'image' ? 'Entry picture' : field === 'coverKey' ? 'Universe cover' : 'Universe icon';
   const path = field === 'image' ? 'lore' : 'universe';
+  const suffix = domain ? '?domain=' + domain : '';
   return (
     <picture>
       <img
         alt={alt}
         className="max-h-44 max-w-full rounded-inner"
-        src={`/api/${path}/${encodeURIComponent(universe)}/${encodeURIComponent(value)}`}
+        src={`/api/${path}/${encodeURIComponent(universe)}/${encodeURIComponent(value)}${suffix}`}
       />
     </picture>
   );
 }
 
-const actions: Record<string, string> = {
-  'lore.erase': 'Delete permanently',
-  'lore.trash': 'Move to Trash',
-  'lore.restore': 'Restore',
-  'lore.create': 'Create',
-  'lore.update': 'Edit',
-  'lore.image': 'Change picture',
+const prefixes = {
+  lore: '',
+  location: 'Locations · ',
+  character: 'Characters · ',
+} satisfies Record<Domain, string>;
+const actions = {
+  erase: 'Delete permanently',
+  trash: 'Move to Trash',
+  restore: 'Restore',
+  create: 'Create',
+  update: 'Edit',
+  image: 'Change picture',
 };
 export function changeTitle(item: Proposal) {
-  const action = actions[item.kind.replace(/^(character|location)[.]/, 'lore.')];
-  if (!action) return 'Edit universe';
+  const route = parseCollectionKind(item.kind);
+  if (!route) return 'Edit universe';
   const name = item.before.name ?? item.after.name;
   return (
-    (item.kind.startsWith('location.')
-      ? 'Locations · '
-      : item.kind.startsWith('character.')
-        ? 'Characters · '
-        : '') +
-    action +
+    prefixes[route.domain] +
+    actions[route.action] +
     ' · ' +
     (typeof name === 'string' ? name : 'Deleted record')
   );
@@ -191,6 +198,7 @@ function Comparison({ item, universe }: { item: Proposal; universe: string }) {
                 <dd className="whitespace-pre-wrap">
                   <Value
                     field={field}
+                    domain={parseCollectionKind(item.kind)?.domain}
                     labels={(item.before.labels ?? {}) as Record<string, string>}
                     value={item[side][field]}
                     universe={universe}

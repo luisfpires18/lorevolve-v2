@@ -1,5 +1,6 @@
 import { and, eq, exists, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { parseCollectionKind } from './collections';
 import { db } from '../../platform/db';
 import { eligibleForAutomaticReview } from './review-policy';
 import { universes as u, proposals as p, mcpConnections as c } from './schema';
@@ -40,18 +41,18 @@ export async function lookup(conn: Connection, filter: ReturnType<typeof eq>) {
 }
 
 export function recordDomain(kind: string) {
-  if (kind.startsWith('location.')) return 'location';
-  if (kind.startsWith('character.')) return 'character';
-  if (kind.startsWith('lore.')) return 'lore';
+  return parseCollectionKind(kind)?.domain;
 }
 export function verdict(conn: Connection, version: number, automatic: boolean, kind: string) {
+  const route = parseCollectionKind(kind);
+  const action = route?.action ?? 'update';
   const current = db
     .select({ id: u.id })
     .from(u)
     .where(
       and(
         owned({ id: conn.ownerId }, conn.universeId),
-        eq(recordDomain(kind) ? u.loreVersion : u.version, version),
+        eq(route ? u.loreVersion : u.version, version),
       ),
     );
   const policy = db
@@ -59,7 +60,7 @@ export function verdict(conn: Connection, version: number, automatic: boolean, k
     .from(u)
     .where(and(owned({ id: conn.ownerId }, conn.universeId), eq(u.autoApprove, true)));
   const result = automatic
-    ? sql`case when ${eligibleForAutomaticReview(kind.replace(/^(lore|character|location)[.]/, '').replace(/^image$/, 'update')) ? 1 : 0} and ${exists(policy)} then 'automatic' else 'pending' end`
+    ? sql`case when ${eligibleForAutomaticReview(action === 'image' ? 'update' : action) ? 1 : 0} and ${exists(policy)} then 'automatic' else 'pending' end`
     : sql`'approved'`;
   return sql<string>`case when not ${active(conn)} then 'revoked' when not ${exists(current)} then 'stale' else ${result} end`;
 }
