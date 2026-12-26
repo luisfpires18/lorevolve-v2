@@ -23,7 +23,6 @@ async function dependencyViolations(tree: 'bad' | 'good'): Promise<string[]> {
 
 describe('dependency rules', () => {
   const cases: [rule: string, from: string][] = [
-    ['account-independent', 'src/modules/account/reverse.ts'],
     ['mcp-not-to-database', 'src/modules/universe/mcp-tools.ts'],
     ['schema-owner-private', 'src/modules/universe/mcp-tools.ts'],
     ['routes-not-to-database', 'src/app/query.ts'],
@@ -52,6 +51,15 @@ describe('dependency rules', () => {
     ['platform-is-lowest', 'src/platform/bad.ts'],
     ['nothing-imports-routes', 'src/platform/bad.ts'],
   ];
+
+  it('keeps account independent of every admitted business module', async () => {
+    const found = await dependencyViolations('bad');
+    for (const name of ['universe/server', 'lore/server', 'character/index', 'location/index']) {
+      expect(found).toContain(
+        `account-independent src/modules/account/reverse.ts -> src/modules/${name}.ts`,
+      );
+    }
+  });
 
   it('accepts the supported Server Action pattern and own-schema use', async () => {
     // good/: page.tsx passes actions.ts to name-form.client.tsx; operations.ts uses its schema.
