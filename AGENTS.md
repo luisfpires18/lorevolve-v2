@@ -36,10 +36,13 @@ Resources, environments and logging are described in `ARCHITECTURE.md` ("Platfor
 | ----------------- | --------------------------------------------------------------------------------- |
 | New migration     | `pnpm db:generate` after editing a module `schema.ts`                             |
 | Apply migrations  | `pnpm db:migrate:local` / `:dev` / `:production`                                  |
-| Deploy dev        | merge to `master` (the `Deploy` workflow runs it), or `pnpm deploy:dev`           |
-| Deploy production | the owner approves the `production` job in that same `Deploy` run                 |
+| Deploy dev        | merge to `master` or run `Deploy dev` on current master                           |
+| Deploy production | owner dispatches `Promote verified master` and approves the production job        |
 | Set a secret      | `pnpm exec cf workers secrets update <NAME> --worker <worker> --type secret_text` |
 | List deployments  | `pnpm exec cf workers deployments list --worker <worker>`                         |
+
+Dev publishing and the browser and MCP checks share one lock. Promotion requires a successful
+dev run for the selected master SHA. Both jobs check the tip again before migrations.
 
 **Rollback:** list deployments, then point 100% of traffic at the previous version:
 `pnpm exec cf workers deployments create --worker <worker> --strategy percentage --versions '[{"version_id":"<previous>","percentage":100}]'`.
