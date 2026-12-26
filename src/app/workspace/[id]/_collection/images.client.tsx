@@ -1,5 +1,5 @@
 'use client';
-import { useCollection } from './context';
+import { useCollection, type Domain } from './context';
 import { TypeIcon } from './type-icon';
 import Image from 'next/image';
 import { Button } from '@/ui/button';
@@ -12,14 +12,16 @@ import { PictureEditor, PictureHint } from '../../../../ui/picture-editor.client
 type Props = { entry: Pick<Entry, 'id' | 'name' | 'image'>; universeId: string };
 type Saved = { state: Lore; version: number; errors: string[] };
 
-const pictureUrl = (id: string, image: string) => '/api/lore/' + id + '/' + image;
+const pictureUrl = (id: string, image: string, domain: Domain) =>
+  '/api/lore/' + id + '/' + image + '?domain=' + domain;
 
 export function EntryImage({
+  domain,
   entry,
   universeId,
   original = false,
   type,
-}: Props & { original?: boolean; type?: string }) {
+}: Props & { domain: Domain; original?: boolean; type?: string }) {
   const [missing, setMissing] = useState<string | null>(null);
   if (!entry.image || entry.image === missing)
     return (
@@ -30,7 +32,7 @@ export function EntryImage({
         {type ? <TypeIcon name={type} /> : Array.from(entry.name.trim())[0]?.toLocaleUpperCase()}
       </span>
     );
-  const url = pictureUrl(universeId, entry.image) + '?entry=' + entry.id;
+  const url = pictureUrl(universeId, entry.image, domain) + '&entry=' + entry.id;
   return (
     <Image
       unoptimized
@@ -63,7 +65,7 @@ export function EntryThumbnail({
   size: keyof typeof dimensions;
   type?: string;
 }) {
-  const { labels, universeId } = useCollection();
+  const { domain, labels, universeId } = useCollection();
   const [standard, wide] = dimensions[size];
   return (
     <span
@@ -72,7 +74,7 @@ export function EntryThumbnail({
         (labels.landscape && entry.image ? wide : standard)
       }
     >
-      <EntryImage entry={entry} universeId={universeId} type={type} />
+      <EntryImage domain={domain} entry={entry} universeId={universeId} type={type} />
     </span>
   );
 }
@@ -93,8 +95,10 @@ export function EntryPictureEditor({
       <PictureEditor
         aspect={labels.landscape ? 16 / 9 : 1}
         kind={labels.picture}
-        url={entry.image ? pictureUrl(universeId, entry.image) + '?entry=' + entry.id : null}
-        endpoint={pictureUrl(universeId, entry.id) + (domain === 'lore' ? '' : '?domain=' + domain)}
+        url={
+          entry.image ? pictureUrl(universeId, entry.image, domain) + '&entry=' + entry.id : null
+        }
+        endpoint={pictureUrl(universeId, entry.id, domain)}
         version={version}
         onSaved={async (response) => {
           const saved = await response.json<Saved>();
@@ -110,8 +114,8 @@ export function EntryPictureEditor({
 export function Artwork({ entry, universeId }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [viewing, setViewing] = useState(false);
-  const { labels } = useCollection();
-  const image = <EntryImage entry={entry} universeId={universeId} original />;
+  const { domain, labels } = useCollection();
+  const image = <EntryImage domain={domain} entry={entry} universeId={universeId} original />;
   return (
     <>
       <Button

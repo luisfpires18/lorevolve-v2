@@ -39,10 +39,15 @@ function initialProfile(
   entry: Entry | undefined,
   domain: Domain,
 ): Profile | Location['profile'] | undefined {
-  if (domain === 'lore') return;
-  if (entry && (isLocation(entry) || isCharacter(entry))) return entry.profile;
   const empty = { status: 'Idea' as const, aliases: [] };
-  return domain === 'location' ? { ...empty, parentId: null } : empty;
+  switch (domain) {
+    case 'lore':
+      return;
+    case 'character':
+      return entry && isCharacter(entry) ? entry.profile : empty;
+    case 'location':
+      return entry && isLocation(entry) ? entry.profile : { ...empty, parentId: null };
+  }
 }
 
 function profileErrors(error: ZodError | undefined) {
@@ -57,12 +62,17 @@ function profileErrors(error: ZodError | undefined) {
   };
 }
 
+const profileSchemas = {
+  character: profileSchema,
+  location: locationProfileSchema,
+} satisfies Record<Exclude<Domain, 'lore'>, unknown>;
+
 export function useProfile(entry: Entry | undefined, domain: Domain) {
   const [initial] = useState(() => initialProfile(entry, domain));
   const [draft, setDraft] = useState(initial);
-  if (!draft) return { dirty: false, invalid: false, data: {} };
+  if (domain === 'lore' || !draft) return { dirty: false, invalid: false, data: {} };
   const profile = { ...draft, aliases: draft.aliases.filter((item) => item.trim()) };
-  const schema = domain === 'location' ? locationProfileSchema : profileSchema;
+  const schema = profileSchemas[domain];
   const result = schema.safeParse(profile);
   const error = profileErrors(result.error);
   return {
@@ -89,7 +99,7 @@ export function useProfile(entry: Entry | undefined, domain: Domain) {
       />
     ),
     support:
-      'parentId' in draft ? (
+      domain === 'location' && 'parentId' in draft ? (
         <ParentPicker
           id={entry?.id}
           value={draft.parentId}

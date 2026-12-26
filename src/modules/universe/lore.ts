@@ -1,35 +1,29 @@
-import { applyLocation, locationWorkspaceChangeSchema, type LocationChange } from '../location';
-import { loadLocations, storeLocations } from '../location/server';
-import { applyCharacter, characterWorkspaceChangeSchema, type CharacterChange } from '../character';
-import { loadCharacters, storeCharacters } from '../character/server';
-import { and, eq, exists, sql, type SQL } from 'drizzle-orm';
+import { locationWorkspaceChangeSchema } from '../location';
+import { characterWorkspaceChangeSchema } from '../character';
+import { applyCollection, domainSchema, domains, type Domain } from './collections';
+import { storage, imageKinds } from './collection-storage';
+import { and, eq, exists, inArray, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../platform/db';
-import { apply, workspaceChangeSchema, type Change, type Lore } from '../lore';
-import { assembleLore, loadRecords, storeRecords, cleanupLoreImages } from '../lore/server';
+import { selectionWarning, workspaceChangeSchema, type Change, type Lore } from '../lore';
+import { assembleLore, cleanupLoreImages } from '../lore/server';
 import { universes as u, proposals as p } from './schema';
 
-const stores = { lore: storeRecords, character: storeCharacters, location: storeLocations };
 const schemas = {
   lore: workspaceChangeSchema,
   character: characterWorkspaceChangeSchema,
   location: locationWorkspaceChangeSchema,
-};
-export type Domain = keyof typeof stores;
+} satisfies Record<Domain, z.ZodType<Change>>;
 type Actor = { id: string };
 const scope = (actor: Actor, id: string) =>
   and(eq(u.ownerId, actor.id), eq(u.id, z.uuid().parse(id)));
 
 export async function snapshot(actor: Actor, id: string, domain: Domain = 'lore') {
   const revision = db.select({ version: u.loreVersion }).from(u).where(scope(actor, id));
-  const entries = loadRecords(actor.id, id);
+  const entries = storage.lore.load(actor.id, id);
   const [[row], rows, extra] =
     domain !== 'lore'
-      ? await db.batch([
-          revision,
-          entries,
-          (domain === 'character' ? loadCharacters : loadLocations)(actor.id, id),
-        ])
+      ? await db.batch([revision, entries, storage[domainSchema.parse(domain)].load(actor.id, id)])
       : await db.batch([revision, entries]);
   if (!row) throw new Error('Universe unavailable.');
   const lore = assembleLore(rows);
@@ -51,13 +45,13 @@ export async function loreImageReferences(actor: Actor, id: string) {
         eq(p.actorId, actor.id),
         eq(p.universeId, id),
         eq(p.status, 'pending'),
-        sql`${p.kind} in ('lore.image','character.image','location.image')`,
+        inArray(p.kind, imageKinds),
       ),
     );
+  const [first, ...others] = domains;
   const rows = await db.batch([
-    loadRecords(actor.id, id),
-    loadCharacters(actor.id, id),
-    loadLocations(actor.id, id),
+    storage[first].load(actor.id, id),
+    ...others.map((domain) => storage[domain].load(actor.id, id)),
   ]);
   const { state } = assembleLore(rows.flat());
   return [
@@ -89,6 +83,31 @@ export function prepareLore(
   );
   const retained = new Set([...state.entries, ...state.types].map((r) => r.id));
   const removed = ids.filter((key) => !retained.has(key));
+  const writes = [advance, storage[domain].store(actor.id, id, state, ids, written)] as const;
+  if (!removed.length) return writes;
+  return [...writes, ...redactChanges(actor, id, domain, removed, written)] as const;
+}
+
+function redactChanges(actor: Actor, id: string, domain: Domain, removed: string[], written: SQL) {
+  const affected = and(
+    written,
+    eq(p.actorId, actor.id),
+    eq(p.universeId, id),
+    sql`${p.kind} like ${domain + '.%'} and json_extract(${p.after},'$.id') in (select value from json_each(${JSON.stringify(removed)}))`,
+  );
+  // Capture pending keys in the same guarded batch before erasure redacts the proposals.
+  const image = sql<string>`json_extract(${p.after},'$.image')`;
+  const pending = db
+    .select({ key: image })
+    .from(p)
+    .where(
+      and(
+        affected,
+        eq(p.kind, domain + '.image'),
+        eq(p.status, 'pending'),
+        sql`${image} is not null`,
+      ),
+    );
   const redact = db
     .update(p)
     .set({
@@ -97,19 +116,8 @@ export function prepareLore(
       status: sql`case when ${p.status}='pending' then 'stale' else ${p.status} end`,
       decidedAt: sql`coalesce(${p.decidedAt},${Date.now()})`,
     })
-    .where(
-      and(
-        written,
-        eq(p.actorId, actor.id),
-        eq(p.universeId, id),
-        sql`${p.kind} like ${domain + '.%'} and json_extract(${p.after},'$.id') in (select value from json_each(${JSON.stringify(removed)}))`,
-      ),
-    );
-  return [
-    advance,
-    stores[domain](actor.id, id, state, ids, written),
-    ...(removed.length ? [redact] : []),
-  ] as const;
+    .where(affected);
+  return [pending, redact] as const;
 }
 
 type Snapshot = Awaited<ReturnType<typeof snapshot>>;
@@ -117,11 +125,7 @@ export function previewLore(current: Snapshot, change: Change) {
   if (current.erased.has(change.id)) throw new Error('This ID was permanently deleted.');
   const { state } = current;
   const applyChange = (state: Lore, edit: Change) =>
-    current.domain === 'location'
-      ? applyLocation(state, edit as LocationChange, current.targets)
-      : current.domain === 'character'
-        ? applyCharacter(state, edit as CharacterChange, current.targets)
-        : apply(state, edit);
+    applyCollection(current.domain, state, edit, current.targets);
   if (change.op === 'erase' && live(state, change.id))
     return applyChange(applyChange(state, { op: 'trash', id: change.id }), change);
   return applyChange(state, change);
@@ -159,10 +163,16 @@ async function commit(
 ) {
   const { state, ids } = plan(current, changes, errors);
   if (!ids.length) return current;
-  const [result] = await db.batch([
+  const [result, , pending] = await db.batch([
     ...prepareLore(actor, id, current.version, state, ids, current.domain),
   ]);
   if (!result.length) throw new Error('Stale revision.');
+  if (pending) {
+    const retired = pending.map((row) => row.key);
+    for (const item of current.state.entries)
+      if (item.image && !state.entries.some((r) => r.id === item.id)) retired.push(item.image);
+    if (retired.length) await cleanupLoreImages(id, () => loreImageReferences(actor, id), retired);
+  }
   return { ...current, state, version: current.version + 1 };
 }
 
@@ -195,7 +205,10 @@ export async function saveLore(
   input: unknown,
   domain: Domain = 'lore',
 ) {
-  const changes = z.array(schemas[domain]).min(1).max(100).parse(input);
+  const schema = schemas[domainSchema.parse(domain)];
+  const warning = selectionWarning(Array.isArray(input) ? input.length : 0);
+  if (warning) return { ...(await readLore(actor, id, domain)), errors: [warning] };
+  const changes = z.array(schema).min(1).parse(input);
   const errors: string[] = [];
   let current = await snapshot(actor, id, domain);
   if (current.version !== expected)
@@ -211,10 +224,6 @@ export async function saveLore(
     current = await commit(actor, id, current, first, errors);
     const ready = changes.filter((c) => c.op !== 'erase' || !live(current.state, c.id));
     const { state, version } = await commit(actor, id, current, ready, errors);
-    const removed = current.state.entries
-      .filter((e) => e.image && !state.entries.some((r) => r.id === e.id))
-      .map((e) => String(e.image));
-    if (removed.length) await cleanupLoreImages(id, () => loreImageReferences(actor, id), removed);
     return { state, version, errors };
   } catch {
     return {

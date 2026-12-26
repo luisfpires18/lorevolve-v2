@@ -1,5 +1,6 @@
 'use client';
 
+import type { MentionSource } from '@/modules/universe';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { Change, Lore, Entry } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
@@ -22,6 +23,7 @@ import { EditType, Types } from './types';
 
 interface Props {
   domain: Domain;
+  incoming: MentionSource[];
   targets: Entry[];
   state: Lore;
   version: number;
@@ -115,7 +117,15 @@ function useCatalogueQuery() {
   return { route: type ? 'catalogue' : hash, criteria, update };
 }
 
-export function CollectionWorkspace({ state, version, universeId, save, domain, targets }: Props) {
+export function CollectionWorkspace({
+  state,
+  version,
+  universeId,
+  save,
+  domain,
+  targets,
+  incoming,
+}: Props) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ state, version, errors: [] });
   const { route, criteria, update } = useCatalogueQuery();
   const [busy, start] = useTransition();
@@ -155,6 +165,7 @@ export function CollectionWorkspace({ state, version, universeId, save, domain, 
       value={{
         ...snapshot,
         domain,
+        incoming,
         targets:
           domain !== 'lore' ? targets : snapshot.state.entries.filter((item) => !item.trashed),
         universeId,

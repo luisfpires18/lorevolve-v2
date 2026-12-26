@@ -10,7 +10,7 @@ import { Notice } from '../../../../ui/notice';
 import { type Criteria, type SearchProps, useCollection } from './context';
 import { Summary } from './summary';
 import { Preview } from './preview';
-import { Removal } from './removal';
+import { SelectionActions } from './removal';
 import { CatalogueTitle } from './tabs';
 import { Search } from './search';
 
@@ -63,9 +63,7 @@ function Matches({
   const items = state.entries.filter((item) => !item.trashed && selected.includes(item.id));
   return (
     <>
-      {items.length > 0 && (
-        <Removal key={items.map((e) => e.id).join()} destination="catalogue" items={items} />
-      )}
+      <SelectionActions items={items} destination="catalogue" />
       <Results catalogue={results} list={list}>
         {entries.map((entry, i) => (
           <li

@@ -1,7 +1,7 @@
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import type { Lore } from '../lore';
-import { guardedRows } from '../lore/server';
+import { guardedRows, mentionColumns, mentionSpans } from '../lore/server';
 import { characters as c } from './schema';
 
 const owned = (ownerId: string, universeId: string) =>
@@ -46,4 +46,13 @@ export async function characterUsesImage(
     .limit(1)
     .get();
   return Boolean(row);
+}
+
+export function characterMentions(ownerId: string, universeId: string, targetId?: string) {
+  const columns = mentionColumns(c.payload);
+  return db
+    .selectDistinct({ id: c.id, ...columns })
+    .from(c)
+    .innerJoin(mentionSpans(c.payload), sql`${columns.target} is not null`)
+    .where(and(owned(ownerId, universeId), targetId ? eq(columns.target, targetId) : undefined));
 }

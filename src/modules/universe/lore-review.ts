@@ -1,9 +1,12 @@
+import { sourceName } from './mention-label';
+import { incomingMentions } from './mentions';
 import { children, isLocation, locationProfileSchema } from '../location';
 import { and, eq, exists, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import { type Change, type Entry, type Lore, backlinks } from '../lore';
 import { cleanupLoreImages, stageLoreImage, verifyLoreImage } from '../lore/server';
-import { type Domain, loreImageReferences, prepareLore, previewLore, snapshot } from './lore';
+import { type Domain, landscape } from './collections';
+import { loreImageReferences, prepareLore, previewLore, snapshot } from './lore';
 import {
   type Connection,
   type Proposal,
@@ -15,6 +18,7 @@ import {
   scoped,
 } from './review-guards';
 import { mcpConnections as c, proposals as p } from './schema';
+import { imageFingerprint, imageResult } from './image-request';
 
 type Input = { domain?: Domain; requestId: string; batchId?: string; version: number };
 type Picture = Input & { id: string; base64?: string; crop?: unknown; remove?: boolean };
@@ -30,13 +34,15 @@ function category(change: Change, domain: Domain = 'lore') {
   return domain + '.' + change.op;
 }
 
-function mentionLabels(state: Lore, change: Change, prior?: Entry) {
+function mentionLabels(targets: Entry[], change: Change, prior?: Entry) {
   const names = new Map<string, string>();
   const spans = change.op === 'entry' ? change.description : [];
   for (const span of [...(prior?.description ?? []), ...spans])
-    if ('mention' in span) names.set(span.mention, 'Unavailable entry');
-  for (const entry of state.entries)
-    if (!entry.trashed && names.has(entry.id)) names.set(entry.id, entry.name);
+    if ('mention' in span) names.set('mention:' + span.mention, 'Unavailable entry');
+  for (const entry of targets) {
+    const key = 'mention:' + entry.id;
+    if (!entry.trashed && names.has(key)) names.set(key, entry.name);
+  }
   return names;
 }
 
@@ -62,10 +68,11 @@ function parentLabels(names: Map<string, string>, state: Lore, change: Change, p
   for (const entry of state.entries)
     if (parents.has(entry.id) && !entry.trashed) names.set(entry.id, entry.name);
 }
-function labelsFor(state: Lore, change: Change, targets: Entry[]) {
+type Snapshot = Awaited<ReturnType<typeof snapshot>>;
+function labelsFor({ state, targets, domain }: Snapshot, change: Change) {
   const prior = state.entries.find((r) => r.id === change.id);
-  const names = mentionLabels({ ...state, entries: targets }, change, prior);
-  parentLabels(names, state, change, prior);
+  const names = mentionLabels(targets, change, prior);
+  if (domain === 'location') parentLabels(names, state, change, prior);
   const oldType = state.types.find((r) => r.id === change.id);
   const ids = new Set([prior?.typeId, oldType?.parentId]);
   if ('typeId' in change) ids.add(change.typeId);
@@ -76,7 +83,7 @@ function labelsFor(state: Lore, change: Change, targets: Entry[]) {
   return Object.fromEntries(names);
 }
 
-function previous(state: Lore, id: string) {
+function previous({ state, domain }: Snapshot, id: string, external: string[]) {
   const item = [...state.entries, ...state.types].find((r) => r.id === id);
   if (!item) return {};
   const ids = new Set([id]);
@@ -86,10 +93,10 @@ function previous(state: Lore, id: string) {
   const affected = [
     ...state.types.filter((t) => ids.has(t.id) && t.id !== id),
     ...state.entries.filter((e) => ids.has(e.typeId) && !e.trashed),
-    ...backlinks(state, id),
-    ...children(state, id),
+    ...(domain === 'lore' ? backlinks(state, id) : []),
+    ...(domain === 'location' ? children(state, id) : []),
   ];
-  return { ...item, affected: affected.map((r) => r.name) };
+  return { ...item, affected: [...affected.map((r) => r.name), ...external] };
 }
 
 function mutations(
@@ -113,6 +120,24 @@ function mutations(
       ),
   );
   return prepareLore(actor(conn), conn.universeId, version, state, [id], domain, accepted);
+}
+
+async function reviewBefore(
+  conn: Connection,
+  base: Snapshot,
+  change: Change,
+  kind: string,
+  fingerprint?: string,
+) {
+  const external =
+    kind === 'lore.trash' || kind === 'lore.erase'
+      ? (await incomingMentions(actor(conn), conn.universeId, change.id)).map(sourceName)
+      : [];
+  return JSON.stringify({
+    ...previous(base, change.id, external),
+    labels: labelsFor(base, change),
+    fingerprint,
+  });
 }
 
 async function submit(conn: Connection, input: Input, change: Change, fingerprint?: string) {
@@ -140,11 +165,7 @@ async function submit(conn: Connection, input: Input, change: Change, fingerprin
       connectionId: conn.id,
       batchId: input.batchId ?? id,
       createdAt: now,
-      before: JSON.stringify({
-        ...previous(base.state, change.id),
-        labels: labelsFor(base.state, change, base.targets),
-        fingerprint,
-      }),
+      before: await reviewBefore(conn, base, change, kind, fingerprint),
       after: JSON.stringify(change),
       status,
       decidedAt: sql`case when (${status})='pending' then null else ${now} end`,
@@ -181,32 +202,27 @@ export async function proposeLore(conn: Connection, input: Input & { change: Cha
 }
 
 export async function proposePicture(conn: Connection, input: Picture) {
-  const hash = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(JSON.stringify(input)),
+  // Lore was the default collection in the original MCP request shape.
+  const fingerprint = await imageFingerprint(
+    input.domain === 'lore' ? { ...input, domain: undefined } : input,
   );
-  const fingerprint = btoa(String.fromCharCode(...new Uint8Array(hash)));
+  const domain = input.domain ?? 'lore';
+  const kind = domain + '.image';
   const prior = await byRequest(conn, input);
-  if (prior) {
-    if (
-      prior.kind !== (input.domain ?? 'lore') + '.image' ||
-      (JSON.parse(prior.before) as { fingerprint?: string }).fingerprint !== fingerprint ||
-      prior.version !== input.version ||
-      (JSON.parse(prior.after) as Change).id !== input.id
-    )
-      throw new Error('Request already used.');
-    return summary(prior);
-  }
+  if (prior) return imageResult(prior, fingerprint, kind, input);
   const { state, version } = await current(conn, input.domain);
   const item = state.entries.find((e) => e.id === input.id && !e.trashed);
   if (!item || version !== input.version) throw new Error('Entry unavailable.');
   const id = conn.universeId;
   const image = input.remove
     ? null
-    : await stageLoreImage(id, item.image, { ...input, landscape: input.domain === 'location' });
+    : await stageLoreImage(id, item.image, {
+        ...input,
+        landscape: landscape[domain],
+      });
   try {
     const row = await submit(conn, input, { op: 'image', id: item.id, image }, fingerprint);
-    return summary(row);
+    return imageResult(row, fingerprint, kind, input);
   } finally {
     const keys = [item.image, image].filter((k): k is string => !!k);
     await cleanupLoreImages(id, () => loreImageReferences(actor(conn), id), keys);
@@ -217,7 +233,9 @@ export async function decideLore(row: Proposal, decisionId: string) {
   const { version, kind, universeId, actorId: ownerId } = row;
   const conn = { id: row.connectionId, universeId, ownerId };
   const change = JSON.parse(row.after) as Change;
-  const base = await current(conn, recordDomain(kind));
+  const domain = recordDomain(kind);
+  if (!domain) throw new Error('Expected a collection review.');
+  const base = await current(conn, domain);
   const update = db
     .update(p)
     .set({ decisionId, decidedAt: Date.now(), status: verdict(conn, version, false, kind) })
@@ -229,15 +247,19 @@ export async function decideLore(row: Proposal, decisionId: string) {
   if (change.op === 'image' && change.image && !(await verifyLoreImage(universeId, change.image)))
     throw new Error('Missing image.');
   const state = previewLore(base, change);
-  await db.batch([update, ...mutations(conn, decisionId, version, state, change.id, base.domain)]);
-  if (change.op === 'erase') await cleanProposal({ ...row, status: 'approved' });
+  const [, , , pending] = await db.batch([
+    update,
+    ...mutations(conn, decisionId, version, state, change.id, base.domain),
+  ]);
+  if (change.op === 'erase') await cleanProposal({ ...row, status: 'approved' }, pending);
 }
 
-export async function cleanProposal(row: Proposal) {
+export async function cleanProposal(row: Proposal, pending: { key: string }[] = []) {
   if (!/[.](image|erase)$/.test(row.kind) || row.status === 'pending') return;
   const keys = [row.before, row.after]
     .map((raw) => (JSON.parse(raw) as { image?: string }).image)
     .filter((k): k is string => !!k);
+  keys.push(...pending.map((item) => item.key));
   const id = row.universeId;
   if (keys.length)
     await cleanupLoreImages(id, () => loreImageReferences({ id: row.actorId }, id), keys);

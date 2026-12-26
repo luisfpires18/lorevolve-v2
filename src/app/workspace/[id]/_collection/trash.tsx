@@ -19,7 +19,7 @@ import { Results } from '../../../../ui/results';
 import { preview, useCollection } from './context';
 import { TypePicker, Facts } from './fields';
 import { EntryThumbnail } from './images.client';
-import { Removal } from './removal';
+import { Removal, SelectionActions } from './removal';
 
 function RestoreAction({ changes }: { changes: Change[] }) {
   const collection = useCollection();
@@ -211,7 +211,7 @@ function RestoreEntry({ entry }: { entry: Entry }) {
 }
 
 export function Trash() {
-  const { state, save, busy, labels } = useCollection();
+  const { state, labels } = useCollection();
   const [selected, setSelected] = useState<string[]>([]);
   const records = [...state.entries, ...state.types]
     .filter((r) => r.trashed)
@@ -226,22 +226,7 @@ export function Trash() {
           parents.
         </p>
       )}
-      {items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            disabled={busy}
-            onClick={() => {
-              save(
-                items.map(({ id }) => ({ op: 'restore', id })),
-                'trash',
-              );
-            }}
-          >
-            Restore selected
-          </Button>
-          <Removal destination="trash" items={items} key={items.map((i) => i.id).join()} />
-        </div>
-      )}
+      <SelectionActions items={items} destination="trash" />
       {!records.length && (
         <p className="text-muted">
           Trash is empty. You can restore {labels.plural} and types you move here.

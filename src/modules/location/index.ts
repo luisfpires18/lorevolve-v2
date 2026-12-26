@@ -32,12 +32,7 @@ export const locationWorkspaceChangeSchema = z.discriminatedUnion('op', [
 export type LocationChange =
   z.infer<typeof locationWorkspaceChangeSchema> | Extract<Change, { op: 'image' }>;
 export function isLocation(entry: Entry): entry is Location {
-  return (
-    'profile' in entry &&
-    !!entry.profile &&
-    typeof entry.profile === 'object' &&
-    'parentId' in entry.profile
-  );
+  return 'profile' in entry && locationProfileSchema.safeParse(entry.profile).success;
 }
 
 function active(state: Lore) {
@@ -81,8 +76,13 @@ function validateParent(state: Lore, id: string, parentId: string | null) {
   if (!places.some((e) => e.id === parentId && !e.trashed))
     throw new Error('Choose an active parent location.');
 }
-export function applyLocation(state: Lore, change: LocationChange, targets: Entry[]): Lore {
+export function applyLocation(
+  state: Lore,
+  change: Change | LocationChange,
+  targets: Entry[],
+): Lore {
   if (change.op !== 'entry') return applyWithTargets(state, change, targets);
+  if (!('profile' in change)) throw new Error('Missing profile.');
   const { profile, ...entry } = change;
   const parsed = locationProfileSchema.safeParse(profile);
   if (!parsed.success)
