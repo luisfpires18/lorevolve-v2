@@ -30,6 +30,7 @@ async function promptFor(page: Page, navigate: () => Promise<unknown>, discard =
 for (const [section, subject] of [
   ['Characters', 'character'],
   ['Locations', 'location'],
+  ['Factions', 'faction'],
   ['Lore', 'entry'],
 ] as const) {
   test(

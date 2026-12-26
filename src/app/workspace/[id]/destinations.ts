@@ -7,6 +7,7 @@ export const collectionPaths = {
   location: '/locations',
   faction: '/factions',
 } as const satisfies Record<Domain, string>;
+export const factionIcon = 'M5 21V4m0 1c5-5 9 4 15-1v10c-6 5-10-4-15 1';
 export const placeIcon =
   'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0';
 
@@ -30,6 +31,12 @@ export const destinations = [
     'Locations',
     placeIcon,
     'Explore places and the locations within them.',
+  ],
+  [
+    collectionPaths.faction,
+    'Factions',
+    factionIcon,
+    'Browse kingdoms, councils and other organizations.',
   ],
   [
     '/lore#types',

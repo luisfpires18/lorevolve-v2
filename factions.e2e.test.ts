@@ -1,3 +1,4 @@
+import { rune } from './lore.helpers';
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -71,4 +72,89 @@ test('review a faction before showing its profile and searchable alias', async (
       }
     }
   }
+});
+
+test('create, illustrate, find and restore a faction from the shared workspace', async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  const link = (name: string) => page.getByRole('link', { name, exact: true });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await register(page);
+  await page.goto('/workspace');
+  await page.getByLabel('Universe name').fill('Highlands');
+  await button('Create universe').click();
+  await page.waitForURL(/\/workspace\/[^/]+$/);
+  const base = new URL(page.url()).pathname;
+  const universeId = base.split('/').pop();
+  if (!universeId) throw new Error('Missing universe');
+  await expect(link('Factions')).toBeVisible();
+  await page.getByRole('link', { name: /Factions Browse kingdoms/ }).click();
+  await expect(link('Factions')).toHaveAttribute('aria-current', 'page');
+  await link('New type').click();
+  await page.getByLabel('Type name').fill('Council');
+  await button('Add field').click();
+  await page.getByLabel('Field name').fill('Mandate');
+  await button('Save type').click();
+  await expect(link('Council 1 field')).toBeVisible();
+  await link('Back to factions').click();
+  await link('New faction').click();
+  await page.getByLabel('Faction name').fill('North Council');
+  await page.getByLabel('Type', { exact: true }).selectOption({ label: 'Council' });
+  await page.getByLabel('Mandate').fill('Protect the river');
+  await page.getByLabel('Aliases (one per line)').fill('Waterkeepers');
+  await expect(page.getByLabel('Manual age')).toHaveCount(0);
+  await page.getByLabel('Founded').fill('-25');
+  await page.getByLabel('Dissolved').fill('-40');
+  await expect(page.getByText('Dissolution cannot precede founding.')).toBeVisible();
+  await page.getByLabel('Dissolved').clear();
+  await button('Save faction').press('Enter');
+  await link('Edit faction').click();
+  await page.getByLabel('Add picture').setInputFiles(await rune(page));
+  await button('Save picture').click();
+  await expect(button('Re-crop picture')).toBeEnabled();
+  await button('Save faction').click();
+  await expect(link('Edit faction')).toBeVisible();
+  await link('Back to factions').click();
+  const search = page.getByLabel('Search factions');
+  await search.fill('waterkeepers');
+  const preview = page.getByRole('button', { name: /^Preview North Council/ });
+  await preview.press('Enter');
+  await expect(page.getByRole('dialog')).toContainText('Protect the river');
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeFocused();
+  await preview.click();
+  await link('Open faction').click();
+  await link('Back to factions').click();
+  await expect(search).toHaveValue('waterkeepers');
+  await preview.click();
+  await link('Open faction').click();
+  await button('Faction actions').click();
+  await button('Move to Trash').click();
+  await button('Confirm move').click();
+  await expect(search).toBeVisible();
+  await link('Trash').click();
+  await expect(page).toHaveURL(base + '/factions#trash');
+  await link('Restore').click();
+  await button('Confirm restore').click();
+  await expect(page.getByText(/Trash is empty/)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button('Menu').click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Factions', exact: true }).click();
+  await expect(preview).toBeVisible();
+  await preview.click();
+  await link('Open faction').click();
+  await expect(page.getByText('Protect the river')).toBeVisible();
+  await expect(button('Enlarge picture')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const entryId = new URL(page.url()).hash.split('/').pop();
+  const client = await connectMcp(page, universeId);
+  expect(await client('faction_detail', { id: entryId })).toMatchObject({
+    name: 'North Council',
+    hasImage: true,
+    profile: { aliases: ['Waterkeepers'], founded: '-25' },
+    effectiveFields: [{ name: 'Mandate' }],
+  });
+  expect((await client('faction_trash', {})).total).toBe(0);
 });
