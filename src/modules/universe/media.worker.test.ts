@@ -308,3 +308,49 @@ it('limits pending Lore previews to the owner, retires rejected pairs and applie
   );
   expect(await verifyLoreImage(id, old)).toBe(false);
 });
+
+it('scopes pending and approved artwork to the selected collection even for matching IDs', async () => {
+  const { actor, id, entryId, conn, created } = await runes();
+  const typeId = crypto.randomUUID();
+  const place = await saveLore(
+    actor,
+    id,
+    created.version,
+    [
+      { op: 'type', id: typeId, name: 'Type', fields: [], parentId: null, create: true },
+      {
+        op: 'entry',
+        id: entryId,
+        name: 'Place',
+        typeId,
+        profile: { aliases: [], status: 'Idea', parentId: null },
+        fields: [],
+        values: {},
+        description: [],
+        create: true,
+      },
+    ],
+    'location',
+  );
+  expect(place.errors).toEqual([]);
+  const proposal = await proposePicture(conn, {
+    domain: 'location',
+    version: place.version,
+    id: entryId,
+    base64,
+    requestId: 'place',
+  });
+  const key = String((await listChanges(actor, id))[0]?.after.image);
+  expect(await readEntryPicture(actor, id, key, false, undefined, 'location')).toBeTruthy();
+  expect(await readEntryPicture(actor, id, key, false, undefined, 'lore')).toBeNull();
+  expect(await readEntryPicture(actor, id, key, false, entryId, 'location')).toBeNull();
+  await decideChanges(actor, id, [proposal.id], 'approve');
+  expect(await readEntryPicture(actor, id, key, false, entryId, 'location')).toBeTruthy();
+  expect(await readEntryPicture(actor, id, key, false, entryId, 'lore')).toBeNull();
+  expect(await readEntryPicture(actor, id, key, true, entryId, 'character')).toBeNull();
+  const latest = await readLore(actor, id, 'lore');
+  expect(
+    (await saveLore(actor, id, latest.version, [{ op: 'erase', id: entryId }])).errors,
+  ).toEqual([]);
+  expect(await readEntryPicture(actor, id, key, true, entryId, 'location')).toBeTruthy();
+});

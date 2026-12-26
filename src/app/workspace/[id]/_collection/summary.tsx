@@ -56,7 +56,7 @@ function ResultType({ entry, path, name }: { entry: Entry; path: string; name: s
 }
 
 export function Summary({ entry, list }: { entry: Entry; list: boolean }) {
-  const { state, universeId, targets, labels } = useCollection();
+  const { state, domain, universeId, targets, labels } = useCollection();
   const path = typePath(state.types, entry.typeId);
   const name = state.types.find((type) => type.id === entry.typeId)?.name ?? '';
   const text = excerpt(entry.description)
@@ -65,7 +65,7 @@ export function Summary({ entry, list }: { entry: Entry; list: boolean }) {
   return (
     <>
       <span className={thumb(list, entry.image, labels.landscape)}>
-        <EntryImage entry={entry} universeId={universeId} type={name} />
+        <EntryImage domain={domain} entry={entry} universeId={universeId} type={name} />
       </span>
       <span
         className={
