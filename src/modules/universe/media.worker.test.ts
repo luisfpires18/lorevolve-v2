@@ -1,8 +1,10 @@
 /// <reference types="vite/client" />
-import { proposePicture } from './lore-review';
+import { proposeLore, proposePicture } from './lore-review';
+import { dispatch } from './mcp-tools';
+import { RequestConflict } from './review-policy';
 import { readEntryPicture, publishEntryPicture } from './media-lore';
 import { readLore, saveLore, saveLoreImage } from './lore';
-import { verifyLoreImage } from '../lore/server';
+import { stageLoreImage, verifyLoreImage } from '../lore/server';
 import { sql } from 'drizzle-orm';
 import { beforeAll, expect, it } from 'vitest';
 import { db } from '../../platform/db';
@@ -10,7 +12,7 @@ import { files } from '../../platform/files';
 import { proposeUniverseImage, readUniverseImage, setUniverseImage } from './media';
 import { sweepUniverseMedia, universeImageExists } from './media-sweep';
 import { createUniverse, readUniverse } from './operations';
-import { decideChanges, listChanges, setAutoApprove } from './review';
+import { decideChanges, listChanges, proposeChange, setAutoApprove } from './review';
 import { mcpConnections } from './schema';
 
 const base64 =
@@ -56,7 +58,70 @@ it('keeps pending previews private and publishes a complete pair once on retry',
   expect((await readUniverse(actor, id))?.coverKey).toBe(key);
   await sweep();
   expect(await universeImageExists(id, key)).toBe(true);
+  expect(await proposeUniverseImage(conn, upload)).toEqual({ ...change, status: 'approved' });
+  await expect(proposeUniverseImage(conn, { ...upload, kind: 'icon' })).rejects.toThrow(
+    'Request ID',
+  );
 });
+
+it('binds automatic image retries to the original request and reports MCP conflicts', async () => {
+  const { actor, id, conn, objects } = await fixture();
+  await setAutoApprove(actor, id, true);
+  const universe = await readUniverse(actor, id);
+  if (!universe) throw new Error('Missing fixture');
+  const call = (args: object) =>
+    dispatch({ connection: conn, universe }, 'tools/call', {
+      name: 'propose_image',
+      arguments: args,
+    });
+  const result = await call(upload);
+  expect(JSON.stringify(result)).toContain('automatic');
+  expect(await call(upload)).toEqual(result);
+  for (const change of [
+    { kind: 'icon' },
+    { base64: 'YQ==' },
+    { version: 2 },
+    { crop: { x: 0, y: 0, width: 0.5, height: 1 } },
+    { batchId: 'other' },
+  ]) {
+    const conflict = await call({ ...upload, ...change });
+    expect(conflict).toMatchObject({ result: { isError: true } });
+    expect(JSON.stringify(conflict)).toContain('Request ID already used');
+  }
+  expect(await readUniverse(actor, id)).toMatchObject({ version: 2, iconKey: null });
+  expect(await listChanges(actor, id)).toHaveLength(1);
+  expect(await objects()).toHaveLength(2);
+});
+
+it('never returns another operation as an image retry', async () => {
+  const { conn, objects } = await fixture();
+  await proposeChange(conn, { requestId: upload.requestId, version: 1, patch: { name: 'Other' } });
+  await expect(proposeUniverseImage(conn, upload)).rejects.toThrow('Request ID already used');
+  expect(await objects()).toHaveLength(0);
+});
+
+it.each([true, false])(
+  'keeps only the winning image pair under competing retries, identical %s',
+  async (identical) => {
+    const { actor, id, conn, objects } = await fixture();
+    const results = await Promise.allSettled([
+      proposeUniverseImage(conn, upload),
+      proposeUniverseImage(conn, { ...upload, kind: identical ? 'cover' : 'icon' }),
+    ]);
+    const winner = (await listChanges(actor, id))[0];
+    if (!winner) throw new Error('Missing proposal');
+    expect(winner.status).toBe('pending');
+    const accepted = results.filter((r) => r.status === 'fulfilled');
+    expect(accepted).toHaveLength(identical ? 2 : 1);
+    for (const result of accepted) expect(result.value.id).toBe(winner.id);
+    if (!identical)
+      expect(results.find((r) => r.status === 'rejected')?.reason).toBeInstanceOf(RequestConflict);
+    expect(await objects()).toHaveLength(2);
+    expect(
+      await universeImageExists(id, String(winner.after.coverKey ?? winner.after.iconKey)),
+    ).toBe(true);
+  },
+);
 
 it('collects rejected images and preserves replacements under automatic approval', async () => {
   const { actor, id, conn, sweep, objects } = await fixture();
@@ -122,6 +187,57 @@ async function runes() {
   return { actor, id, conn, entryId, sibling, created };
 }
 
+it('rejects concurrent collection uploads with the same request ID and different targets', async () => {
+  const { actor, id, conn, entryId, sibling, created } = await runes();
+  const results = await Promise.allSettled(
+    [entryId, sibling].map((target) =>
+      proposePicture(conn, { requestId: 'image', base64, id: target, version: created.version }),
+    ),
+  );
+  expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  expect(results.find((r) => r.status === 'rejected')?.reason).toBeInstanceOf(RequestConflict);
+  expect(await listChanges(actor, id)).toHaveLength(1);
+  expect((await files.list({ prefix: 'lore/' + id + '/' })).objects).toHaveLength(2);
+});
+
+it.each(['workspace', 'review'])('retires pending art on permanent erase via %s', async (path) => {
+  const { actor, id, conn, entryId, sibling, created } = await runes();
+  const version = created.version;
+  const pending = await proposePicture(conn, { requestId: 'first', base64, id: entryId, version });
+  const retained = await proposePicture(conn, {
+    requestId: 'second',
+    base64,
+    id: sibling,
+    version,
+  });
+  const changes = await listChanges(actor, id);
+  const key = String(changes.find((row) => row.id === pending.id)?.after.image);
+  const retainedKey = String(changes.find((row) => row.id === retained.id)?.after.image);
+  expect(await verifyLoreImage(id, key)).toBe(true);
+  const inFlight = await stageLoreImage(id, null, { base64 });
+  const erase = { op: 'erase' as const, id: entryId };
+  if (path === 'review') {
+    const request = await proposeLore(conn, { requestId: 'erase', change: erase, version });
+    expect(request.status).toBe('pending');
+    expect(await verifyLoreImage(id, key)).toBe(true);
+    expect(await decideChanges(actor, id, [request.id], 'approve')).toMatchObject([
+      { status: 'approved' },
+    ]);
+  } else {
+    expect((await saveLore(actor, id, version, [erase])).errors).toEqual([]);
+  }
+  const stale = (await listChanges(actor, id)).find((row) => row.id === pending.id);
+  expect(stale?.status).toBe('stale');
+  expect(stale?.before).toEqual({});
+  expect(stale?.after).toEqual({ id: entryId });
+  expect(await readEntryPicture(actor, id, key, false)).toBeNull();
+  expect(await verifyLoreImage(id, key)).toBe(false);
+  expect(await verifyLoreImage(id, retainedKey)).toBe(true);
+  expect(await verifyLoreImage(id, inFlight)).toBe(true);
+  const remaining = await files.list({ prefix: 'lore/' + id + '/' });
+  expect(remaining.objects).toHaveLength(4);
+});
+
 it('retains a shared picture in Trash, guards owner and version, and retires only the last copy', async () => {
   const { actor, id, entryId, sibling, created } = await runes();
   const intruder = { id: crypto.randomUUID() };
@@ -161,6 +277,7 @@ it('limits pending Lore previews to the owner, retires rejected pairs and applie
   const first = await proposePicture(conn, input);
   expect(first.status).toBe('pending');
   expect(await proposePicture(conn, input)).toEqual(first);
+  expect(await proposePicture(conn, { ...input, domain: 'lore' })).toEqual(first);
   await expect(proposePicture(conn, { ...input, base64: 'changed' })).rejects.toThrow();
   const key = String((await listChanges(actor, id))[0]?.after.image);
   expect(await readEntryPicture(actor, id, key, false)).toBeTruthy();

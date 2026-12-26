@@ -89,6 +89,31 @@ export function prepareLore(
   );
   const retained = new Set([...state.entries, ...state.types].map((r) => r.id));
   const removed = ids.filter((key) => !retained.has(key));
+  const writes = [advance, stores[domain](actor.id, id, state, ids, written)] as const;
+  if (!removed.length) return writes;
+  return [...writes, ...redactChanges(actor, id, domain, removed, written)] as const;
+}
+
+function redactChanges(actor: Actor, id: string, domain: Domain, removed: string[], written: SQL) {
+  const affected = and(
+    written,
+    eq(p.actorId, actor.id),
+    eq(p.universeId, id),
+    sql`${p.kind} like ${domain + '.%'} and json_extract(${p.after},'$.id') in (select value from json_each(${JSON.stringify(removed)}))`,
+  );
+  // Capture pending keys in the same guarded batch before erasure redacts the proposals.
+  const image = sql<string>`json_extract(${p.after},'$.image')`;
+  const pending = db
+    .select({ key: image })
+    .from(p)
+    .where(
+      and(
+        affected,
+        eq(p.kind, domain + '.image'),
+        eq(p.status, 'pending'),
+        sql`${image} is not null`,
+      ),
+    );
   const redact = db
     .update(p)
     .set({
@@ -97,19 +122,8 @@ export function prepareLore(
       status: sql`case when ${p.status}='pending' then 'stale' else ${p.status} end`,
       decidedAt: sql`coalesce(${p.decidedAt},${Date.now()})`,
     })
-    .where(
-      and(
-        written,
-        eq(p.actorId, actor.id),
-        eq(p.universeId, id),
-        sql`${p.kind} like ${domain + '.%'} and json_extract(${p.after},'$.id') in (select value from json_each(${JSON.stringify(removed)}))`,
-      ),
-    );
-  return [
-    advance,
-    stores[domain](actor.id, id, state, ids, written),
-    ...(removed.length ? [redact] : []),
-  ] as const;
+    .where(affected);
+  return [pending, redact] as const;
 }
 
 type Snapshot = Awaited<ReturnType<typeof snapshot>>;
@@ -159,10 +173,16 @@ async function commit(
 ) {
   const { state, ids } = plan(current, changes, errors);
   if (!ids.length) return current;
-  const [result] = await db.batch([
+  const [result, , pending] = await db.batch([
     ...prepareLore(actor, id, current.version, state, ids, current.domain),
   ]);
   if (!result.length) throw new Error('Stale revision.');
+  if (pending) {
+    const retired = pending.map((row) => row.key);
+    for (const item of current.state.entries)
+      if (item.image && !state.entries.some((r) => r.id === item.id)) retired.push(item.image);
+    if (retired.length) await cleanupLoreImages(id, () => loreImageReferences(actor, id), retired);
+  }
   return { ...current, state, version: current.version + 1 };
 }
 
@@ -211,10 +231,6 @@ export async function saveLore(
     current = await commit(actor, id, current, first, errors);
     const ready = changes.filter((c) => c.op !== 'erase' || !live(current.state, c.id));
     const { state, version } = await commit(actor, id, current, ready, errors);
-    const removed = current.state.entries
-      .filter((e) => e.image && !state.entries.some((r) => r.id === e.id))
-      .map((e) => String(e.image));
-    if (removed.length) await cleanupLoreImages(id, () => loreImageReferences(actor, id), removed);
     return { state, version, errors };
   } catch {
     return {

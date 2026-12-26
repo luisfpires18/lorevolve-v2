@@ -19,6 +19,7 @@ import { proposeLore, proposePicture } from './lore-review';
 import { type Universe } from './metadata';
 import { proposeChange, changeStatus } from './review';
 import { proposeUniverseImage } from './media';
+import { RequestConflict } from './review-policy';
 
 type Context = {
   connection: { id: string; ownerId: string; universeId: string };
@@ -198,6 +199,8 @@ async function invoke(context: Context, params: unknown) {
 
     return { result: { content: [{ type: 'text', text: JSON.stringify(output) }] } };
   } catch (reason) {
+    if (reason instanceof RequestConflict)
+      return { result: { isError: true, content: [{ type: 'text', text: reason.message }] } };
     if (reason instanceof z.ZodError)
       return error(
         -32602,
