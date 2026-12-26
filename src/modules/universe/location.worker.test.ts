@@ -56,6 +56,35 @@ it('isolates scoped rows and recovers after partial failure without rewriting Ch
     (await saveLore(owner, a.id, 3, [{ ...invalid, profile: entry.profile }], 'location')).errors,
   ).toEqual([]);
 });
+it('rejects oversized removal and restore batches before any writes', async () => {
+  const { id } = await createUniverse(owner, { name: 'Bulk recovery' });
+  const locations = Array.from({ length: 101 }, (_, index) => ({
+    ...entry,
+    id: uuid(),
+    name: 'Place ' + String(index),
+  }));
+  const first = await saveLore(owner, id, 1, [type, ...locations.slice(0, 51)], 'location');
+  expect(first.errors).toEqual([]);
+  const second = await saveLore(owner, id, first.version, locations.slice(51), 'location');
+  expect(second.errors).toEqual([]);
+  let version = second.version;
+  for (const op of ['trash', 'restore', 'erase']) {
+    const changes = locations.map(({ id }) => ({ id, op }));
+    const before = await readLore(owner, id, 'location');
+    const invalid = await saveLore(owner, id, version, changes, 'location');
+    expect(invalid.errors).toEqual(['101 selected. Select up to 100 records at a time.']);
+    expect(await readLore(owner, id, 'location')).toEqual(before);
+    const valid = await saveLore(owner, id, version, changes.slice(0, 100), 'location');
+    expect(valid.errors).toEqual([]);
+    const final = await saveLore(owner, id, valid.version, changes.slice(100), 'location');
+    expect(final.errors).toEqual([]);
+    version = final.version;
+    if (op === 'erase') expect(final.state.entries).toHaveLength(0);
+    else
+      expect(final.state.entries.filter((e) => e.trashed)).toHaveLength(op === 'trash' ? 101 : 0);
+  }
+}, 30000);
+
 it('reviews location changes, rechecks revisions and protects permanent erasure', async () => {
   const { id } = await createUniverse(owner, { name: 'Review' });
   const { connection } = await grantConnection(owner, id, 'Atlas');

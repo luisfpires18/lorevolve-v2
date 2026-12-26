@@ -4,6 +4,7 @@ export {
   workspaceEntrySchema,
   workspaceChangeSchema,
   collectionChanges,
+  selectionWarning,
   type Change,
   type Definition,
   type Entry,

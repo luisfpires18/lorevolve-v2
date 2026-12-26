@@ -5,7 +5,7 @@ import { storage, imageKinds } from './collection-storage';
 import { and, eq, exists, inArray, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../platform/db';
-import { workspaceChangeSchema, type Change, type Lore } from '../lore';
+import { selectionWarning, workspaceChangeSchema, type Change, type Lore } from '../lore';
 import { assembleLore, cleanupLoreImages } from '../lore/server';
 import { universes as u, proposals as p } from './schema';
 
@@ -205,7 +205,10 @@ export async function saveLore(
   input: unknown,
   domain: Domain = 'lore',
 ) {
-  const changes = z.array(schemas[domainSchema.parse(domain)]).min(1).max(100).parse(input);
+  const schema = schemas[domainSchema.parse(domain)];
+  const warning = selectionWarning(Array.isArray(input) ? input.length : 0);
+  if (warning) return { ...(await readLore(actor, id, domain)), errors: [warning] };
+  const changes = z.array(schema).min(1).parse(input);
   const errors: string[] = [];
   let current = await snapshot(actor, id, domain);
   if (current.version !== expected)
