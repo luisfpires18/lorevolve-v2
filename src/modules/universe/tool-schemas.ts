@@ -95,7 +95,8 @@ const descriptions = {
     'Search active entry summaries by name, type subtree and exact typed values keyed by field UUID. Returns the Lore version.',
   lore_detail:
     'Read a type or entry with effective fields, structured mentions and local definitions.',
-  lore_backlinks: 'List active entries mentioning the given entry.',
+  lore_backlinks:
+    'List active Lore, Character and Location references to a Lore entry, identified by domain and ID.',
   lore_trash: 'Search recoverable types and entries with original definitions.',
   propose_lore:
     'Use version from lore_types or lore_entries. Supply a new lowercase UUID and create:true for new records. Send complete fields and values on edits. Restore may map source field IDs to target IDs. Restore and erase require review. Reuse requestId on retry.',

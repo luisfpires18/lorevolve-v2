@@ -1,3 +1,5 @@
+import { sourceName } from '@/modules/universe';
+import { collectionPaths } from '../destinations';
 import { children as childLocations } from '@/modules/location';
 import { LocationPath } from './geography';
 import { DetailSection, FactList } from './details';
@@ -17,11 +19,12 @@ import { TypeIcon } from './type-icon';
 const link = (id: string) => '#entry/' + id;
 
 function RelatedEntries({ entry, compact }: { entry: Entry; compact: boolean }) {
-  const { state, domain } = useCollection();
+  const { state, domain, incoming: mentions, universeId } = useCollection();
   if (domain === 'character') return null;
   const incoming =
     domain === 'location' ? childLocations(state, entry.id) : backlinks(state, entry.id);
-  if (!incoming.length) return null;
+  const external = mentions.filter((row) => row.target === entry.id && !row.trashed);
+  if (!incoming.length && !external.length) return null;
   const Title = compact ? 'h3' : 'h2';
   return (
     <section>
@@ -47,6 +50,17 @@ function RelatedEntries({ entry, compact }: { entry: Entry; compact: boolean }) 
             </li>
           );
         })}
+        {external.map((row) => (
+          <li key={row.domain + row.id}>
+            <a
+              className="flex items-center justify-between gap-3 py-3 text-foreground no-underline hover:text-primary"
+              href={'/workspace/' + universeId + collectionPaths[row.domain] + link(row.id)}
+            >
+              <span className="min-w-0 wrap-anywhere">{sourceName(row)}</span>
+              <Icon path="m9 6 6 6-6 6" />
+            </a>
+          </li>
+        ))}
       </ul>
     </section>
   );
@@ -160,7 +174,7 @@ function Classification({ entry }: { entry: Entry }) {
 }
 
 function QuickDetails({ entry }: { entry: Entry }) {
-  const { state, universeId, labels } = useCollection();
+  const { state, universeId, domain, labels } = useCollection();
   const fields = populated(entry, [...effectiveFields(state, entry.typeId), ...entry.fields]);
   return (
     <article
@@ -169,7 +183,7 @@ function QuickDetails({ entry }: { entry: Entry }) {
     >
       {entry.image && (
         <div className="quick-art flex justify-center overflow-hidden rounded-control">
-          <EntryImage entry={entry} universeId={universeId} original />
+          <EntryImage domain={domain} entry={entry} universeId={universeId} original />
         </div>
       )}
       <div className="grid min-w-0 gap-4">

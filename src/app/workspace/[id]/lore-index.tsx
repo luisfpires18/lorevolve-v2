@@ -59,7 +59,7 @@ function EntryLinks({
             >
               <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-control bg-highlight text-primary">
                 {image ? (
-                  <EntryImage entry={{ id, image, name }} universeId={universeId} />
+                  <EntryImage domain="lore" entry={{ id, image, name }} universeId={universeId} />
                 ) : (
                   <TypeIcon name={type} />
                 )}

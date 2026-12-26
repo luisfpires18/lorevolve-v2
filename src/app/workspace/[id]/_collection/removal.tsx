@@ -1,20 +1,25 @@
+import { sourceName } from '@/modules/universe';
 import { children as childLocations } from '@/modules/location';
 import { useEffect, useRef, useState } from 'react';
-import { type Change, type Entry, type LoreType } from '../../../../modules/lore';
+import { selectionWarning, type Change, type Entry, type LoreType } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
 import { useCollection, preview } from './context';
 
 type Item = Entry | LoreType;
 function Impact({ item }: { item: Item }) {
-  const { state, domain, labels } = useCollection();
+  const { state, domain, labels, incoming } = useCollection();
   const places = domain === 'location' && 'image' in item ? childLocations(state, item.id) : [];
-  const mentions =
+  const local =
     domain !== 'lore'
       ? []
       : state.entries.filter((entry) =>
           entry.description.some((span) => 'mention' in span && span.mention === item.id),
         );
+  const mentions = [
+    ...local.map((e) => e.name + (e.trashed ? ' (in Trash)' : '')),
+    ...incoming.filter((row) => row.target === item.id).map(sourceName),
+  ];
   const children = state.types.filter((type) => type.parentId === item.id);
   const entries = state.entries.filter((entry) => entry.typeId === item.id);
   return (
@@ -24,9 +29,7 @@ function Impact({ item }: { item: Item }) {
       {places.length > 0 && (
         <p>The parent will be unavailable for {places.map((p) => p.name).join(', ')}.</p>
       )}
-      {mentions.length > 0 && (
-        <p>Links will be unavailable in {mentions.map((e) => e.name).join(', ')}.</p>
-      )}
+      {mentions.length > 0 && <p>Links will be unavailable in {mentions.join(', ')}.</p>}
       {children.length + entries.length > 0 && (
         <p>
           Depends on this type:{' '}
@@ -103,6 +106,44 @@ function Confirm({
           {erase ? 'Confirm permanent deletion' : 'Confirm move'}
         </Button>
       </div>
+    </div>
+  );
+}
+
+export function SelectionActions({
+  items,
+  destination,
+}: {
+  items: Item[];
+  destination: 'catalogue' | 'trash';
+}) {
+  const { busy, save } = useCollection();
+  if (!items.length) return null;
+  const warning = selectionWarning(items.length);
+  if (warning)
+    return (
+      <div className="sticky top-0 z-10 rounded-control bg-background">
+        <Notice tone="error">{warning}</Notice>
+      </div>
+    );
+  const remove = (
+    <Removal destination={destination} items={items} key={items.map((i) => i.id).join()} />
+  );
+  if (destination === 'catalogue') return remove;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        disabled={busy}
+        onClick={() => {
+          save(
+            items.map(({ id }) => ({ op: 'restore', id })),
+            'trash',
+          );
+        }}
+      >
+        Restore selected
+      </Button>
+      {remove}
     </div>
   );
 }

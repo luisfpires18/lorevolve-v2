@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import { register } from './e2e.helpers';
 import { connectMcp } from './mcp.helpers';
+import { referenceJourney } from './reference-journey.helpers';
 import { loreJourney } from './lore-journey.helpers';
 
 async function connect(page: Page) {
@@ -88,4 +89,10 @@ test('a long article without artwork preserves typed facts and resolves mentions
   await page.reload();
   await expect(article.getByText('[Unavailable entry]')).toBeVisible();
   await expect(article.getByRole('link', { name: 'Rune of Tides' })).toHaveCount(0);
+});
+
+test('mixed sources are distinct in backlinks, removal and AI review', async ({ page }) => {
+  test.setTimeout(90000);
+  const { path, call } = await connect(page);
+  await referenceJourney(page, path, call);
 });

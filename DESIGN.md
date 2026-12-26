@@ -269,15 +269,20 @@ The collection’s landscape setting gives PictureEditor a 16:9 crop. Keep that 
 - PictureEditor shares file selection, crop restoration and removal between universe settings
   and Lore. EntryPictureEditor binds the entry revision and returns the saved record. EntryImage
   uses the private crop in results and the original in preview and details. With no art, use TypeIcon in the catalogue and retain a readable name everywhere.
+- Collection previews, editors and reviewed images carry an explicit collection. A matching entry ID elsewhere cannot resolve a picture. Review labels keep Lore mentions separate from local parent and field names.
 - AI Changes uses Difference to name each record, affected records and operation. Changed fields show labelled before and after values, stacked on phones. Restores and erasures explicitly require human approval. Permanent deletion adds a separate confirmation for both single and batch approval.
+- History keeps all pending decisions available while paging through 20 reviewed changes at a time. Older changes and Newer changes use secondary ButtonLink controls beside the History heading and wrap on narrow screens.
 
 ### Lore workspace
 
-- CollectionWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload.
+- CollectionWorkspace keeps one authorized snapshot and catalogue search while navigating between addressable hash pages. Refresh reloads external changes. A version conflict preserves the draft and locks saving until reload or explicit discard, which refreshes the destination.
+- EditActions uses the same unsaved draft warning for entries and types. Cancel, Back and reload protect edits even after a conflict. Successful saves open the destination without a discard prompt.
 - The catalogue groups its title, count, refresh and actions above search. Grid cards fill the remaining width with a 16rem minimum, or one column on narrow phones. Keep the 44px controls and use surface contrast and spacing to group content. Keep the reading measure independent of the catalogue width.
 - Results in src/ui shares responsive card and compact list layout across the catalogue and Trash. The result variant of Button opens a quick preview. Preserve the client-side view preference and query across navigation.
 - Select in src/ui provides a native, labelled choice with Field sizing. Definitions and ValueInput reuse Select, Checkbox, Field and TextArea for type and individual fields. Filters use the same typed inputs.
 - RichTextEditor adds selection formatting and @ search to TextArea. RichText renders structured spans in the preview and article as text, emphasis and accessible links. Unavailable entries keep their IDs and show a neutral label.
+- Mentioned in links incoming Character and Location references to their source collections. Removal and AI review identify the source collection and show when it is in Trash.
+- SelectionActions shares the 100-record limit with workspace saves. With a larger selection, catalogue and Trash replace bulk actions with an alert until the user deselects enough rows. Individual records remain accessible.
 - Removal uses one inline confirmation for live and trashed records, including selected rows. It focuses Cancel first and returns focus to the trigger on cancellation or Escape. Recovery groups saved facts beside the destination and checks field mappings through the same operation as submission.
 
 ### Browsing Lore · #88

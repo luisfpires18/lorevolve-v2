@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { applyWithTargets, folded, query, querySchema, type Entry, type Lore } from '../lore';
+import {
+  applyWithTargets,
+  folded,
+  query,
+  querySchema,
+  type Entry,
+  type MentionTarget,
+  type Lore,
+  type Change,
+} from '../lore';
 import { profileSchema, statuses, type CharacterChange, type Character } from './model';
 
 export {
@@ -13,12 +22,7 @@ export {
 } from './model';
 
 export function isCharacter(entry: Entry): entry is Character {
-  return (
-    'profile' in entry &&
-    !!entry.profile &&
-    typeof entry.profile === 'object' &&
-    !('parentId' in entry.profile)
-  );
+  return 'profile' in entry && profileSchema.safeParse(entry.profile).success;
 }
 
 export const characterQuerySchema = querySchema.extend({ status: z.enum(statuses).optional() });
@@ -33,8 +37,13 @@ export function queryCharacters(state: Lore, input: z.infer<typeof characterQuer
   return { total, items: items.filter(isCharacter) };
 }
 
-export function applyCharacter(state: Lore, change: CharacterChange, targets: Entry[]): Lore {
+export function applyCharacter(
+  state: Lore,
+  change: Change | CharacterChange,
+  targets: MentionTarget[],
+): Lore {
   if (change.op !== 'entry') return applyWithTargets(state, change, targets);
+  if (!('profile' in change)) throw new Error('Missing profile.');
   const { profile, ...entry } = change;
   const parsed = profileSchema.safeParse(profile);
   if (!parsed.success) {

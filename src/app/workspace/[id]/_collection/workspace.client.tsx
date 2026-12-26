@@ -1,7 +1,8 @@
 'use client';
 
+import type { MentionSource } from '@/modules/universe';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import type { Change, Lore, Entry } from '../../../../modules/lore';
+import type { Change, Lore, MentionTarget } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
 import {
@@ -13,6 +14,7 @@ import {
   type Criteria,
 } from './context';
 import { Tabs } from './tabs';
+import { navigateAfterSave, useDraftConflict } from './draft';
 import { Catalogue } from './catalogue';
 import { EditEntry } from './entry';
 import { EntryDetails } from './profile';
@@ -21,7 +23,8 @@ import { EditType, Types } from './types';
 
 interface Props {
   domain: Domain;
-  targets: Entry[];
+  incoming: MentionSource[];
+  targets: MentionTarget[];
   state: Lore;
   version: number;
   universeId: string;
@@ -114,18 +117,26 @@ function useCatalogueQuery() {
   return { route: type ? 'catalogue' : hash, criteria, update };
 }
 
-export function CollectionWorkspace({ state, version, universeId, save, domain, targets }: Props) {
+export function CollectionWorkspace({
+  state,
+  version,
+  universeId,
+  save,
+  domain,
+  targets,
+  incoming,
+}: Props) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ state, version, errors: [] });
   const { route, criteria, update } = useCatalogueQuery();
   const [busy, start] = useTransition();
-  const [conflict, setConflict] = useState(false);
+  const { conflict, setConflictRoute, discarded, locked } = useDraftConflict(route, busy);
   const remember = useRestorePosition(route);
   const errors = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (snapshot.errors.length) errors.current?.focus();
   }, [snapshot.errors]);
   function submit(changes: Change[], destination: string) {
-    if (busy || conflict) return;
+    if (locked) return;
     start(async () => {
       try {
         const result = await save(snapshot.version, changes);
@@ -134,12 +145,12 @@ export function CollectionWorkspace({ state, version, universeId, save, domain, 
           result.version !== snapshot.version &&
           /^(edit|new-type|new-entry|type|restore)\b/.test(route)
         ) {
-          setConflict(true);
+          setConflictRoute(route);
           setSnapshot({ ...snapshot, errors: result.errors });
           return;
         }
         setSnapshot(result);
-        if (!result.errors.length) location.hash = destination;
+        if (!result.errors.length) navigateAfterSave(destination);
       } catch {
         setSnapshot({
           ...snapshot,
@@ -148,16 +159,18 @@ export function CollectionWorkspace({ state, version, universeId, save, domain, 
       }
     });
   }
+  if (discarded) return <p role="status">Loading latest version…</p>;
   return (
     <Context.Provider
       value={{
         ...snapshot,
         domain,
+        incoming,
         targets:
           domain !== 'lore' ? targets : snapshot.state.entries.filter((item) => !item.trashed),
         universeId,
         remember,
-        busy: busy || conflict,
+        busy: locked,
         onSaved: setSnapshot,
         save: submit,
       }}
