@@ -1,14 +1,28 @@
 # Product
 
-LorEvolve is a worldbuilding workspace. V2 is a rebuild; V1 is a functional reference only.
+LorEvolve is a private worldbuilding workspace. The English-language V2 web app runs on
+Cloudflare. The [GitHub milestones](https://github.com/luisfpires18/lorevolve-v2/milestones)
+track the active scope and upcoming work.
 
-## Current milestone: M2, visual identity and account experience
+## Available on V2 dev
 
-English-only web app on Cloudflare (dev environment). Users register, verify email, sign in, recover access
-and enter a private workspace. They manage their name, avatar, password and a persistent
-light/dark/system appearance. M2 adds account accents, avatar cropping and online-only PWA installation.
+- Register, verify email, sign in, recover access and manage profile, avatar, password,
+  accent and light, dark or system appearance. The installed web app requires a connection.
+- Create and switch between private universes. Set each universe's description, pictures and accent.
+- Organize Lore, Characters and Locations with their own type hierarchies, inherited and
+  individual fields, illustrated entries, search, filters, Trash and restoration.
+  Characters have profiles and dates. Locations can contain other places. Descriptions
+  can mention Lore entries in the same universe.
+- Connect an MCP client to one universe. Read records and propose changes, including pictures.
+  Review is the default. Owners can opt into automatic approval for eligible changes, inspect
+  history and revoke access. Restoration and permanent deletion require human review.
 
-## Out of scope for M2
+## Product boundaries
 
-Universe management, lore, writing, gaming, timelines, collaboration, MCP, V1 migration or cutover,
-desktop, monetization and the public universe portal. The first worldbuilding slice is M3.
+Geographic containment and type inheritance are separate. A place can share a name with
+a political organization without becoming that organization. Structured memberships and
+diplomacy belong to [Factions](https://github.com/luisfpires18/lorevolve-v2/milestone/7).
+
+V1 dev informs behavior and design. Staged data on V2 dev is for verification. The temporary
+transfer tools have been retired. Full migration, backup rehearsal, collaboration and
+production cutover remain on the roadmap.
