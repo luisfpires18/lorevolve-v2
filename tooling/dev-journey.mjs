@@ -6,6 +6,8 @@ import { characterJourney } from '../character-journey.helpers.ts';
 import { loreJourney, journey as collectionJourney } from '../lore-journey.helpers.ts';
 import { locationJourney, foreignPlace } from './dev-location.mjs';
 import { connectMcp } from '../mcp.helpers.ts';
+import { referenceJourney } from '../reference-journey.helpers.ts';
+import { checkEditors } from './dev-editors.mjs';
 
 const baseURL = 'https://lorevolve-dev.luisfrpires18.workers.dev';
 const accounts = JSON.parse(
@@ -105,6 +107,14 @@ async function cover(page, other, path, call, manual = false) {
   try {
     expect(result.status).toBe(manual ? 'pending' : 'automatic');
     expect(await call('propose_image', input)).toEqual(result);
+    const version = (await current()).version;
+    await call.expectFailure('propose_image', {
+      ...input,
+      kind: 'icon',
+      crop: { x: 0, y: 0, width: 1, height: 1 },
+    });
+    expect((await current()).version).toBe(version);
+    expect(await call('propose_image', input)).toEqual(result);
     if (manual) {
       await page.goto(path + '/changes');
       const draft = page
@@ -122,7 +132,9 @@ async function cover(page, other, path, call, manual = false) {
     expect(url.origin).toBe(baseURL);
     expect(url.pathname.startsWith('/api/universe/' + path.split('/').pop() + '/')).toBe(true);
     expect((await other.request.get(url.href)).ok()).toBe(false);
-    console.log('Private normalized image upload, display and foreign-account denial passed.');
+    console.log(
+      'Private cover replay, mismatched icon rejection, display and foreign-account denial passed.',
+    );
   } finally {
     const response = await page.request.post(
       '/api/universe/' + path.split('/').pop() + '?kind=cover&action=remove',
@@ -207,6 +219,16 @@ async function journey() {
   await verifyCollection(a, b, id, foreign, 'lore');
   const places = await create(a, 'Location fixtures', true);
   await locationJourney(a, b, places, id, foreign, await foreignPlace(call));
+  const references = await create(a, 'Reference fixtures', true);
+  const referencePath = '/workspace/' + references;
+  const referenceClient = await connectMcp(a, references);
+  await referenceClient.expectDenied(foreign);
+  await referenceJourney(a, referencePath, referenceClient);
+  await checkEditors(a, referencePath, referenceClient);
+  await a.goto(referencePath + '/connections');
+  await a.getByRole('button', { name: 'Revoke access' }).click();
+  await expect(a.getByText('No clients have access.')).toBeVisible();
+  await referenceClient.expectDenied();
   await a.goto(path + '/connections');
   await a.getByRole('button', { name: 'Revoke access' }).click();
   await expect(a.getByText('No clients have access.')).toBeVisible();
