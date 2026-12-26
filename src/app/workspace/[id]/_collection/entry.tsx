@@ -10,7 +10,7 @@ import {
 import { EditActions } from './tabs';
 import { Field } from '../../../../ui/field';
 import { RichTextEditor } from '../../../../ui/rich-text.client';
-import { preview, useCollection } from './context';
+import { previewError, useCollection } from './context';
 import { Definitions } from './definitions';
 import { inheritedFields, fieldSources, TypePicker, ValueInput, withValue } from './fields';
 import { EntryPictureEditor } from './images.client';
@@ -78,9 +78,12 @@ function initialEntry(entry?: Entry, initialType?: string) {
     fields: [],
   };
 }
-function checkEdit(change: Extract<Change, { op: 'entry' }>, state: Parameters<typeof preview>[0]) {
+function checkEdit(
+  change: Extract<Change, { op: 'entry' }>,
+  state: Parameters<typeof previewError>[0],
+) {
   return change.name.trim() && change.typeId && change.fields.every((f) => f.name.trim())
-    ? preview(state, [change]).error
+    ? previewError(state, [change])
     : '';
 }
 function previousSchema(
@@ -102,16 +105,11 @@ function hasEdits(change: Draft, initial: Draft) {
 }
 
 function PictureSection({ entry }: { entry?: Entry }) {
-  const { labels, universeId, version, onSaved } = useCollection();
+  const { labels } = useCollection();
   return (
     <DetailSection icon="picture" title={labels.picture === 'picture' ? 'Picture' : 'Portrait'}>
       {entry ? (
-        <EntryPictureEditor
-          entry={entry}
-          universeId={universeId}
-          version={version}
-          onSaved={onSaved}
-        />
+        <EntryPictureEditor entry={entry} />
       ) : (
         <p className="text-sm text-muted">
           Save your {labels.single} before adding a {labels.picture}.

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { selectionWarning, type Change, type Entry, type LoreType } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
 import { Notice } from '../../../../ui/notice';
-import { useCollection, preview } from './context';
+import { useCollection, previewError } from './context';
 
 type Item = Entry | LoreType;
 function Impact({ item }: { item: Item }) {
@@ -65,7 +65,7 @@ function Confirm({
     const trash: Change = { op: 'trash', id: item.id };
     const steps: Change[] = erase && !item.trashed ? [trash] : [];
     steps.push({ op: erase ? 'erase' : 'trash', id: item.id });
-    const { error } = preview(collection, steps);
+    const error = previewError(collection, steps);
     return error ? item.name + ' · ' + error : '';
   }
   const errors = items.map(failure).filter(Boolean);

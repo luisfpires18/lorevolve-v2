@@ -11,7 +11,7 @@ import {
 import { usePreference } from '../../../../ui/use-preference';
 import { TypeBranch, typeTree } from './type-tree';
 import { CatalogueTitle, EditActions } from './tabs';
-import { useCollection, preview } from './context';
+import { useCollection, previewError } from './context';
 import { Definitions } from './definitions';
 import { DetailSection } from './details';
 import { inheritedFields, fieldSources, Facts, TypePicker } from './fields';
@@ -134,7 +134,7 @@ export function EditType({ type, parent }: { type?: LoreType; parent?: string })
   };
   const inherited = inheritedFields(state, parentId);
   const warning =
-    name.trim() && fields.every((f) => f.name.trim()) ? preview(collection, [change]).error : '';
+    name.trim() && fields.every((f) => f.name.trim()) ? previewError(collection, [change]) : '';
   return (
     <>
       <form

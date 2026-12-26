@@ -142,7 +142,6 @@ function EntryHeader({ entry }: { entry: Entry }) {
 
 function EntryText({ entry, compact }: { entry: Entry; compact: boolean }) {
   const { targets, domain, universeId } = useCollection();
-  if (!entry.description.length) return null;
   return (
     <RichText
       value={compact ? excerpt(entry.description) : entry.description}

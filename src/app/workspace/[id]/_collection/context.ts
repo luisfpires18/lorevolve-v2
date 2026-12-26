@@ -82,17 +82,13 @@ export function useCollection() {
   return { ...context, labels: collections[context.domain] };
 }
 
-export function preview({ domain, state, targets }: Workspace, changes: Change[]) {
+export function previewError({ domain, state, targets }: Workspace, changes: Change[]) {
   try {
-    return {
-      next: changes.reduce(
-        (current, change) => applyCollection(domain, current, change, targets),
-        state,
-      ),
-      error: '',
-    };
+    let current = state;
+    for (const change of changes) current = applyCollection(domain, current, change, targets);
+    return '';
   } catch (error) {
-    return { next: null, error: error instanceof Error ? error.message : 'Check these changes.' };
+    return error instanceof Error ? error.message : 'Check these changes.';
   }
 }
 

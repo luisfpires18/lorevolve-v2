@@ -16,7 +16,7 @@ import { Select } from '../../../../ui/select';
 import { Field } from '../../../../ui/field';
 import { Notice } from '../../../../ui/notice';
 import { Results } from '../../../../ui/results';
-import { preview, useCollection } from './context';
+import { previewError, useCollection } from './context';
 import { TypePicker, Facts } from './fields';
 import { EntryThumbnail } from './images.client';
 import { Removal, SelectionActions } from './removal';
@@ -24,7 +24,7 @@ import { Removal, SelectionActions } from './removal';
 function RestoreAction({ changes }: { changes: Change[] }) {
   const collection = useCollection();
   const { save, busy } = collection;
-  const { error } = preview(collection, changes);
+  const error = previewError(collection, changes);
   return (
     <>
       {error && <Notice tone="error">{error}</Notice>}
