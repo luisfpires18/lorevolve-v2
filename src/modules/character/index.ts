@@ -27,7 +27,7 @@ export function isCharacter(entry: Entry): entry is Character {
 
 export const characterQuerySchema = querySchema.extend({ status: z.enum(statuses).optional() });
 
-export function queryCharacters(state: Lore, input: z.infer<typeof characterQuerySchema>) {
+export function queryCharacters(state: Lore, input: unknown) {
   const { status, q = '', ...filters } = characterQuerySchema.parse(input);
   const term = folded(q);
   const { total, items } = query(state, filters, (entry) => {

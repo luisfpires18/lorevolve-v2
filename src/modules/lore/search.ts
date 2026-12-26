@@ -30,7 +30,7 @@ function page<T extends { name: string; id: string }>(records: T[], bounds: Boun
   return { total: results.length, items: results.slice(offset, offset + limit) };
 }
 
-export function queryTypes(lore: Lore, input: z.infer<typeof typeQuerySchema>) {
+export function queryTypes(lore: Lore, input: unknown) {
   const options = typeQuerySchema.parse(input);
   const { parentId } = options;
   if (parentId && !lore.types.some((t) => !t.trashed && t.id === parentId))
@@ -41,14 +41,14 @@ export function queryTypes(lore: Lore, input: z.infer<typeof typeQuerySchema>) {
   );
 }
 
-export function queryTrash(lore: Lore, input: Bounds) {
+export function queryTrash(lore: Lore, input: unknown) {
   return page(
     [...lore.types, ...lore.entries].filter((record) => record.trashed),
     trashQuerySchema.parse(input),
   );
 }
 
-export function query(lore: Lore, input: Query, include?: (entry: Entry) => boolean) {
+export function query(lore: Lore, input: unknown, include?: (entry: Entry) => boolean) {
   const options = querySchema.parse(input);
   const ids = options.typeId ? descendants(lore, options.typeId) : undefined;
   const filters = Object.entries(options.filters ?? {});

@@ -1,15 +1,12 @@
 import { incomingMentions } from './mentions';
 import { schemas, picture, tools } from './tool-schemas';
-import { queryCharacters, characterQuerySchema } from '../character';
-import { ancestors, children, queryLocations, locationQuerySchema } from '../location';
+import { queryCharacters } from '../character';
+import { ancestors, children, queryLocations } from '../location';
 import { z } from 'zod';
 import {
   query,
   queryTypes,
   queryTrash,
-  querySchema,
-  trashQuerySchema,
-  typeQuerySchema,
   backlinks,
   effectiveFields,
   type Entry,
@@ -84,10 +81,7 @@ function profileRead(
   args: unknown,
 ) {
   if (name === 'locations' || name === 'characters') {
-    const page =
-      name === 'locations'
-        ? queryLocations(state, locationQuerySchema.parse(args))
-        : queryCharacters(state, characterQuerySchema.parse(args));
+    const page = name === 'locations' ? queryLocations(state, args) : queryCharacters(state, args);
     return {
       version,
       total: page.total,
@@ -118,10 +112,10 @@ async function reads(connection: Context['connection'], name: ReadTool, args: un
     connection.universeId,
     domain,
   );
-  if (isTypeList(name)) return { version, ...queryTypes(state, typeQuerySchema.parse(args)) };
+  if (isTypeList(name)) return { version, ...queryTypes(state, args) };
   switch (name) {
     case 'lore_entries': {
-      const page = query(state, querySchema.parse(args));
+      const page = query(state, args);
       return { version, total: page.total, items: page.items.map(summary) };
     }
     case 'character_detail':
@@ -145,7 +139,7 @@ async function reads(connection: Context['connection'], name: ReadTool, args: un
     case 'location_trash':
     case 'character_trash':
     case 'lore_trash': {
-      const page = queryTrash(state, trashQuerySchema.parse(args));
+      const page = queryTrash(state, args);
       return {
         version,
         total: page.total,

@@ -5,7 +5,7 @@ import { db } from '../../platform/db';
 import { proposals as p } from './schema';
 import { readUniverse } from './operations';
 import { cleanupLoreImages, readLoreImage, stageLoreImage } from '../lore/server';
-import { readLore, saveLoreImage, loreImageReferences } from './lore';
+import { readCollection, saveLoreImage, loreImageReferences } from './lore';
 
 type Actor = { id: string };
 
@@ -50,7 +50,7 @@ export async function publishEntryPicture(
   crop?: unknown,
   domain: Domain = 'lore',
 ) {
-  const snapshot = await readLore(actor, id, domain);
+  const snapshot = await readCollection(actor, id, domain);
   const entry = snapshot.state.entries.find((item) => item.id === entryId && !item.trashed);
   if (!entry || snapshot.version !== version) return null;
   const image =

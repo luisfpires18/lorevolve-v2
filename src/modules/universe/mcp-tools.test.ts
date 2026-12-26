@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { schemas, tools } from './tool-schemas';
 import { dispatch } from './mcp-tools';
 
 vi.mock('./lore', () => ({ readCollection: vi.fn() }));
@@ -75,4 +76,19 @@ it.each([
   { name: 'propose_image', arguments: { kind: 'cover', url: 'https://example.com/image.png' } },
 ])('rejects invalid calls to $name', async (params) => {
   expect(await dispatch(context, 'tools/call', params)).toMatchObject({ error: { code: -32602 } });
+});
+
+it.each([
+  { name: 'propose_change', data: { patch: { name: 'Atlas' } } },
+  { name: 'propose_image', data: { kind: 'icon', base64: 'YQ==' } },
+] as const)('publishes the same request constraints used by $name', ({ name, data }) => {
+  const request = { ...data, requestId: ' run ', version: 1 };
+  const schema = schemas[name];
+  expect(tools.find((tool) => tool.name === name)?.inputSchema).toMatchObject({
+    properties: { version: { exclusiveMinimum: 0 } },
+  });
+  expect(schema.parse(request).requestId).toBe('run');
+  for (const invalid of [{ version: 0 }, { requestId: ' ' }, { batchId: ' ' }]) {
+    expect(schema.safeParse({ ...request, ...invalid }).success).toBe(false);
+  }
 });
