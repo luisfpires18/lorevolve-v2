@@ -1,3 +1,4 @@
+import { incomingMentions } from './mentions';
 import { schemas, picture, tools } from './tool-schemas';
 import { queryCharacters, characterQuerySchema } from '../character';
 import { ancestors, children, queryLocations, locationQuerySchema } from '../location';
@@ -126,11 +127,21 @@ async function reads(connection: Context['connection'], name: ReadTool, args: un
     case 'character_detail':
     case 'lore_detail':
       return { version, ...detail(state, schemas.lore_detail.parse(args).id) };
-    case 'lore_backlinks':
-      return {
-        version,
-        items: backlinks(state, schemas.lore_backlinks.parse(args).id).map(summary),
-      };
+    case 'lore_backlinks': {
+      const { id } = schemas.lore_backlinks.parse(args);
+      if (!state.entries.some((entry) => entry.id === id && !entry.trashed))
+        return { version, items: [] };
+      const incoming = await incomingMentions(
+        { id: connection.ownerId },
+        connection.universeId,
+        id,
+      );
+      const local = backlinks(state, id).map((item) => ({ ...summary(item), domain: 'lore' }));
+      const external = incoming
+        .filter((item) => !item.trashed)
+        .map(({ domain, id, name, typeId, hasImage }) => ({ domain, id, name, typeId, hasImage }));
+      return { version, items: [...local, ...external] };
+    }
     case 'location_trash':
     case 'character_trash':
     case 'lore_trash': {

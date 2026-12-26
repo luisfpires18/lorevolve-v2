@@ -6,3 +6,4 @@ export {
   stageLoreImage,
   verifyLoreImage,
 } from './media';
+export { mentionColumns, mentionSpans } from './mention-storage';

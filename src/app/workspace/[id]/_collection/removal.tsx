@@ -1,3 +1,4 @@
+import { sourceName } from '@/modules/universe';
 import { children as childLocations } from '@/modules/location';
 import { useEffect, useRef, useState } from 'react';
 import { type Change, type Entry, type LoreType } from '../../../../modules/lore';
@@ -7,14 +8,18 @@ import { useCollection, preview } from './context';
 
 type Item = Entry | LoreType;
 function Impact({ item }: { item: Item }) {
-  const { state, domain, labels } = useCollection();
+  const { state, domain, labels, incoming } = useCollection();
   const places = domain === 'location' && 'image' in item ? childLocations(state, item.id) : [];
-  const mentions =
+  const local =
     domain !== 'lore'
       ? []
       : state.entries.filter((entry) =>
           entry.description.some((span) => 'mention' in span && span.mention === item.id),
         );
+  const mentions = [
+    ...local.map((e) => e.name + (e.trashed ? ' (in Trash)' : '')),
+    ...incoming.filter((row) => row.target === item.id).map(sourceName),
+  ];
   const children = state.types.filter((type) => type.parentId === item.id);
   const entries = state.entries.filter((entry) => entry.typeId === item.id);
   return (
@@ -24,9 +29,7 @@ function Impact({ item }: { item: Item }) {
       {places.length > 0 && (
         <p>The parent will be unavailable for {places.map((p) => p.name).join(', ')}.</p>
       )}
-      {mentions.length > 0 && (
-        <p>Links will be unavailable in {mentions.map((e) => e.name).join(', ')}.</p>
-      )}
+      {mentions.length > 0 && <p>Links will be unavailable in {mentions.join(', ')}.</p>}
       {children.length + entries.length > 0 && (
         <p>
           Depends on this type:{' '}

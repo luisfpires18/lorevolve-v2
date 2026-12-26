@@ -1,1 +1,1 @@
-export { characterUsesImage, loadCharacters, storeCharacters } from './storage';
+export { characterMentions, characterUsesImage, loadCharacters, storeCharacters } from './storage';

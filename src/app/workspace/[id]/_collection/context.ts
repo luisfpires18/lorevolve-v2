@@ -1,4 +1,4 @@
-import { type Domain, applyCollection, landscape } from '@/modules/universe';
+import { type MentionSource, type Domain, applyCollection, landscape } from '@/modules/universe';
 import { queryLocations } from '@/modules/location';
 import { queryCharacters, type Profile } from '@/modules/character';
 import { createContext, useContext, useSyncExternalStore } from 'react';
@@ -67,6 +67,7 @@ export interface Snapshot {
 }
 export interface Workspace extends Snapshot {
   domain: Domain;
+  incoming: MentionSource[];
   targets: Entry[];
   universeId: string;
   remember: (id: string) => void;

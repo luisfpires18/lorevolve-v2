@@ -1,3 +1,5 @@
+import { sourceName } from './mention-label';
+import { incomingMentions } from './mentions';
 import { children, isLocation, locationProfileSchema } from '../location';
 import { and, eq, exists, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
@@ -81,7 +83,7 @@ function labelsFor({ state, targets, domain }: Snapshot, change: Change) {
   return Object.fromEntries(names);
 }
 
-function previous({ state, domain }: Snapshot, id: string) {
+function previous({ state, domain }: Snapshot, id: string, external: string[]) {
   const item = [...state.entries, ...state.types].find((r) => r.id === id);
   if (!item) return {};
   const ids = new Set([id]);
@@ -94,7 +96,7 @@ function previous({ state, domain }: Snapshot, id: string) {
     ...(domain === 'lore' ? backlinks(state, id) : []),
     ...(domain === 'location' ? children(state, id) : []),
   ];
-  return { ...item, affected: affected.map((r) => r.name) };
+  return { ...item, affected: [...affected.map((r) => r.name), ...external] };
 }
 
 function mutations(
@@ -118,6 +120,24 @@ function mutations(
       ),
   );
   return prepareLore(actor(conn), conn.universeId, version, state, [id], domain, accepted);
+}
+
+async function reviewBefore(
+  conn: Connection,
+  base: Snapshot,
+  change: Change,
+  kind: string,
+  fingerprint?: string,
+) {
+  const external =
+    kind === 'lore.trash' || kind === 'lore.erase'
+      ? (await incomingMentions(actor(conn), conn.universeId, change.id)).map(sourceName)
+      : [];
+  return JSON.stringify({
+    ...previous(base, change.id, external),
+    labels: labelsFor(base, change),
+    fingerprint,
+  });
 }
 
 async function submit(conn: Connection, input: Input, change: Change, fingerprint?: string) {
@@ -145,11 +165,7 @@ async function submit(conn: Connection, input: Input, change: Change, fingerprin
       connectionId: conn.id,
       batchId: input.batchId ?? id,
       createdAt: now,
-      before: JSON.stringify({
-        ...previous(base, change.id),
-        labels: labelsFor(base, change),
-        fingerprint,
-      }),
+      before: await reviewBefore(conn, base, change, kind, fingerprint),
       after: JSON.stringify(change),
       status,
       decidedAt: sql`case when (${status})='pending' then null else ${now} end`,
