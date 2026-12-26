@@ -1,16 +1,15 @@
 'use client';
-import { useCollection, type Domain } from './context';
+import { useCollection, type Domain, type Snapshot } from './context';
 import { TypeIcon } from './type-icon';
 import Image from 'next/image';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog.client';
 import { Icon } from '@/ui/icon';
 import { useState, useRef } from 'react';
-import type { Entry, Lore } from '../../../../modules/lore';
+import type { Entry } from '../../../../modules/lore';
 import { PictureEditor, PictureHint } from '../../../../ui/picture-editor.client';
 
 type Props = { entry: Pick<Entry, 'id' | 'name' | 'image'>; universeId: string };
-type Saved = { state: Lore; version: number; errors: string[] };
 
 const pictureUrl = (id: string, image: string, domain: Domain) =>
   '/api/lore/' + id + '/' + image + '?domain=' + domain;
@@ -79,16 +78,8 @@ export function EntryThumbnail({
   );
 }
 
-export function EntryPictureEditor({
-  entry,
-  universeId,
-  version,
-  onSaved,
-}: Props & {
-  version: number;
-  onSaved: (result: Saved) => void;
-}) {
-  const { labels, domain } = useCollection();
+export function EntryPictureEditor({ entry }: Pick<Props, 'entry'>) {
+  const { labels, domain, universeId, version, onSaved } = useCollection();
   return (
     <div className="@container/picture space-y-2">
       <PictureHint kind={labels.picture} />
@@ -101,7 +92,7 @@ export function EntryPictureEditor({
         endpoint={pictureUrl(universeId, entry.id, domain)}
         version={version}
         onSaved={async (response) => {
-          const saved = await response.json<Saved>();
+          const saved = await response.json<Omit<Snapshot, 'errors'>>();
           onSaved({ ...saved, errors: [] });
         }}
       >

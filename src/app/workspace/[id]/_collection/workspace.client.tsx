@@ -112,7 +112,7 @@ function useCatalogueQuery() {
   const [previous, setPrevious] = useState('');
   if (type !== previous) {
     setPrevious(type);
-    if (type) update({ typeId: type, limit: criteria.limit });
+    if (type) update({ typeId: type });
   }
   return { route: type ? 'catalogue' : hash, criteria, update };
 }
