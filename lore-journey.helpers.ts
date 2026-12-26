@@ -2,7 +2,7 @@ import { randomUUID as uuid } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 
-type Client = (name: string, args: object) => Promise<Record<string, unknown>>;
+import type { Client } from './mcp.helpers';
 const type = (name: string, parentId: string | null = null, fields: object[] = []) => ({
   op: 'type',
   create: true,

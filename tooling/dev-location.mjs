@@ -1,7 +1,7 @@
 import { randomUUID as uuid } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
-import { connectMcp } from '../mcp.helpers.ts';
+import { connectMcp, toggleApproval } from '../mcp.helpers.ts';
 import { journey } from '../lore-journey.helpers.ts';
 
 const type = (name, parentId = null, fields = []) => ({
@@ -68,11 +68,7 @@ async function setup({ propose, decide, page, call, version, path, shot }, types
   const statuses = decisions.map((item) => item.status);
   expect([...statuses].sort()).toEqual(['approved', 'stale']);
   expect((await call('location_types', {})).total).toBe(1);
-  const policy = page.getByRole('checkbox', { name: /Automatically approve/ });
-  await expect(policy).toBeEnabled();
-  await policy.press('Space');
-  await expect(policy).toBeChecked();
-  await expect.poll(async () => (await call('current_universe', {})).autoApprove).toBe(true);
+  await toggleApproval(page, call, true);
   await propose(types[statuses.indexOf('stale')]);
   expect((await call('location_types', {})).total).toBe(2);
   console.log(

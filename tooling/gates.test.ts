@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { cruise, type IConfiguration } from 'dependency-cruiser';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 const root = path.resolve(import.meta.dirname, '..');
 const depConfig = createRequire(import.meta.url)('../.dependency-cruiser.cjs') as IConfiguration;
@@ -22,6 +22,11 @@ async function dependencyViolations(tree: 'bad' | 'good'): Promise<string[]> {
 }
 
 describe('dependency rules', () => {
+  let found: string[];
+  beforeAll(async () => {
+    found = await dependencyViolations('bad');
+  });
+
   const cases: [rule: string, from: string][] = [
     ['mcp-not-to-database', 'src/modules/universe/mcp-tools.ts'],
     ['schema-owner-private', 'src/modules/universe/mcp-tools.ts'],
@@ -52,8 +57,7 @@ describe('dependency rules', () => {
     ['nothing-imports-routes', 'src/platform/bad.ts'],
   ];
 
-  it('keeps account independent of every admitted business module', async () => {
-    const found = await dependencyViolations('bad');
+  it('keeps account independent of every admitted business module', () => {
     for (const name of ['universe/server', 'lore/server', 'character/index', 'location/index']) {
       expect(found).toContain(
         `account-independent src/modules/account/reverse.ts -> src/modules/${name}.ts`,
@@ -66,8 +70,7 @@ describe('dependency rules', () => {
     expect(await dependencyViolations('good')).toEqual([]);
   });
 
-  it.each(cases)('rejects %s from %s', async (rule, from) => {
-    const found = await dependencyViolations('bad');
+  it.each(cases)('rejects %s from %s', (rule, from) => {
     expect(found.some((v) => v.startsWith(`${rule} ${from}`))).toBe(true);
   });
 });

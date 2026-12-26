@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
-import type { connectMcp } from './mcp.helpers';
+import { type connectMcp, toggleApproval } from './mcp.helpers';
 
 type Call = Awaited<ReturnType<typeof connectMcp>>;
 
@@ -38,11 +38,7 @@ async function linkedRecords(call: Call) {
 
 export async function referenceJourney(page: Page, path: string, call: Call) {
   await page.goto(path + '/changes');
-  const policy = page.getByRole('checkbox', { name: /Automatically approve/ });
-  await expect(policy).toBeEnabled();
-  await policy.press('Space');
-  await expect(policy).toBeChecked();
-  await expect.poll(async () => (await call('current_universe', {})).autoApprove).toBe(true);
+  await toggleApproval(page, call, true);
   const id = await linkedRecords(call);
   const refs = await call('lore_backlinks', { id });
   expect(refs.items).toMatchObject([

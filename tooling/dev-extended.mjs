@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { bulkJourney } from '../bulk-journey.helpers.ts';
-import { connectMcp } from '../mcp.helpers.ts';
+import { connectMcp, toggleApproval } from '../mcp.helpers.ts';
 
 // Opt-in so a routine deploy does not create 101 proposals and drive every selection.
 export async function extendedChecks(page, id) {
@@ -10,11 +10,7 @@ export async function extendedChecks(page, id) {
   const path = '/workspace/' + id;
   const call = await connectMcp(page, id);
   await page.goto(path + '/changes');
-  const policy = page.getByRole('checkbox', { name: /Automatically approve/ });
-  await expect(policy).toBeEnabled();
-  await policy.press('Space');
-  await expect(policy).toBeChecked();
-  await expect.poll(async () => (await call('current_universe', {})).autoApprove).toBe(true);
+  await toggleApproval(page, call, true);
   await bulkJourney(page, path, call);
   const { total } = await call('lore_entries', {});
   expect(total).toBe(100);
@@ -58,38 +54,43 @@ async function historyPages(page, path) {
 }
 
 async function retiredPicture(page, path, call) {
-  const policy = page.getByRole('checkbox', { name: /Automatically approve/ });
-  await expect(policy).toBeEnabled();
-  await expect(policy).toBeChecked();
-  await policy.press('Space');
-  await expect.poll(async () => (await call('current_universe', {})).autoApprove).toBe(false);
-  const { items, version } = await call('lore_entries', { limit: 1 });
+  await toggleApproval(page, call, false);
+  const { items, version, total: itemsTotal } = await call('lore_entries', { limit: 1 });
   const [{ id }] = items;
-  const pending = await call('propose_lore_image', {
-    id,
-    version,
-    requestId: randomUUID(),
-    base64: readFileSync('public/icon-512.png').toString('base64'),
-  });
-  expect(pending.status).toBe('pending');
-  await page.goto(path + '/changes');
-  const preview = page.getByRole('img', { name: 'Entry picture' });
-  await expect(preview).toBeVisible();
-  const url = new URL(await preview.getAttribute('src'), page.url());
-  const status = async () => (await page.request.get(url.href)).status();
-  expect(await status()).toBe(200);
-  url.searchParams.set('domain', 'location');
-  expect(await status()).toBe(404);
-  url.searchParams.set('domain', 'lore');
-  await page.goto(path + '/lore#entry/' + id);
-  for (const name of ['Entry actions', 'Delete permanently', 'Confirm permanent deletion']) {
-    await page.getByRole('button', { name, exact: true }).click();
+
+  let url;
+  let pending;
+  try {
+    pending = await call('propose_lore_image', {
+      id,
+      version,
+      requestId: randomUUID(),
+      base64: readFileSync('public/icon-512.png').toString('base64'),
+    });
+    expect(pending.status).toBe('pending');
+    await page.goto(path + '/changes');
+    const preview = page.getByRole('img', { name: 'Entry picture' });
+    await expect(preview).toBeVisible();
+    url = new URL(await preview.getAttribute('src'), page.url());
+    expect((await page.request.get(url.href)).status()).toBe(200);
+    const wrong = new URL(url);
+    wrong.searchParams.set('domain', 'location');
+    expect((await page.request.get(wrong.href)).status()).toBe(404);
+  } finally {
+    // Erasure retires both objects even when a preview assertion or upload response fails.
+    await page.goto(path + '/lore#entry/' + id);
+    for (const name of ['Entry actions', 'Delete permanently', 'Confirm permanent deletion']) {
+      await page.getByRole('button', { name, exact: true }).click();
+    }
+    await expect
+      .poll(async () => (await call('lore_entries', { limit: 1 })).total, { timeout: 20000 })
+      .toBe(itemsTotal - 1);
   }
   await expect
     .poll(async () => (await call('change_status', { id: pending.id })).status, { timeout: 20000 })
     .toBe('stale');
-  expect(await status()).toBe(404);
+  expect((await page.request.get(url.href)).status()).toBe(404);
   url.searchParams.set('source', '1');
-  expect(await status()).toBe(404);
+  expect((await page.request.get(url.href)).status()).toBe(404);
   console.log('Pending artwork was scoped to Lore and both preview and original retired on erase.');
 }
