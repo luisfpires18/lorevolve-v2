@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import { register } from './e2e.helpers';
-import { connectMcp } from './mcp.helpers';
+import { connectMcp, toggleApproval } from './mcp.helpers';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
@@ -98,11 +98,7 @@ test('a Lore change from MCP leaves a conflicting Character type draft protected
   const path = await setup(page);
   const call = await connectMcp(page, path.split('/').pop() ?? '');
   await page.goto(path + '/changes');
-  const approval = page.getByRole('checkbox', { name: /Automatically approve/ });
-  await expect(approval).toBeEnabled();
-  await approval.press('Space');
-  await expect(approval).toBeChecked();
-  await expect.poll(async () => (await call('current_universe', {})).autoApprove).toBe(true);
+  await toggleApproval(page, call, true);
   await page.goto(path + '/characters#new-type');
   const type = page.getByLabel('Type name');
   await type.fill('Apprentice');

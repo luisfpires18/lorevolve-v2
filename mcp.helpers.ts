@@ -26,6 +26,15 @@ const advertised = [
   'propose_location_image',
 ];
 
+function checkAdvertised(tools: { name: string }[]) {
+  expect(tools.map((tool) => tool.name)).toEqual(advertised);
+  for (const name of ['propose_change', 'propose_image']) {
+    expect(tools.find((tool) => tool.name === name)).toMatchObject({
+      inputSchema: { properties: { version: { exclusiveMinimum: 0 } } },
+    });
+  }
+}
+
 export async function connectMcp(page: Page, id: string) {
   await page.goto('/workspace/' + id + '/connections');
   await page.getByLabel('Client name', { exact: true }).fill('Integration client');
@@ -69,7 +78,7 @@ async function initializeClient(page: Page, id: string, url: string, token: stri
   });
   const response = await send(url, { jsonrpc: '2.0', method: 'notifications/initialized' });
   expect(response.status()).toBe(202);
-  expect((await rpc('tools/list', {})).tools.map((tool) => tool.name)).toEqual(advertised);
+  checkAdvertised((await rpc('tools/list', {})).tools);
   async function invoke(name: string, args: object) {
     const result = await rpc('tools/call', { name, arguments: args });
     return JSON.parse(result.content[0]?.text ?? 'null') as Record<string, unknown>;
@@ -86,4 +95,15 @@ async function initializeClient(page: Page, id: string, url: string, token: stri
     await rpc('tools/call', { name, arguments: args }, true);
   }
   return Object.assign(invoke, { expectDenied, expectFailure });
+}
+
+export type Client = (name: string, args: object) => Promise<Record<string, unknown>>;
+
+export async function toggleApproval(page: Page, call: Client, enabled: boolean) {
+  const policy = page.getByRole('checkbox', { name: /Automatically approve/ });
+  await expect(policy).toBeEnabled();
+  await expect(policy).toBeChecked({ checked: !enabled });
+  await policy.press('Space');
+  await expect(policy).toBeChecked({ checked: enabled });
+  await expect.poll(async () => (await call('current_universe', {})).autoApprove).toBe(enabled);
 }

@@ -1,6 +1,7 @@
 import { randomUUID as uuid } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
+import { toggleApproval } from './mcp.helpers';
 import type { journey } from './lore-journey.helpers';
 
 type Journey = ReturnType<typeof journey>;
@@ -42,11 +43,7 @@ async function setup({ propose, decide, call, page }: Journey) {
     name: type.name,
     fields: [field],
   });
-  const policy = page.getByRole('checkbox', { name: /Automatically approve/ });
-  await expect(policy).toBeEnabled();
-  await policy.press('Space');
-  await expect(policy).toBeChecked();
-  await expect.poll(async () => (await call('current_universe', {})).autoApprove).toBe(true);
+  await toggleApproval(page, call, true);
   return { typeId: id, field };
 }
 

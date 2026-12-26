@@ -40,6 +40,9 @@ Create folders only when a slice needs them.
 
 | Rule                                                           | Forbids                                                                                                         |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `account-independent`                                          | Account importing another admitted module                                                                       |
+| `mcp-not-to-database`                                          | MCP modules importing database access, schema, Drizzle or Worker bindings directly                              |
+| `routes-not-to-database`                                       | Routes importing the database, schema, Drizzle or Worker bindings directly                                      |
 | `no-circular`                                                  | Import cycles                                                                                                   |
 | `unapproved-module`                                            | Code in, or imports of, modules not in `APPROVED_MODULES`                                                       |
 | `nothing-imports-routes`                                       | `modules`, `ui`, `platform` importing `src/app`                                                                 |
