@@ -9,9 +9,9 @@ track the active scope and upcoming work.
 - Register, verify email, sign in, recover access and manage profile, avatar, password,
   accent and light, dark or system appearance. The installed web app requires a connection.
 - Create and switch between private universes. Set each universe's description, pictures and accent.
-- Organize Lore, Characters and Locations with their own type hierarchies, inherited and
+- Organize Lore, Characters, Locations and Factions with their own type hierarchies, inherited and
   individual fields, illustrated entries, search, filters, Trash and restoration.
-  Characters have profiles and dates. Locations can contain other places. Descriptions
+  Characters have profiles and dates. Locations can contain other places. Factions can have founding and dissolution dates. Descriptions
   can mention Lore entries in the same universe.
 - Connect an MCP client to one universe. Read records and propose changes, including pictures.
   Review is the default. Owners can opt into automatic approval for eligible changes, inspect
