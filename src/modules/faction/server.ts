@@ -1,1 +1,7 @@
-export { factionMentions, factionUsesImage, loadFactions, storeFactions } from './storage';
+export {
+  detachParents,
+  factionMentions,
+  factionUsesImage,
+  loadFactions,
+  storeFactions,
+} from './storage';

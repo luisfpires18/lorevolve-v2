@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ancestors, containedIds, isLocation } from '@/modules/location';
+import { ancestors, containedIds, isNested } from '@/modules/lore';
 import { folded, type Entry, type Lore } from '@/modules/lore';
 import { Field } from '@/ui/field';
 import { useCollection, type SearchProps } from './context';
@@ -7,7 +7,7 @@ import { DetailSection } from './details';
 import { HierarchyPicker } from './fields';
 
 function places(state: Lore) {
-  const active = state.entries.filter(isLocation).filter((entry) => !entry.trashed);
+  const active = state.entries.filter(isNested).filter((entry) => !entry.trashed);
   const names = new Map(active.map((p) => [p.id, p.name]));
   return active
     .map(({ id, name, profile }) => {
@@ -23,7 +23,7 @@ interface ParentProps {
   onChange: (id: string | null) => void;
 }
 export function ParentPicker({ id, value, onChange }: ParentProps) {
-  const { state } = useCollection();
+  const { state, labels, domain } = useCollection();
   const [query, setQuery] = useState('');
   const excluded = id ? containedIds(state, id) : new Set<string>();
   const possible = places(state).filter((p) => !excluded.has(p.id));
@@ -35,7 +35,7 @@ export function ParentPicker({ id, value, onChange }: ParentProps) {
   const options = matches.filter((p) => p.id !== value);
   if (value) options.unshift(selected ?? { id: value, label: 'Parent unavailable', aliases: [] });
   return (
-    <DetailSection title="Geography" icon="geography">
+    <DetailSection title={domain === 'location' ? 'Geography' : 'Reporting line'} icon="geography">
       <Field
         type="search"
         label="Find a parent"
@@ -51,11 +51,11 @@ export function ParentPicker({ id, value, onChange }: ParentProps) {
       />
       {term && !matches.length && (
         <p role="status" className="text-sm text-muted">
-          No matching locations.
+          No matching {labels.plural}.
         </p>
       )}
       <HierarchyPicker
-        label="Parent location"
+        label={'Parent ' + labels.single}
         empty="No parent"
         options={options}
         value={value ?? ''}
@@ -74,13 +74,13 @@ export function ParentPicker({ id, value, onChange }: ParentProps) {
   );
 }
 
-export function GeographyFilter({ criteria, update }: SearchProps) {
-  const { state } = useCollection();
-  const options = [{ id: 'root', label: 'Root locations' }, ...places(state)];
+export function BranchFilter({ criteria, update }: SearchProps) {
+  const { state, labels } = useCollection();
+  const options = [{ id: 'root', label: 'Root ' + labels.plural }, ...places(state)];
   return (
     <HierarchyPicker
-      label="Location and descendants"
-      empty="All locations"
+      label={labels.label + ' and descendants'}
+      empty={'All ' + labels.plural}
       options={options}
       value={criteria.parentId === null ? 'root' : (criteria.ancestorId ?? '')}
       onChange={(choice) => {
@@ -95,15 +95,15 @@ export function GeographyFilter({ criteria, update }: SearchProps) {
   );
 }
 
-export function LocationPath({ entry }: { entry: Entry }) {
-  const { state } = useCollection();
-  if (!isLocation(entry) || !entry.profile.parentId) return null;
+export function ParentPath({ entry }: { entry: Entry }) {
+  const { state, labels, domain } = useCollection();
+  if (!isNested(entry) || !entry.profile.parentId) return null;
   const parent = state.entries.find((e) => e.id === entry.profile.parentId && !e.trashed);
   const path = parent ? [...ancestors(state, parent.id), parent] : [];
-  if (!path.length) return <p className="text-sm text-muted">Parent location unavailable</p>;
+  if (!path.length) return <p className="text-sm text-muted">Parent {labels.single} unavailable</p>;
   return (
-    <nav aria-label="Parent locations" className="flex flex-wrap items-center gap-x-2">
-      <span className="text-sm text-muted">Within</span>
+    <nav aria-label={'Parent ' + labels.plural} className="flex flex-wrap items-center gap-x-2">
+      <span className="text-sm text-muted">{domain === 'location' ? 'Within' : 'Reports to'}</span>
       {path.map((place, i) => (
         <span className="flex min-w-0 items-center gap-2" key={place.id}>
           {i > 0 && (

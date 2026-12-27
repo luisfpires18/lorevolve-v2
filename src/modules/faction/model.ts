@@ -14,6 +14,7 @@ import {
 export const profileSchema = z
   .strictObject({
     aliases,
+    parentId: z.uuid().lowercase().nullable().default(null),
     status: z.enum(statuses),
     founded: historicalDate.optional(),
     dissolved: historicalDate.optional(),

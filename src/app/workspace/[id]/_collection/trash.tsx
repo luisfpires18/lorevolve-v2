@@ -1,4 +1,4 @@
-import { LocationPath } from './geography';
+import { ParentPath } from './branches';
 import { FactList } from './details';
 import { profileFacts, Identity } from './identity';
 import { CatalogueTitle } from './tabs';
@@ -132,7 +132,7 @@ function RestoreEntry({ entry }: { entry: Entry }) {
             <p>Original type · {original.name}</p>
           </div>
           <Identity entry={entry} />
-          <LocationPath entry={entry} />
+          <ParentPath entry={entry} />
           <FactList rows={profileFacts(entry)} />
           <Facts fields={[...fields, ...entry.fields]} values={entry.values} />
         </section>

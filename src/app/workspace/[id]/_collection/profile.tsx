@@ -1,7 +1,7 @@
 import { sourceName } from '@/modules/universe';
 import { collectionPaths } from '../destinations';
-import { children as childLocations } from '@/modules/location';
-import { LocationPath } from './geography';
+import { children as childEntries } from '@/modules/lore';
+import { ParentPath } from './branches';
 import { DetailSection, FactList } from './details';
 import { profileFacts, Identity } from './identity';
 import { useId, useRef, useState } from 'react';
@@ -19,17 +19,16 @@ import { TypeIcon } from './type-icon';
 const link = (id: string) => '#entry/' + id;
 
 function RelatedEntries({ entry, compact }: { entry: Entry; compact: boolean }) {
-  const { state, domain, incoming: mentions, universeId } = useCollection();
-  if (domain === 'character' || domain === 'faction') return null;
-  const incoming =
-    domain === 'location' ? childLocations(state, entry.id) : backlinks(state, entry.id);
+  const { state, domain, labels, incoming: mentions, universeId } = useCollection();
+  if (domain === 'character') return null;
+  const incoming = domain !== 'lore' ? childEntries(state, entry.id) : backlinks(state, entry.id);
   const external = mentions.filter((row) => row.target === entry.id && !row.trashed);
   if (!incoming.length && !external.length) return null;
   const Title = compact ? 'h3' : 'h2';
   return (
     <section>
       <Title className="mb-1 font-serif text-lg font-semibold">
-        {domain === 'location' ? 'Child locations' : 'Mentioned in'}
+        {domain === 'lore' ? 'Mentioned in' : 'Child ' + labels.plural}
       </Title>
       <ul className="divide-y divide-border">
         {incoming.map((item) => {
@@ -156,7 +155,7 @@ function Classification({ entry }: { entry: Entry }) {
   const type = state.types.find((t) => t.id === entry.typeId);
   return (
     <div className="entry-identity grid gap-2">
-      <LocationPath entry={entry} />
+      <ParentPath entry={entry} />
       <FactList
         rows={[
           {

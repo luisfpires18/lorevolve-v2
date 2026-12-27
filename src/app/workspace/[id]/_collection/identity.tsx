@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { isCharacter, profileSchema, type Profile } from '@/modules/character';
 import { locationProfileSchema, isLocation, type Location } from '@/modules/location';
 import type { Domain } from './context';
-import { ParentPicker } from './geography';
+import { ParentPicker } from './branches';
 import { statuses, type Entry } from '@/modules/lore';
 import { Field, TextArea } from '@/ui/field';
 import { Select } from '@/ui/select';
@@ -42,7 +42,7 @@ export function StatusPicker({
 function factionProfile(entry?: Entry): Faction['profile'] {
   return entry && isFaction(entry)
     ? entry.profile
-    : { status: 'Idea', aliases: [], kind: 'faction' };
+    : { status: 'Idea', aliases: [], kind: 'faction', parentId: null };
 }
 function initialProfile(
   entry: Entry | undefined,
@@ -110,18 +110,23 @@ export function useProfile(entry: Entry | undefined, domain: Domain) {
         }}
       />
     ),
-    support:
-      'parentId' in draft ? (
-        <ParentPicker
-          id={entry?.id}
-          value={draft.parentId}
-          onChange={(parentId) => {
-            setDraft({ ...draft, parentId });
-          }}
-        />
-      ) : (
-        <Chronology draft={draft} onChange={setDraft} error={error} />
-      ),
+    support: (
+      <>
+        {' '}
+        {'parentId' in draft && (
+          <ParentPicker
+            id={entry?.id}
+            value={draft.parentId}
+            onChange={(parentId) => {
+              setDraft({ ...draft, parentId });
+            }}
+          />
+        )}{' '}
+        {(!('parentId' in draft) || 'kind' in draft) && (
+          <Chronology draft={draft} onChange={setDraft} error={error} />
+        )}
+      </>
+    ),
   };
 }
 

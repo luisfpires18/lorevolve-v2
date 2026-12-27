@@ -1,4 +1,4 @@
-import { GeographyFilter } from './geography';
+import { BranchFilter } from './branches';
 import { useState, type ReactNode } from 'react';
 import { StatusPicker } from './identity';
 import { Icon } from '../../../../ui/icon';
@@ -26,7 +26,9 @@ function ProfileFilters({ criteria, update }: SearchProps) {
           }}
         />
       )}
-      {domain === 'location' && <GeographyFilter criteria={criteria} update={update} />}
+      {(domain === 'location' || domain === 'faction') && (
+        <BranchFilter criteria={criteria} update={update} />
+      )}
     </>
   );
 }

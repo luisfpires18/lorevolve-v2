@@ -215,3 +215,32 @@ it('reports scoped cross-collection impact even when a Lore target is in Trash',
     expect(read.state.entries[0]?.description).toEqual(description);
   }
 });
+
+it('rechecks reporting lines on approval and retires the link on guarded erasure', async () => {
+  const { id } = await createUniverse(owner, { name: 'Reporting' });
+  const { connection } = await grantConnection(owner, id, 'Steward');
+  const conn = { id: connection.id, ownerId: owner.id, universeId: id };
+  const child = { ...entry, id: uuid(), name: 'Watch' };
+  const start = await saveLore(owner, id, 1, [type, entry, child], 'faction');
+  const move = { ...child, create: false, profile: { ...entry.profile, parentId: entry.id } };
+  const p = await proposeLore(conn, {
+    domain: 'faction',
+    change: move,
+    version: start.version,
+    requestId: uuid(),
+  });
+  const linked = await saveLore(owner, id, start.version, [move], 'faction');
+  expect(linked.errors).toEqual([]);
+  expect(await decideChanges(owner, id, [p.id], 'approve')).toMatchObject([{ status: 'stale' }]);
+  const erase = await saveLore(
+    owner,
+    id,
+    linked.version,
+    [{ op: 'erase', id: entry.id }],
+    'faction',
+  );
+  expect(erase.errors).toEqual([]);
+  expect((await readCollection(owner, id, 'faction')).state.entries).toMatchObject([
+    { id: child.id, profile: { parentId: null } },
+  ]);
+});

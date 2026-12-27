@@ -8,7 +8,15 @@ const owned = (ownerId: string, universeId: string) =>
   and(eq(c.universeId, universeId), eq(c.ownerId, ownerId));
 
 export function loadFactions(ownerId: string, universeId: string) {
-  return db.select({ id: c.id, payload: c.payload }).from(c).where(owned(ownerId, universeId));
+  return db
+    .select({
+      id: c.id,
+      payload: sql<
+        string | null
+      >`case when json_extract(${c.payload},'$.profile.kind')='faction' then json_insert(${c.payload},'$.profile.parentId',null) else ${c.payload} end`,
+    })
+    .from(c)
+    .where(owned(ownerId, universeId));
 }
 
 export function storeFactions(
@@ -55,4 +63,17 @@ export function factionMentions(ownerId: string, universeId: string, targetId?: 
     .from(c)
     .innerJoin(mentionSpans(c.payload), sql`${columns.target} is not null`)
     .where(and(owned(ownerId, universeId), targetId ? eq(columns.target, targetId) : undefined));
+}
+
+export function detachParents(owner: string, universe: string, removed: string[], guard: SQL) {
+  return db
+    .update(c)
+    .set({ payload: sql`json_set(${c.payload},'$.profile.parentId',null)` })
+    .where(
+      and(
+        owned(owner, universe),
+        guard,
+        sql`json_extract(${c.payload},'$.profile.parentId') in(select value from json_each(${JSON.stringify(removed)}))`,
+      ),
+    );
 }

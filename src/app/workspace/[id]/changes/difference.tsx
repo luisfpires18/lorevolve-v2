@@ -39,16 +39,26 @@ function readable(field: string, value: unknown, labels: Record<string, string>)
   return formatValue(field, value, labels);
 }
 
-function profileValue(name: string, value: unknown, labels: Record<string, string>) {
+function profileValue(
+  faction: boolean,
+  name: string,
+  value: unknown,
+  labels: Record<string, string>,
+) {
   if (name === 'parentId')
-    return 'Parent location · ' + (typeof value === 'string' ? (labels[value] ?? value) : 'None');
+    return (
+      (faction ? 'Parent faction · ' : 'Parent location · ') +
+      (typeof value === 'string' ? (labels[value] ?? value) : 'None')
+    );
   return name + ' · ' + (Array.isArray(value) ? value.join(', ') || 'None' : String(value));
 }
 
 function formatValue(field: string, value: unknown, labels: Record<string, string>) {
   if (field === 'profile' && value && typeof value === 'object')
     return Object.entries(value)
-      .map(([field, v]) => profileValue(field, v, labels))
+      .map(([field, v]) =>
+        profileValue('kind' in value && value.kind === 'faction', field, v, labels),
+      )
       .join('\n');
   if (field === 'fields' && Array.isArray(value)) {
     return (
