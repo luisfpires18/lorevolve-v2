@@ -1,3 +1,4 @@
+import { locationTargets } from '../location/server';
 import { characterTargets } from '../character/server';
 import { linkedFactions } from '../faction/server';
 import { linksSchemaForRead, type LinkTarget, related } from '../faction';
@@ -8,14 +9,21 @@ export async function endpoints(
   universe: string,
   domain: Domain,
 ): Promise<LinkTarget[]> {
-  if (domain === 'faction')
-    return (await characterTargets(owner, universe)).map((row) => ({
+  if (domain === 'faction') {
+    const [people, places] = await Promise.all([
+      characterTargets(owner, universe),
+      locationTargets(owner, universe),
+    ]);
+    return [
+      ...people.map((row) => ({ ...row, domain: 'character' as const })),
+      ...places.map((row) => ({ ...row, domain: 'location' as const })),
+    ].map((row) => ({
       ...row,
-      domain: 'character',
       aliases: JSON.parse(row.aliases) as string[],
       trashed: !!row.trashed,
     }));
-  if (domain === 'character')
+  }
+  if (domain === 'character' || domain === 'location')
     return (await linkedFactions(owner, universe)).map((row) => ({
       ...row,
       domain: 'faction',

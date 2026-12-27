@@ -10,7 +10,20 @@ import { HierarchyPicker } from './fields';
 import { DetailSection } from './details';
 import { collectionPaths } from '../destinations';
 
-const titles = { member: 'Roster', allegiance: 'Political allegiance' };
+const titles = {
+  member: 'Roster',
+  allegiance: 'Political allegiance',
+  capital: 'Capital',
+  headquarters: 'Headquarters',
+  territory: 'Territories',
+};
+const addLabels = {
+  member: 'Add member',
+  allegiance: 'Add allegiance',
+  capital: 'Choose capital',
+  headquarters: 'Choose headquarters',
+  territory: 'Add territory',
+};
 type Props = { links: FactionLink[]; change: (links: FactionLink[]) => void };
 function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] }) {
   const { endpoints } = useCollection();
@@ -27,6 +40,8 @@ function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] 
     .map((t) => ({ id: t.id, label: t.name }))
     .sort((a, b) => a.label.localeCompare(b.label));
   const title = titles[kind];
+  const subject = linkDomain[kind];
+  const single = kind === 'capital' || kind === 'headquarters';
   return (
     <DetailSection title={title} icon="identity">
       {rows.map((row) => {
@@ -54,7 +69,9 @@ function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] 
                 change(links.filter((r) => r !== row));
               }}
             >
-              {kind === 'member' ? 'Remove member and all assignments' : 'Remove allegiance'}
+              {kind === 'member'
+                ? 'Remove member and all assignments'
+                : 'Remove ' + title.toLowerCase()}
             </Button>
           </fieldset>
         );
@@ -62,7 +79,7 @@ function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] 
       <Field
         name={kind + '-search'}
         type="search"
-        label={'Search characters for ' + title.toLowerCase()}
+        label={'Search ' + subject + 's for ' + title.toLowerCase()}
         value={query}
         onChange={(e) => {
           search(e.target.value);
@@ -72,14 +89,14 @@ function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] 
         }}
       />
       <HierarchyPicker
-        label={kind === 'member' ? 'Add member' : 'Add allegiance'}
-        empty={options.length ? 'Choose character' : 'No available characters'}
+        label={addLabels[kind]}
+        empty={options.length ? 'Choose ' + subject : 'No available ' + subject + 's'}
         options={options}
         value=""
         onChange={(target) => {
           if (target) {
             change([
-              ...links,
+              ...(single ? links.filter((r) => r.kind !== kind) : links),
               kind === 'member' ? { kind, target, assignments: [{}] } : { kind, target },
             ]);
             search('');
@@ -100,6 +117,9 @@ export function LinkEditor(props: Props) {
       )}
       <LinkGroup {...props} kind="member" />
       <LinkGroup {...props} kind="allegiance" />
+      <LinkGroup {...props} kind="capital" />
+      <LinkGroup {...props} kind="headquarters" />
+      <LinkGroup {...props} kind="territory" />
     </>
   );
 }
@@ -108,10 +128,7 @@ export function LinkList({ entry }: { entry: Entry }) {
   const rows = related(entry, domain, endpoints);
   if (!rows.length) return null;
   return (
-    <DetailSection
-      title={domain === 'character' ? 'Factions' : 'Members and allegiance'}
-      icon="identity"
-    >
+    <DetailSection title={domain !== 'faction' ? 'Factions' : 'Faction links'} icon="identity">
       <ul className="divide-y divide-border">
         {rows.map(({ label, link, target }) => (
           <li

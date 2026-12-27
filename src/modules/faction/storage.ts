@@ -1,3 +1,4 @@
+import { linkDomain } from './links';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import type { Lore } from '../lore';
@@ -89,9 +90,21 @@ export function linkedFactions(owner: string, universe: string) {
     .from(c)
     .where(and(owned(owner, universe), sql`json_array_length(${c.payload},'$.profile.links')>0`));
 }
-export function retireLinks(owner: string, universe: string, removed: string[], guard: SQL) {
+export function linkMatch(domain: string, removed: string[]) {
+  const kinds = Object.entries(linkDomain)
+    .filter(([, target]) => target === domain)
+    .map(([kind]) => kind);
+  return sql`(json_extract(value,'$.kind') in(select value from json_each(${JSON.stringify(kinds)})) and json_extract(value,'$.target') in(select value from json_each(${JSON.stringify(removed)})))`;
+}
+export function retireLinks(
+  owner: string,
+  universe: string,
+  domain: string,
+  removed: string[],
+  guard: SQL,
+) {
   const rows = sql`json_each(${c.payload},'$.profile.links')`;
-  const matches = sql`json_extract(value,'$.target') in(select value from json_each(${JSON.stringify(removed)}))`;
+  const matches = linkMatch(domain, removed);
   return db
     .update(c)
     .set({
