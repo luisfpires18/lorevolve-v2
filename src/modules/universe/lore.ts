@@ -1,4 +1,5 @@
-import { detachParents } from '../faction/server';
+import { endpoints } from './links';
+import { detachParents, retireLinks } from '../faction/server';
 import { factionWorkspaceChangeSchema } from '../faction';
 import { locationWorkspaceChangeSchema } from '../location';
 import { characterWorkspaceChangeSchema } from '../character';
@@ -35,12 +36,12 @@ async function load(actor: Actor, id: string, domain: Domain, withTargets: boole
 export async function snapshot(actor: Actor, id: string, domain: Domain = 'lore') {
   const current = await load(actor, id, domain, true);
   if (domain === 'lore') current.targets = current.state.entries.filter((e) => !e.trashed);
-  return current;
+  return { ...current, endpoints: await endpoints(actor.id, id, domain) };
 }
 
 export async function readLore(actor: Actor, id: string, domain: Domain = 'lore') {
   const { version, state, targets } = await load(actor, id, domain, true);
-  return { version, state, targets };
+  return { version, state, targets, endpoints: await endpoints(actor.id, id, domain) };
 }
 
 export async function readCollection(actor: Actor, id: string, domain: Domain) {
@@ -107,7 +108,7 @@ function redactChanges(actor: Actor, id: string, domain: Domain, removed: string
     written,
     eq(p.actorId, actor.id),
     eq(p.universeId, id),
-    sql`${p.kind} like ${domain + '.%'} and (json_extract(${p.after},'$.id') in ${erased} or (${domain}='faction' and (json_extract(${p.before},'$.profile.parentId') in ${erased} or json_extract(${p.after},'$.profile.parentId') in ${erased})))`,
+    sql`((${p.kind} like ${domain + '.%'} and (json_extract(${p.after},'$.id') in ${erased} or (${domain}='faction' and (json_extract(${p.before},'$.profile.parentId') in ${erased} or json_extract(${p.after},'$.profile.parentId') in ${erased})))) or (${domain}='character' and ${p.kind} like 'faction.%' and (exists(select 1 from json_each(${p.before},'$.profile.links') where json_extract(value,'$.target') in ${erased}) or exists(select 1 from json_each(${p.after},'$.profile.links') where json_extract(value,'$.target') in ${erased}))))`,
   );
   // Capture pending keys in the same guarded batch before erasure redacts the proposals.
   const image = sql<string>`json_extract(${p.after},'$.image')`;
@@ -134,6 +135,7 @@ function redactChanges(actor: Actor, id: string, domain: Domain, removed: string
   return [
     pending,
     redact,
+    ...(domain === 'character' ? [retireLinks(actor.id, id, removed, written)] : []),
     ...(domain === 'faction' ? [detachParents(actor.id, id, removed, written)] : []),
   ] as const;
 }
@@ -143,7 +145,7 @@ export function previewLore(current: Snapshot, change: Change) {
   if (current.erased.has(change.id)) throw new Error('This ID was permanently deleted.');
   const { state } = current;
   const applyChange = (state: Lore, edit: Change) =>
-    applyCollection(current.domain, state, edit, current.targets);
+    applyCollection(current.domain, state, edit, current.targets, current.endpoints);
   if (change.op === 'erase' && live(state, change.id))
     return applyChange(applyChange(state, { op: 'trash', id: change.id }), change);
   return applyChange(state, change);

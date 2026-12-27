@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { applyCharacter } from '../character';
-import { applyFaction } from '../faction';
+import { applyFaction, type LinkTarget } from '../faction';
 import { applyLocation } from '../location';
 import { apply, type Change, type MentionTarget, type Lore } from '../lore';
 
@@ -28,8 +28,9 @@ export function applyCollection(
   state: Lore,
   change: Change,
   targets: MentionTarget[],
+  endpoints: LinkTarget[] = [],
 ) {
-  return rules[domainSchema.parse(domain)](state, change, targets);
+  return rules[domainSchema.parse(domain)](state, change, targets, endpoints);
 }
 
 const collectionKind = z.tuple([

@@ -1,3 +1,5 @@
+import { readings } from './links';
+import { linksOf, linkDomain } from '../faction';
 import { sourceName } from './mention-label';
 import { incomingMentions } from './mentions';
 import { children, isNested } from '../lore';
@@ -137,8 +139,13 @@ async function reviewBefore(
       ? (await incomingMentions(actor(conn), conn.universeId, change.id)).map(sourceName)
       : [];
   return JSON.stringify({
-    ...previous(base, change.id, external),
-    labels: labelsFor(base, change),
+    ...previous(base, change.id, [
+      ...external,
+      ...readings(base.state, base.domain, change.id, base.endpoints).map(
+        (row) => row.label + ' · ' + (row.name ?? 'Unavailable'),
+      ),
+    ]),
+    labels: reviewLabels(base, change),
     fingerprint,
   });
 }
@@ -266,4 +273,15 @@ export async function cleanProposal(row: Proposal, pending: { key: string }[] = 
   const id = row.universeId;
   if (keys.length)
     await cleanupLoreImages(id, () => loreImageReferences({ id: row.actorId }, id), keys);
+}
+
+function reviewLabels(base: Snapshot, change: Change) {
+  const labels = labelsFor(base, change);
+  const prior = base.state.entries.find((e) => e.id === change.id);
+  for (const link of [...linksOf(prior), ...linksOf(change)]) {
+    const domain = linkDomain[link.kind];
+    const target = base.endpoints.find((e) => e.domain === domain && e.id === link.target);
+    labels[domain + ':' + link.target] = target?.name ?? 'Unavailable';
+  }
+  return labels;
 }

@@ -226,6 +226,7 @@ export function EditEntry({ entry, initialType }: { entry?: Entry; initialType?:
           <ValueFields {...shared} fields={inherited} typeId={typeId} />
         </DetailSection>
       )}
+      {profile.links}
       <DetailSection icon="custom" title={labels.label + '-only fields'}>
         <ValueFields {...shared} fields={fields} />
         <PendingRemovals fields={removed} />

@@ -67,3 +67,23 @@ test('reporting lines share the parent picker, subtree filter and MCP path', asy
   await page.getByLabel('Faction and descendants').selectOption('root');
   await expect(page.getByRole('button', { name: /Preview Guard/ })).toHaveCount(0);
 });
+
+test('add a member and separate allegiance then follow the inverse profile', async ({ page }) => {
+  test.setTimeout(90000);
+  const { path, call, crown, propose, type, make } = await setup(page);
+  const person = make('Rin');
+  await propose(type, 'character');
+  await propose(person, 'character');
+  await page.goto(path + '/factions#entry/' + crown.id);
+  await link(page, 'Edit faction').click();
+  await page.getByLabel('Search characters for roster').fill('Rin alias');
+  await page.getByLabel('Add member', { exact: true }).selectOption(person.id);
+  await page.getByLabel('Rank', { exact: true }).fill('Captain');
+  await page.getByLabel('Add allegiance', { exact: true }).selectOption(person.id);
+  await page.getByRole('button', { name: 'Save faction' }).click();
+  await expect(link(page, 'Rin')).toHaveCount(2);
+  await link(page, 'Rin').first().click();
+  await expect(page.getByText('Member of · Captain')).toBeVisible();
+  await expect(page.getByText('Allegiance to')).toBeVisible();
+  expect((await call('character_detail', { id: person.id })).relationships).toHaveLength(2);
+});

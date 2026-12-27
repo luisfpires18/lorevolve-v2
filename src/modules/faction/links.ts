@@ -1,0 +1,63 @@
+import { z } from 'zod';
+import type { Entry } from '../lore';
+
+const id = z.uuid().lowercase();
+export const linkSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('member'),
+    target: id,
+    rank: z.string().trim().max(160).optional(),
+    role: z.string().trim().max(160).optional(),
+  }),
+  z.strictObject({ kind: z.literal('allegiance'), target: id }),
+]);
+export type FactionLink = z.infer<typeof linkSchema>;
+export const linksSchema = z
+  .array(linkSchema)
+  .max(500)
+  .refine((rows) => new Set(rows.map(linkKey)).size === rows.length, 'Remove duplicate links.');
+export const linkKey = (r: FactionLink) => r.kind + ':' + r.target;
+export const linkDomain = { member: 'character', allegiance: 'character' } as const;
+export type LinkTarget = {
+  id: string;
+  name: string;
+  aliases: string[];
+  trashed: boolean;
+  domain: 'character' | 'faction';
+  links?: FactionLink[];
+};
+export function linksOf(item: unknown): FactionLink[] {
+  if (!item || typeof item !== 'object' || !('profile' in item)) return [];
+  const p = item.profile;
+  return p && typeof p === 'object' && 'links' in p ? linksSchema.parse(p.links) : [];
+}
+export function checkLinks(links: FactionLink[], prior: Entry | undefined, targets: LinkTarget[]) {
+  const saved = linksOf(prior);
+  for (const link of links) {
+    const target = targets.find((t) => t.domain === linkDomain[link.kind] && t.id === link.target);
+    if (!target) throw new Error('Choose an existing character.');
+    if (target.trashed && !saved.some((r) => JSON.stringify(r) === JSON.stringify(link)))
+      throw new Error('Restore the character before changing this link.');
+  }
+}
+const labels = {
+  member: ['Member', 'Member of'],
+  allegiance: ['Allegiance from', 'Allegiance to'],
+} as const;
+export function linkText(link: FactionLink, inverse = false) {
+  const name = labels[link.kind][inverse ? 1 : 0];
+  return link.kind === 'member' ? [name, link.rank, link.role].filter(Boolean).join(' · ') : name;
+}
+export function related(entry: Entry, domain: string, targets: LinkTarget[]) {
+  if (domain === 'faction')
+    return linksOf(entry).map((link) => ({
+      link,
+      label: linkText(link),
+      target: targets.find((t) => t.domain === linkDomain[link.kind] && t.id === link.target),
+    }));
+  return targets.flatMap((target) =>
+    (target.links ?? [])
+      .filter((r) => linkDomain[r.kind] === domain && r.target === entry.id)
+      .map((link) => ({ link, label: linkText(link, true), target })),
+  );
+}

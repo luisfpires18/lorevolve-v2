@@ -1,3 +1,4 @@
+import { LinkList } from './links';
 import { sourceName } from '@/modules/universe';
 import { collectionPaths } from '../destinations';
 import { children as childEntries } from '@/modules/lore';
@@ -86,6 +87,7 @@ function EntryFacts({ entry }: { entry: Entry }) {
           <Facts fields={individual} values={entry.values} />
         </DetailSection>
       )}
+      <LinkList entry={entry} />
       <RelatedEntries entry={entry} compact={false} />
     </>
   );
@@ -206,6 +208,7 @@ function QuickDetails({ entry }: { entry: Entry }) {
             </span>
           </a>
         </div>
+        <LinkList entry={entry} />
         <RelatedEntries entry={entry} compact />
       </div>
     </article>

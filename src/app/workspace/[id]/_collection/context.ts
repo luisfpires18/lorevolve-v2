@@ -1,3 +1,4 @@
+import type { LinkTarget } from '@/modules/faction';
 import { type MentionSource, type Domain, applyCollection, landscape } from '@/modules/universe';
 import { queryFactions } from '@/modules/faction';
 import { queryLocations } from '@/modules/location';
@@ -81,6 +82,7 @@ export interface Snapshot {
 export interface Workspace extends Snapshot {
   domain: Domain;
   incoming: MentionSource[];
+  endpoints: LinkTarget[];
   targets: MentionTarget[];
   universeId: string;
   remember: (id: string) => void;
@@ -95,10 +97,11 @@ export function useCollection() {
   return { ...context, labels: collections[context.domain] };
 }
 
-export function previewError({ domain, state, targets }: Workspace, changes: Change[]) {
+export function previewError({ domain, state, targets, endpoints }: Workspace, changes: Change[]) {
   try {
     let current = state;
-    for (const change of changes) current = applyCollection(domain, current, change, targets);
+    for (const change of changes)
+      current = applyCollection(domain, current, change, targets, endpoints);
     return '';
   } catch (error) {
     return error instanceof Error ? error.message : 'Check these changes.';

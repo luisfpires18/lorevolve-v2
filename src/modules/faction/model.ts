@@ -1,3 +1,4 @@
+import { linksSchema } from './links';
 import { z } from 'zod';
 import {
   collectionChanges,
@@ -14,6 +15,7 @@ import {
 export const profileSchema = z
   .strictObject({
     aliases,
+    links: linksSchema.optional(),
     parentId: z.uuid().lowercase().nullable().default(null),
     status: z.enum(statuses),
     founded: historicalDate.optional(),

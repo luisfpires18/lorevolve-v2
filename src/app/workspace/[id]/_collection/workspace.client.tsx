@@ -1,4 +1,5 @@
 'use client';
+import type { LinkTarget } from '@/modules/faction';
 
 import type { MentionSource } from '@/modules/universe';
 import { useEffect, useRef, useState, useTransition } from 'react';
@@ -24,6 +25,7 @@ import { EditType, Types } from './types';
 interface Props {
   domain: Domain;
   incoming: MentionSource[];
+  endpoints: LinkTarget[];
   targets: MentionTarget[];
   state: Lore;
   version: number;
@@ -127,6 +129,7 @@ export function CollectionWorkspace({
   domain,
   targets,
   incoming,
+  endpoints,
 }: Props) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ state, version, errors: [] });
   const { route, criteria, update } = useCatalogueQuery();
@@ -168,6 +171,7 @@ export function CollectionWorkspace({
         ...snapshot,
         domain,
         incoming,
+        endpoints,
         targets:
           domain !== 'lore' ? targets : snapshot.state.entries.filter((item) => !item.trashed),
         universeId,

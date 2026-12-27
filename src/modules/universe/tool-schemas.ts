@@ -1,3 +1,4 @@
+import type { Domain } from './collections';
 import { z } from 'zod';
 import { RequestFields } from './review-policy';
 import { ENTRY_MAX_BYTES, PICTURE_MAX_BYTES } from '../../media/limits';
@@ -85,7 +86,7 @@ const descriptions = {
     'Read a faction or type with effective fields, ancestors and direct children. Lore mentions reference lore_detail IDs.',
   faction_trash: 'Search recoverable factions and types.',
   propose_faction:
-    'Use the factions version and a unique requestId. For creation use a lowercase UUID and create:true. Supply complete entries with aliases, status and parentId (null for roots) in profile. Optional founded and dissolved accept signed years or ISO dates. Restore and erase require review.',
+    'Use the factions version and a unique requestId. For creation use a lowercase UUID and create:true. Use profile.links for explicit member (optional rank and role) or allegiance with target Character ID. Submit the full list to change it. Supply complete entries with aliases, status and parentId (null for roots) in profile. Optional founded and dissolved accept signed years or ISO dates. Restore and erase require review.',
   propose_faction_image:
     'Upload, crop or remove a private faction picture using the same limits as propose_lore_image.',
   location_types:
@@ -137,3 +138,37 @@ export const tools = Object.entries(schemas).map(([name, schema]) => ({
   description: descriptions[name as keyof typeof descriptions],
   inputSchema: z.toJSONSchema(schema, { io: 'input' }),
 }));
+
+type CollectionTool = Exclude<
+  keyof typeof schemas,
+  'current_universe' | 'propose_change' | 'change_status' | 'propose_image'
+>;
+export type ReadTool = Exclude<CollectionTool, `propose_${string}`>;
+
+export const toolDomains = {
+  lore_types: 'lore',
+  lore_entries: 'lore',
+  lore_detail: 'lore',
+  lore_backlinks: 'lore',
+  lore_trash: 'lore',
+  propose_lore: 'lore',
+  propose_lore_image: 'lore',
+  character_types: 'character',
+  characters: 'character',
+  character_detail: 'character',
+  character_trash: 'character',
+  propose_character: 'character',
+  propose_character_image: 'character',
+  location_types: 'location',
+  locations: 'location',
+  location_detail: 'location',
+  location_trash: 'location',
+  propose_location: 'location',
+  propose_location_image: 'location',
+  faction_types: 'faction',
+  factions: 'faction',
+  faction_detail: 'faction',
+  faction_trash: 'faction',
+  propose_faction: 'faction',
+  propose_faction_image: 'faction',
+} as const satisfies Record<CollectionTool, Domain>;
