@@ -18,7 +18,7 @@ export async function extendedChecks(page, id) {
   console.log('Selection, Trash and restoration passed at 100 and 101 records.');
 
   // Request the actual HTML with the signed-in fixture. Only the target labels should travel.
-  for (const collection of ['characters', 'locations']) {
+  for (const collection of ['characters', 'locations', 'factions']) {
     const response = await page.request.get(path + '/' + collection);
     expect(response.status()).toBe(200);
     const html = await response.text();

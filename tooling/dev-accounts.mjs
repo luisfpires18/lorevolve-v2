@@ -58,6 +58,7 @@ function clean() {
     if (email !== 'journey-' + id + '@example.invalid') throw new Error('Unexpected fixture');
     const target = '(SELECT id FROM user WHERE id=? AND email=?)';
     for (const [table, column] of [
+      ['faction_record', 'owner_id'],
       ['location_record', 'owner_id'],
       ['character_record', 'owner_id'],
       ['lore_record', 'owner_id'],
@@ -75,7 +76,7 @@ function clean() {
   execute(batch);
   unlinkSync(fixture);
   console.log(
-    'Removed both disposable identities, sessions, connections, changes, Lore, Characters, Locations and universes.',
+    'Removed both disposable identities, sessions, connections, changes, Lore, Characters, Locations, Factions and universes.',
   );
 }
 

@@ -65,7 +65,7 @@ export function journey(
   path: string,
   call: Client,
   out: string,
-  domain: 'lore' | 'character' | 'location' = 'lore',
+  domain: 'lore' | 'character' | 'location' | 'faction' = 'lore',
 ) {
   const operation = 'propose_' + domain;
   const prefix = domain === 'lore' ? '' : domain + '-';

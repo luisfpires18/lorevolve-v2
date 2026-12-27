@@ -4,7 +4,7 @@ import { expect } from '@playwright/test';
 import { connectMcp, toggleApproval } from '../mcp.helpers.ts';
 import { journey } from '../lore-journey.helpers.ts';
 
-const type = (name, parentId = null, fields = []) => ({
+export const type = (name, parentId = null, fields = []) => ({
   op: 'type',
   id: uuid(),
   create: true,
@@ -12,7 +12,7 @@ const type = (name, parentId = null, fields = []) => ({
   parentId,
   fields,
 });
-const record = (name, typeId) => ({
+export const record = (name, typeId) => ({
   op: 'entry',
   id: uuid(),
   create: true,
@@ -32,7 +32,7 @@ const reparent = (entry, parentId) => ({
   profile: { ...entry.profile, parentId },
 });
 
-async function insert(call, tool, change) {
+export async function insert(call, tool, change) {
   const version = (await call('location_types', {})).version;
   const result = await call(tool, { requestId: uuid(), version, change });
   expect(result.status).toBe('automatic');
@@ -46,17 +46,21 @@ export async function foreignPlace(call) {
   return atoll.id;
 }
 
-async function setup({ propose, decide, page, call, version, path, shot }, types) {
+export async function setup(
+  { propose, decide, page, call, version, path, shot },
+  types,
+  domain = 'location',
+) {
   await decide(await propose(type('Discarded type'), 'pending'), 'Reject');
   const batchId = uuid();
   const ids = [];
   for (const change of types) {
     const input = { change, requestId: uuid(), batchId, version: await version() };
-    const proposal = await call('propose_location', input);
+    const proposal = await call('propose_' + domain, input);
     expect(proposal).toMatchObject({ batchId, status: 'pending' });
     ids.push(proposal.id);
   }
-  expect((await call('location_types', {})).total).toBe(0);
+  expect((await call(domain + '_types', {})).total).toBe(0);
   await page.goto(path + '/changes');
   await page.getByRole('checkbox', { name: /Select all/ }).check();
   const group = page.getByRole('group', { name: 'Selected changes' });
@@ -67,12 +71,12 @@ async function setup({ propose, decide, page, call, version, path, shot }, types
   const decisions = await Promise.all(ids.map((id) => call('change_status', { id })));
   const statuses = decisions.map((item) => item.status);
   expect([...statuses].sort()).toEqual(['approved', 'stale']);
-  expect((await call('location_types', {})).total).toBe(1);
+  expect((await call(domain + '_types', {})).total).toBe(1);
   await toggleApproval(page, call, true);
   await propose(types[statuses.indexOf('stale')]);
-  expect((await call('location_types', {})).total).toBe(2);
+  expect((await call(domain + '_types', {})).total).toBe(2);
   console.log(
-    'Location rejection, pending batch, partial approval, stale recovery and replay passed.',
+    domain + ' rejection, pending batch, partial approval, stale recovery and replay passed.',
   );
 }
 
