@@ -1,3 +1,4 @@
+import { LinkImpact } from './links';
 import { sourceName } from '@/modules/universe';
 import { children as childEntries } from '@/modules/lore';
 import { useEffect, useRef, useState } from 'react';
@@ -30,6 +31,7 @@ function Impact({ item }: { item: Item }) {
       {places.length > 0 && (
         <p>The parent will be unavailable for {places.map((p) => p.name).join(', ')}.</p>
       )}
+      <LinkImpact item={item} />
       {mentions.length > 0 && <p>Links will be unavailable in {mentions.join(', ')}.</p>}
       {children.length + entries.length > 0 && (
         <p>

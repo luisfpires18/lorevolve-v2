@@ -1,3 +1,4 @@
+import { linkText, linkDomain, linkSchema } from '@/modules/faction';
 import { type Domain, parseCollectionKind } from '@/modules/universe';
 import type { Definition, Entry } from '../../../../modules/lore';
 export interface Proposal {
@@ -45,6 +46,19 @@ function profileValue(
   value: unknown,
   labels: Record<string, string>,
 ) {
+  if (name === 'links' && Array.isArray(value))
+    return (
+      value
+        .map((item) => {
+          const link = linkSchema.parse(item);
+          return (
+            linkText(link) +
+            ' · ' +
+            (labels[linkDomain[link.kind] + ':' + link.target] ?? 'Unavailable')
+          );
+        })
+        .join('\n') || 'No links'
+    );
   if (name === 'parentId')
     return (
       (faction ? 'Parent faction · ' : 'Parent location · ') +

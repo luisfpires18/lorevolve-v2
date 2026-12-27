@@ -9,6 +9,18 @@ import {
   type Change,
 } from '../lore';
 
+import { checkLinks, type LinkTarget } from './links';
+export {
+  linksSchema as linksSchemaForRead,
+  linksOf,
+  related,
+  linkText,
+  linkKey,
+  linkDomain,
+  linkSchema,
+  type FactionLink,
+  type LinkTarget,
+} from './links';
 import { profileSchema, type FactionChange, type Faction } from './model';
 
 export {
@@ -34,10 +46,19 @@ export { branchQuerySchema as factionQuerySchema } from '../lore';
 export function queryFactions(state: Lore, input: unknown) {
   return queryBranch(state, input, isFaction, 'faction');
 }
+function preserveLinks(state: Lore, id: string, data: Faction['profile'], endpoints: LinkTarget[]) {
+  const prior = state.entries.find((e) => e.id === id);
+  const links = data.links ?? (prior && isFaction(prior) ? prior.profile.links : undefined);
+  if (links) {
+    checkLinks(links, prior, endpoints);
+    data.links = links;
+  }
+}
 export function applyFaction(
   state: Lore,
   change: Change | FactionChange,
   targets: MentionTarget[],
+  endpoints: LinkTarget[] = [],
 ): Lore {
   if (change.op === 'erase')
     return clearParent(applyWithTargets(state, change, targets), change.id);
@@ -52,6 +73,7 @@ export function applyFaction(
     );
   }
   validateParent(state, entry.id, parsed.data.parentId, 'faction');
+  preserveLinks(state, entry.id, parsed.data, endpoints);
   const next = applyWithTargets(state, entry, targets);
   return {
     ...next,

@@ -56,3 +56,15 @@ export function characterMentions(ownerId: string, universeId: string, targetId?
     .innerJoin(mentionSpans(c.payload), sql`${columns.target} is not null`)
     .where(and(owned(ownerId, universeId), targetId ? eq(columns.target, targetId) : undefined));
 }
+
+export function characterTargets(owner: string, universe: string) {
+  return db
+    .select({
+      id: c.id,
+      name: sql<string>`json_extract(${c.payload},'$.name')`,
+      aliases: sql<string>`json_extract(${c.payload},'$.profile.aliases')`,
+      trashed: sql<number>`json_extract(${c.payload},'$.trashed')`,
+    })
+    .from(c)
+    .where(and(owned(owner, universe), sql`json_type(${c.payload},'$.typeId')='text'`));
+}

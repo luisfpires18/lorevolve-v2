@@ -77,3 +77,25 @@ export function detachParents(owner: string, universe: string, removed: string[]
       ),
     );
 }
+
+export function linkedFactions(owner: string, universe: string) {
+  return db
+    .select({
+      id: c.id,
+      name: sql<string>`json_extract(${c.payload},'$.name')`,
+      links: sql<string>`json_extract(${c.payload},'$.profile.links')`,
+      trashed: sql<number>`json_extract(${c.payload},'$.trashed')`,
+    })
+    .from(c)
+    .where(and(owned(owner, universe), sql`json_array_length(${c.payload},'$.profile.links')>0`));
+}
+export function retireLinks(owner: string, universe: string, removed: string[], guard: SQL) {
+  const rows = sql`json_each(${c.payload},'$.profile.links')`;
+  const matches = sql`json_extract(value,'$.target') in(select value from json_each(${JSON.stringify(removed)}))`;
+  return db
+    .update(c)
+    .set({
+      payload: sql`json_set(${c.payload},'$.profile.links',json((select json_group_array(json(value)) from ${rows} where not (${matches}))))`,
+    })
+    .where(and(owned(owner, universe), guard, sql`exists(select 1 from ${rows} where ${matches})`));
+}

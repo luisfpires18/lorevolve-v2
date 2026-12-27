@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { isCharacter, profileSchema, type Profile } from '@/modules/character';
 import { locationProfileSchema, isLocation, type Location } from '@/modules/location';
 import type { Domain } from './context';
+import { LinkEditor } from './links';
 import { ParentPicker } from './branches';
 import { statuses, type Entry } from '@/modules/lore';
 import { Field, TextArea } from '@/ui/field';
@@ -110,26 +111,47 @@ export function useProfile(entry: Entry | undefined, domain: Domain) {
         }}
       />
     ),
-    support: (
-      <>
-        {' '}
-        {'parentId' in draft && (
-          <ParentPicker
-            id={entry?.id}
-            value={draft.parentId}
-            onChange={(parentId) => {
-              setDraft({ ...draft, parentId });
-            }}
-          />
-        )}{' '}
-        {(!('parentId' in draft) || 'kind' in draft) && (
-          <Chronology draft={draft} onChange={setDraft} error={error} />
-        )}
-      </>
-    ),
+    links:
+      'kind' in draft ? (
+        <LinkEditor
+          links={draft.links ?? []}
+          change={(links) => {
+            setDraft({ ...draft, links });
+          }}
+        />
+      ) : null,
+    support: <ProfileSupport draft={draft} setDraft={setDraft} error={error} entry={entry} />,
   };
 }
 
+function ProfileSupport({
+  draft,
+  setDraft,
+  error,
+  entry,
+}: {
+  draft: DatedProfile | Location['profile'];
+  setDraft: (v: DatedProfile | Location['profile']) => void;
+  error: ReturnType<typeof profileErrors>;
+  entry?: Entry;
+}) {
+  return (
+    <>
+      {'parentId' in draft && (
+        <ParentPicker
+          id={entry?.id}
+          value={draft.parentId}
+          onChange={(parentId) => {
+            setDraft({ ...draft, parentId });
+          }}
+        />
+      )}
+      {(!('parentId' in draft) || 'kind' in draft) && (
+        <Chronology draft={draft} onChange={setDraft} error={error} />
+      )}
+    </>
+  );
+}
 function Chronology({
   draft,
   onChange,

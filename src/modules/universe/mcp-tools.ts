@@ -1,3 +1,4 @@
+import { endpoints, readings } from './links';
 import { incomingMentions } from './mentions';
 import { schemas, picture, tools } from './tool-schemas';
 import { queryFactions } from '../faction';
@@ -13,7 +14,7 @@ import {
   type Entry,
   type Lore,
 } from '../lore';
-import type { Domain } from './collections';
+import { toolDomains, type ReadTool } from './tool-schemas';
 import { readCollection } from './lore';
 import { proposeLore, proposePicture } from './lore-review';
 import { type Universe } from './metadata';
@@ -46,40 +47,6 @@ function detail(state: Lore, id: string) {
     effectiveFields: [...effectiveFields(state, entry.typeId), ...entry.fields],
   };
 }
-
-type CollectionTool = Exclude<
-  keyof typeof schemas,
-  'current_universe' | 'propose_change' | 'change_status' | 'propose_image'
->;
-type ReadTool = Exclude<CollectionTool, `propose_${string}`>;
-
-const toolDomains = {
-  lore_types: 'lore',
-  lore_entries: 'lore',
-  lore_detail: 'lore',
-  lore_backlinks: 'lore',
-  lore_trash: 'lore',
-  propose_lore: 'lore',
-  propose_lore_image: 'lore',
-  character_types: 'character',
-  characters: 'character',
-  character_detail: 'character',
-  character_trash: 'character',
-  propose_character: 'character',
-  propose_character_image: 'character',
-  location_types: 'location',
-  locations: 'location',
-  location_detail: 'location',
-  location_trash: 'location',
-  propose_location: 'location',
-  propose_location_image: 'location',
-  faction_types: 'faction',
-  factions: 'faction',
-  faction_detail: 'faction',
-  faction_trash: 'faction',
-  propose_faction: 'faction',
-  propose_faction_image: 'faction',
-} as const satisfies Record<CollectionTool, Domain>;
 
 const profileQueries = {
   locations: queryLocations,
@@ -130,6 +97,22 @@ function isTrashList(name: ReadTool) {
     name === 'lore_trash'
   );
 }
+async function readBacklinks(
+  connection: Context['connection'],
+  state: Lore,
+  version: number,
+  args: unknown,
+) {
+  const { id } = schemas.lore_backlinks.parse(args);
+  if (!state.entries.some((entry) => entry.id === id && !entry.trashed))
+    return { version, items: [] };
+  const incoming = await incomingMentions({ id: connection.ownerId }, connection.universeId, id);
+  const local = backlinks(state, id).map((item) => ({ ...summary(item), domain: 'lore' }));
+  const external = incoming
+    .filter((item) => !item.trashed)
+    .map(({ domain, id, name, typeId, hasImage }) => ({ domain, id, name, typeId, hasImage }));
+  return { version, items: [...local, ...external] };
+}
 async function reads(connection: Context['connection'], name: ReadTool, args: unknown) {
   const domain = toolDomains[name];
   const { version, state } = await readCollection(
@@ -154,22 +137,24 @@ async function reads(connection: Context['connection'], name: ReadTool, args: un
       return { version, total: page.total, items: page.items.map(summary) };
     }
     case 'character_detail':
+    case 'faction_detail': {
+      const { id } = schemas[name].parse(args);
+      const links = readings(
+        state,
+        domain,
+        id,
+        await endpoints(connection.ownerId, connection.universeId, domain),
+      );
+      const data =
+        name === 'character_detail'
+          ? { version, ...detail(state, id) }
+          : profileRead(state, version, name, args);
+      return { ...data, relationships: links };
+    }
     case 'lore_detail':
       return { version, ...detail(state, schemas.lore_detail.parse(args).id) };
     case 'lore_backlinks': {
-      const { id } = schemas.lore_backlinks.parse(args);
-      if (!state.entries.some((entry) => entry.id === id && !entry.trashed))
-        return { version, items: [] };
-      const incoming = await incomingMentions(
-        { id: connection.ownerId },
-        connection.universeId,
-        id,
-      );
-      const local = backlinks(state, id).map((item) => ({ ...summary(item), domain: 'lore' }));
-      const external = incoming
-        .filter((item) => !item.trashed)
-        .map(({ domain, id, name, typeId, hasImage }) => ({ domain, id, name, typeId, hasImage }));
-      return { version, items: [...local, ...external] };
+      return readBacklinks(connection, state, version, args);
     }
     default:
       return profileRead(state, version, name, args);

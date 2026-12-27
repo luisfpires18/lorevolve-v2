@@ -1,4 +1,6 @@
 export {
+  linkedFactions,
+  retireLinks,
   detachParents,
   factionMentions,
   factionUsesImage,

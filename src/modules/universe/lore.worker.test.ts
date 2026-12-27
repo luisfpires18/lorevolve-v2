@@ -38,6 +38,7 @@ it('upgrades an M3 universe without changing its metadata revision or appearance
   });
   expect(await readLore(owner, oldId)).toEqual({
     version: 1,
+    endpoints: [],
     targets: [],
     state: { types: [], entries: [] },
   });
