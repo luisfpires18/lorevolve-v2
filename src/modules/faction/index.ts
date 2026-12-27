@@ -10,10 +10,19 @@ import {
 } from '../lore';
 
 export type { Assignment } from './assignments';
-import { linksOf, service, checkLinks, type LinkTarget } from './links';
+import {
+  diplomaticTargets,
+  checkDiplomacy,
+  removeDiplomacy,
+  linksOf,
+  service,
+  checkLinks,
+  type LinkTarget,
+} from './links';
 export {
   linksSchema as linksSchemaForRead,
   linksOf,
+  diplomaticTargets,
   related,
   linkText,
   linkKey,
@@ -52,7 +61,9 @@ function preserveLinks(state: Lore, id: string, data: Faction['profile'], endpoi
   const links = data.links ?? (prior && isFaction(prior) ? linksOf(prior) : undefined);
   if (links) {
     data.links = service(links, prior);
-    checkLinks(data.links, prior, endpoints);
+    const targets = [...endpoints, ...diplomaticTargets(state.entries)];
+    checkDiplomacy(data.links, id, targets);
+    checkLinks(data.links, prior, targets);
   }
 }
 export function applyFaction(
@@ -61,8 +72,10 @@ export function applyFaction(
   targets: MentionTarget[],
   endpoints: LinkTarget[] = [],
 ): Lore {
-  if (change.op === 'erase')
-    return clearParent(applyWithTargets(state, change, targets), change.id);
+  if (change.op === 'erase') {
+    const next = clearParent(applyWithTargets(state, change, targets), change.id);
+    return { ...next, entries: removeDiplomacy(next.entries, change.id) };
+  }
   if (change.op !== 'entry') return applyWithTargets(state, change, targets);
   if (!('profile' in change)) throw new Error('Missing profile.');
   const { profile, ...entry } = change;

@@ -1,7 +1,13 @@
 import { locationTargets } from '../location/server';
 import { characterTargets } from '../character/server';
 import { linkedFactions } from '../faction/server';
-import { linksSchemaForRead, type LinkTarget, related } from '../faction';
+import {
+  linkDomain,
+  diplomaticTargets,
+  linksSchemaForRead,
+  type LinkTarget,
+  related,
+} from '../faction';
 import type { Domain } from './collections';
 import type { Lore } from '../lore';
 export async function endpoints(
@@ -24,19 +30,27 @@ export async function endpoints(
     }));
   }
   if (domain === 'character' || domain === 'location')
-    return (await linkedFactions(owner, universe)).map((row) => ({
-      ...row,
-      domain: 'faction',
-      aliases: [],
-      links: linksSchemaForRead.parse(JSON.parse(row.links)),
-      trashed: !!row.trashed,
-    }));
+    return (await linkedFactions(owner, universe))
+      .map((row): LinkTarget => ({
+        ...row,
+        domain: 'faction',
+        aliases: [],
+        links: linksSchemaForRead
+          .parse(JSON.parse(row.links))
+          .filter((r) => linkDomain[r.kind] === domain),
+        trashed: !!row.trashed,
+      }))
+      .filter((r) => r.links?.length);
   return [];
 }
 export function readings(state: Lore, domain: Domain, id: string, targets: LinkTarget[]) {
   const entry = state.entries.find((r) => r.id === id);
   if (!entry) return [];
-  return related(entry, domain, targets).map(({ link, label, target }) => ({
+  return related(
+    entry,
+    domain,
+    domain === 'faction' ? [...targets, ...diplomaticTargets(state.entries)] : targets,
+  ).map(({ link, label, target }) => ({
     kind: link.kind,
     ...(link.kind === 'member' ? { assignments: link.assignments } : {}),
     label,

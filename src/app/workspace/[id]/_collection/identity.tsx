@@ -114,6 +114,7 @@ export function useProfile(entry: Entry | undefined, domain: Domain) {
     links:
       'kind' in draft ? (
         <LinkEditor
+          owner={entry?.id}
           links={draft.links ?? []}
           change={(links) => {
             setDraft({ ...draft, links });

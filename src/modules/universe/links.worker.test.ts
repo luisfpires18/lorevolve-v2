@@ -205,3 +205,92 @@ it('keeps political roles independent and retires only the erased collection end
   ]);
   expect(erased.state.entries).toMatchObject([{ id: port.id }]);
 });
+
+it('prevents reverse alliance duplicates and preserves tribute direction through recovery', async () => {
+  const { id } = await createUniverse(owner, { name: 'Diplomacy' });
+  const ally = { ...group([]), id: uuid(), name: 'Watch' };
+  const alliance = { kind: 'alliance', target: ally.id },
+    tribute = { kind: 'tribute', target: ally.id };
+  const start = await saveLore(owner, id, 1, [type, ally, group([alliance, tribute])], 'faction');
+  expect(start.errors).toEqual([]);
+  const inverse = readings(start.state, 'faction', ally.id, []);
+  expect(inverse.map((r) => r.label)).toEqual(['Allied with', 'Receives tribute from']);
+  const edit = (kind: string, target: string) => ({
+    ...ally,
+    create: false,
+    profile: { ...entry.profile, links: [{ kind, target }] },
+  });
+  for (const change of [
+    edit('alliance', entry.id),
+    edit('war', ally.id),
+    edit('tribute', uuid()),
+  ]) {
+    expect((await saveLore(owner, id, start.version, [change], 'faction')).errors).toHaveLength(1);
+  }
+  const reciprocal = await saveLore(
+    owner,
+    id,
+    start.version,
+    [edit('tribute', entry.id)],
+    'faction',
+  );
+  expect(reciprocal.errors).toEqual([]);
+  const hidden = await saveLore(
+    owner,
+    id,
+    reciprocal.version,
+    [{ op: 'trash', id: entry.id }],
+    'faction',
+  );
+  expect(readings(hidden.state, 'faction', ally.id, []).every((r) => r.unavailable)).toBe(true);
+  const restored = await saveLore(
+    owner,
+    id,
+    hidden.version,
+    [{ op: 'restore', id: entry.id }],
+    'faction',
+  );
+  expect(readings(restored.state, 'faction', ally.id, [])).toHaveLength(3);
+  const erased = await saveLore(
+    owner,
+    id,
+    restored.version,
+    [{ op: 'erase', id: entry.id }],
+    'faction',
+  );
+  expect(erased.errors).toEqual([]);
+  expect((await readCollection(owner, id, 'faction')).state.entries).toMatchObject([
+    { id: ally.id, profile: { links: [] } },
+  ]);
+});
+
+it('allows just one symmetric write at a revision and rejects a proposed change without mutating it', async () => {
+  const { id } = await createUniverse(owner, { name: 'Treaties' });
+  const a = group([]),
+    b = { ...group([]), name: 'Realm', id: uuid() };
+  const start = await saveLore(owner, id, 1, [type, a, b], 'faction');
+  const move = (item: typeof a, other: string, kind = 'alliance') => ({
+    ...item,
+    create: false,
+    profile: { ...entry.profile, links: [{ kind, target: other }] },
+  });
+  const results = await Promise.all([
+    saveLore(owner, id, start.version, [move(a, b.id)], 'faction'),
+    saveLore(owner, id, start.version, [move(b, a.id)], 'faction'),
+  ]);
+  expect(results.filter((result) => !result.errors.length)).toHaveLength(1);
+  const current = await readCollection(owner, id, 'faction');
+  expect(readings(current.state, 'faction', a.id, [])).toHaveLength(1);
+  const { connection } = await grantConnection(owner, id, 'Scribe');
+  const pending = await proposeLore(
+    { id: connection.id, ownerId: owner.id, universeId: id },
+    {
+      domain: 'faction',
+      change: move(a, b.id, 'war'),
+      version: current.version,
+      requestId: uuid(),
+    },
+  );
+  await decideChanges(owner, id, [pending.id], 'reject');
+  expect(await readCollection(owner, id, 'faction')).toEqual(current);
+});

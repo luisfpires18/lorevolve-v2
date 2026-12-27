@@ -111,3 +111,25 @@ test('share a place between capital, headquarters and territory', async ({ page 
   await expect(page.getByText('Capital of', { exact: true })).toBeVisible();
   expect((await call('location_detail', { id: crown.id })).relationships).toHaveLength(3);
 });
+
+test('edit diplomatic links from the receiving side without duplicating them', async ({ page }) => {
+  test.setTimeout(90000);
+  const { path, call, crown, guard } = await setup(page);
+  await page.goto(path + '/factions#entry/' + crown.id);
+  await link(page, 'Edit faction').click();
+  await page.getByLabel('Pays tribute to', { exact: true }).selectOption(guard.id);
+  await page.getByRole('button', { name: 'Save faction' }).click();
+  await link(page, 'Guard').click();
+  await expect(page.getByText('Receives tribute from', { exact: true })).toBeVisible();
+  await link(page, 'Edit diplomacy').click();
+  await page.getByRole('button', { name: 'Remove tribute' }).click();
+  await page.getByLabel('Allied with', { exact: true }).selectOption(guard.id);
+  await page.getByRole('button', { name: 'Save faction' }).click();
+  await expect(link(page, 'Edit faction')).toBeVisible();
+  await expect(page.getByText('Allied with', { exact: true })).toBeVisible();
+  await link(page, 'Guard').click();
+  await expect(page.getByText('Allied with', { exact: true })).toBeVisible();
+  expect((await call('faction_detail', { id: guard.id })).relationships).toMatchObject([
+    { kind: 'alliance', id: crown.id },
+  ]);
+});
