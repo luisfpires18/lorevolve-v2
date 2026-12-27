@@ -125,6 +125,9 @@ test('edit diplomatic links from the receiving side without duplicating them', a
   await page.getByRole('button', { name: 'Remove tribute' }).click();
   await page.getByLabel('Allied with', { exact: true }).selectOption(guard.id);
   await page.getByRole('button', { name: 'Save faction' }).click();
+  await expect(link(page, 'Edit faction')).toBeVisible();
+  await expect(page.getByText('Allied with', { exact: true })).toBeVisible();
+  await link(page, 'Guard').click();
   await expect(page.getByText('Allied with', { exact: true })).toBeVisible();
   expect((await call('faction_detail', { id: guard.id })).relationships).toMatchObject([
     { kind: 'alliance', id: crown.id },
