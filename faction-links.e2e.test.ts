@@ -1,0 +1,69 @@
+import { test, expect, type Page } from '@playwright/test';
+import { register } from './e2e.helpers';
+import { connectMcp, toggleApproval } from './mcp.helpers';
+import AxeBuilder from '@axe-core/playwright';
+import { randomUUID as uuid } from 'node:crypto';
+
+const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+async function setup(page: Page) {
+  await register(page);
+  await page.goto('/workspace');
+  await page.getByLabel('Universe name').fill('Courts');
+  await page.getByRole('button', { name: 'Create universe' }).click();
+  await page.waitForURL(/\/workspace\/[a-f0-9-]+$/);
+  const path = new URL(page.url()).pathname;
+  const call = await connectMcp(page, path.split('/').pop() ?? '');
+  await page.goto(path + '/changes');
+  await toggleApproval(page, call, true);
+  const type = { op: 'type', id: uuid(), create: true, name: 'Court', fields: [], parentId: null };
+  const make = (name: string) => ({
+    op: 'entry',
+    id: uuid(),
+    name,
+    create: true,
+    typeId: type.id,
+    fields: [],
+    values: {},
+    description: [],
+    profile: { aliases: [name + ' alias'], status: 'Canon' },
+  });
+  const crown = make('Crown'),
+    guard = make('Guard');
+  async function propose(change: object, domain = 'faction') {
+    const { version } = await call('factions', {});
+    const result = await call('propose_' + domain, { change, version, requestId: uuid() });
+    expect(result.status).toBe('automatic');
+  }
+  for (const change of [type, crown, guard]) await propose(change);
+  return { path, call, crown, guard, propose, type, make };
+}
+test('reporting lines share the parent picker, subtree filter and MCP path', async ({ page }) => {
+  test.setTimeout(90000);
+  const { path, call, crown, guard } = await setup(page);
+  await page.goto(path + '/factions#entry/' + guard.id);
+  await link(page, 'Edit faction').click();
+  await page.getByLabel('Find a parent').fill('crown alias');
+  await page.getByLabel('Parent faction', { exact: true }).selectOption(crown.id);
+  for (const [width, colorScheme] of [
+    [1440, 'light'],
+    [390, 'dark'],
+  ] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width, height: 820 });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
+  await page.getByRole('button', { name: 'Save faction' }).press('Enter');
+  await expect(page.getByRole('navigation', { name: 'Parent factions' })).toContainText('Crown');
+  expect(await call('faction_detail', { id: guard.id })).toMatchObject({
+    ancestors: [{ id: crown.id }],
+  });
+  expect(await call('faction_detail', { id: crown.id })).toMatchObject({
+    children: [{ id: guard.id }],
+  });
+  expect(await call('factions', { parentId: null })).toMatchObject({ total: 1 });
+  expect(await call('factions', { ancestorId: crown.id })).toMatchObject({ total: 2 });
+  await link(page, 'All factions').click();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByLabel('Faction and descendants').selectOption('root');
+  await expect(page.getByRole('button', { name: /Preview Guard/ })).toHaveCount(0);
+});

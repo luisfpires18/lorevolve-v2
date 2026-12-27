@@ -1,3 +1,4 @@
+import { detachParents } from '../faction/server';
 import { factionWorkspaceChangeSchema } from '../faction';
 import { locationWorkspaceChangeSchema } from '../location';
 import { characterWorkspaceChangeSchema } from '../character';
@@ -101,11 +102,12 @@ export function prepareLore(
 }
 
 function redactChanges(actor: Actor, id: string, domain: Domain, removed: string[], written: SQL) {
+  const erased = sql`(select value from json_each(${JSON.stringify(removed)}))`;
   const affected = and(
     written,
     eq(p.actorId, actor.id),
     eq(p.universeId, id),
-    sql`${p.kind} like ${domain + '.%'} and json_extract(${p.after},'$.id') in (select value from json_each(${JSON.stringify(removed)}))`,
+    sql`${p.kind} like ${domain + '.%'} and (json_extract(${p.after},'$.id') in ${erased} or (${domain}='faction' and (json_extract(${p.before},'$.profile.parentId') in ${erased} or json_extract(${p.after},'$.profile.parentId') in ${erased})))`,
   );
   // Capture pending keys in the same guarded batch before erasure redacts the proposals.
   const image = sql<string>`json_extract(${p.after},'$.image')`;
@@ -129,7 +131,11 @@ function redactChanges(actor: Actor, id: string, domain: Domain, removed: string
       decidedAt: sql`coalesce(${p.decidedAt},${Date.now()})`,
     })
     .where(affected);
-  return [pending, redact] as const;
+  return [
+    pending,
+    redact,
+    ...(domain === 'faction' ? [detachParents(actor.id, id, removed, written)] : []),
+  ] as const;
 }
 
 type Snapshot = Awaited<ReturnType<typeof snapshot>>;

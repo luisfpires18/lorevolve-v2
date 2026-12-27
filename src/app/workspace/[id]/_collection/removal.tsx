@@ -1,5 +1,5 @@
 import { sourceName } from '@/modules/universe';
-import { children as childLocations } from '@/modules/location';
+import { children as childEntries } from '@/modules/lore';
 import { useEffect, useRef, useState } from 'react';
 import { selectionWarning, type Change, type Entry, type LoreType } from '../../../../modules/lore';
 import { Button } from '../../../../ui/button';
@@ -9,7 +9,8 @@ import { useCollection, previewError } from './context';
 type Item = Entry | LoreType;
 function Impact({ item }: { item: Item }) {
   const { state, domain, labels, incoming } = useCollection();
-  const places = domain === 'location' && 'image' in item ? childLocations(state, item.id) : [];
+  const places =
+    ['location', 'faction'].includes(domain) && 'image' in item ? childEntries(state, item.id) : [];
   const local =
     domain !== 'lore'
       ? []

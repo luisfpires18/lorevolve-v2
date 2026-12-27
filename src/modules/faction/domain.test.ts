@@ -61,7 +61,7 @@ it('preserves date precision and rejects invalid faction profiles', () => {
     { founded: '2025-02-29' },
     { founded: '2024-02-29', dissolved: '2024-02-28' },
     { age: 13 },
-    { parentId: null },
+    { parentId: 'invalid' },
     { aliases: ['Council', ' COUNCIL '] },
   ]) {
     expect(factionProfileSchema.safeParse({ ...profile, ...extra }).success).toBe(false);
@@ -72,4 +72,26 @@ it('preserves date precision and rejects invalid faction profiles', () => {
     { dissolved: '+250' },
   ])
     expect(factionProfileSchema.parse({ ...profile, ...dates })).toMatchObject(dates);
+});
+
+it('moves branches independently of types and protects ancestry through Trash', () => {
+  const create = (name: string, parentId: string | null) =>
+    factionChangeSchema.parse({ ...entry, id: uuid(), name, profile: { ...profile, parentId } });
+  const a = create('Crown', null),
+    b = create('Scouts', a.id),
+    d = create('Guard', a.id),
+    e = create('Patrol', b.id);
+  const state = [a, b, d, e].reduce((s, r) => applyFaction(s, r, []), initial);
+  const move = (id: string, parentId: string | null) =>
+    factionChangeSchema.parse({ ...entry, create: false, id, profile: { ...profile, parentId } });
+  expect(queryFactions(state, { parentId: a.id, q: 'circle' }).total).toBe(2);
+  const moved = applyFaction(state, move(b.id, d.id), []);
+  expect(queryFactions(moved, { ancestorId: d.id }).total).toBe(3);
+  expect(queryFactions(moved, { parentId: null }).total).toBe(1);
+  const hidden = applyFaction(state, { op: 'trash', id: b.id }, []);
+  for (const id of [a.id, b.id, e.id, uuid()])
+    expect(() => applyFaction(hidden, move(a.id, id), [])).toThrow();
+  expect(() => applyFaction(hidden, move(e.id, b.id), [])).not.toThrow();
+  const erased = applyFaction(hidden, { op: 'erase', id: b.id }, []);
+  expect(queryFactions(erased, { parentId: null }).items.map((x) => x.id)).toContain(e.id);
 });

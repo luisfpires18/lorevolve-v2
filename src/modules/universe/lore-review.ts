@@ -1,6 +1,6 @@
 import { sourceName } from './mention-label';
 import { incomingMentions } from './mentions';
-import { children, isLocation, locationProfileSchema } from '../location';
+import { children, isNested } from '../lore';
 import { and, eq, exists, sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import { type Change, type Entry, type MentionTarget, type Lore, backlinks } from '../lore';
@@ -59,12 +59,15 @@ function fieldLabels(state: Lore, change: Change, prior?: Entry) {
 }
 
 function parentLabels(names: Map<string, string>, state: Lore, change: Change, prior?: Entry) {
-  const parents = new Set<string | null>();
-  if (prior && isLocation(prior)) parents.add(prior.profile.parentId);
-  if ('profile' in change) {
-    const result = locationProfileSchema.safeParse(change.profile);
-    if (result.success) parents.add(result.data.parentId);
-  }
+  const parents = new Set<unknown>();
+  if (prior && isNested(prior)) parents.add(prior.profile.parentId);
+  if (
+    'profile' in change &&
+    change.profile &&
+    typeof change.profile === 'object' &&
+    'parentId' in change.profile
+  )
+    parents.add(change.profile.parentId);
   for (const entry of state.entries)
     if (parents.has(entry.id) && !entry.trashed) names.set(entry.id, entry.name);
 }
@@ -72,7 +75,7 @@ type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 function labelsFor({ state, targets, domain }: Snapshot, change: Change) {
   const prior = state.entries.find((r) => r.id === change.id);
   const names = mentionLabels(targets, change, prior);
-  if (domain === 'location') parentLabels(names, state, change, prior);
+  if (['location', 'faction'].includes(domain)) parentLabels(names, state, change, prior);
   const oldType = state.types.find((r) => r.id === change.id);
   const ids = new Set([prior?.typeId, oldType?.parentId]);
   if ('typeId' in change) ids.add(change.typeId);
@@ -94,7 +97,7 @@ function previous({ state, domain }: Snapshot, id: string, external: string[]) {
     ...state.types.filter((t) => ids.has(t.id) && t.id !== id),
     ...state.entries.filter((e) => ids.has(e.typeId) && !e.trashed),
     ...(domain === 'lore' ? backlinks(state, id) : []),
-    ...(domain === 'location' ? children(state, id) : []),
+    ...(domain === 'location' || domain === 'faction' ? children(state, id) : []),
   ];
   return { ...item, affected: [...affected.map((r) => r.name), ...external] };
 }

@@ -1,10 +1,8 @@
-import { z } from 'zod';
 import {
   applyWithTargets,
-  folded,
-  statuses,
-  query,
-  querySchema,
+  validateParent,
+  clearParent,
+  queryBranch,
   type Entry,
   type MentionTarget,
   type Lore,
@@ -32,23 +30,17 @@ export function isFaction(entry: Entry): entry is Faction {
   );
 }
 
-export const factionQuerySchema = querySchema.extend({ status: z.enum(statuses).optional() });
-
+export { branchQuerySchema as factionQuerySchema } from '../lore';
 export function queryFactions(state: Lore, input: unknown) {
-  const { status, q = '', ...filters } = factionQuerySchema.parse(input);
-  const term = folded(q);
-  const { total, items } = query(state, filters, (entry) => {
-    if (!isFaction(entry) || (status && status !== entry.profile.status)) return false;
-    return [entry.name, ...entry.profile.aliases].some((name) => folded(name).includes(term));
-  });
-  return { total, items: items.filter(isFaction) };
+  return queryBranch(state, input, isFaction, 'faction');
 }
-
 export function applyFaction(
   state: Lore,
   change: Change | FactionChange,
   targets: MentionTarget[],
 ): Lore {
+  if (change.op === 'erase')
+    return clearParent(applyWithTargets(state, change, targets), change.id);
   if (change.op !== 'entry') return applyWithTargets(state, change, targets);
   if (!('profile' in change)) throw new Error('Missing profile.');
   const { profile, ...entry } = change;
@@ -59,6 +51,7 @@ export function applyFaction(
       'Check ' + (first?.path.join('.') || 'the profile') + '. ' + (first?.message ?? ''),
     );
   }
+  validateParent(state, entry.id, parsed.data.parentId, 'faction');
   const next = applyWithTargets(state, entry, targets);
   return {
     ...next,

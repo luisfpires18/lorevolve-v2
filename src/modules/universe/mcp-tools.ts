@@ -89,10 +89,10 @@ const profileQueries = {
 function profileRead(
   state: Lore,
   version: number,
-  name: keyof typeof profileQueries | 'location_detail',
+  name: keyof typeof profileQueries | 'location_detail' | 'faction_detail',
   args: unknown,
 ) {
-  if (name !== 'location_detail') {
+  if (name !== 'location_detail' && name !== 'faction_detail') {
     const page = profileQueries[name](state, args);
     return {
       version,
@@ -105,7 +105,7 @@ function profileRead(
       })),
     };
   }
-  const { id } = schemas.location_detail.parse(args);
+  const { id } = schemas[name].parse(args);
   return {
     version,
     ...detail(state, id),
@@ -153,7 +153,6 @@ async function reads(connection: Context['connection'], name: ReadTool, args: un
       const page = query(state, args);
       return { version, total: page.total, items: page.items.map(summary) };
     }
-    case 'faction_detail':
     case 'character_detail':
     case 'lore_detail':
       return { version, ...detail(state, schemas.lore_detail.parse(args).id) };
