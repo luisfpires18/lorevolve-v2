@@ -4,6 +4,7 @@ import type { Entry } from '../lore';
 
 const id = z.uuid().lowercase();
 const currentLink = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.enum(['alliance', 'war', 'tribute']), target: id }),
   z.strictObject({ kind: z.enum(['capital', 'headquarters', 'territory']), target: id }),
   z.strictObject({
     kind: z.literal('member'),
@@ -35,6 +36,9 @@ export const linkDomain = {
   capital: 'location',
   headquarters: 'location',
   territory: 'location',
+  alliance: 'faction',
+  war: 'faction',
+  tribute: 'faction',
 } as const;
 export type LinkTarget = {
   id: string;
@@ -59,6 +63,9 @@ export function checkLinks(links: FactionLink[], prior: Entry | undefined, targe
   }
 }
 const labels = {
+  alliance: ['Allied with', 'Allied with'],
+  war: ['At war with', 'At war with'],
+  tribute: ['Pays tribute to', 'Receives tribute from'],
   capital: ['Capital', 'Capital of'],
   headquarters: ['Headquarters', 'Headquarters of'],
   territory: ['Territory', 'Territory of'],
@@ -72,17 +79,20 @@ export function linkText(link: FactionLink, inverse = false) {
     : name;
 }
 export function related(entry: Entry, domain: string, targets: LinkTarget[]) {
-  if (domain === 'faction')
-    return linksOf(entry).map((link) => ({
-      link,
-      label: linkText(link),
-      target: targets.find((t) => t.domain === linkDomain[link.kind] && t.id === link.target),
-    }));
-  return targets.flatMap((target) =>
+  const outgoing =
+    domain === 'faction'
+      ? linksOf(entry).map((link) => ({
+          link,
+          label: linkText(link),
+          target: targets.find((t) => t.domain === linkDomain[link.kind] && t.id === link.target),
+        }))
+      : [];
+  const incoming = targets.flatMap((target) =>
     (target.links ?? [])
       .filter((r) => linkDomain[r.kind] === domain && r.target === entry.id)
       .map((link) => ({ link, label: linkText(link, true), target })),
   );
+  return [...outgoing, ...incoming];
 }
 
 export function service(links: FactionLink[], prior: Entry | undefined) {
@@ -91,5 +101,48 @@ export function service(links: FactionLink[], prior: Entry | undefined) {
     if (row.kind !== 'member' || row.assignments) return row;
     const old = saved.find((r) => r.kind === 'member' && r.target === row.target);
     return { ...row, assignments: old?.kind === 'member' ? (old.assignments ?? [{}]) : [{}] };
+  });
+}
+
+export function diplomaticTargets(entries: Entry[]): LinkTarget[] {
+  return entries.map((entry) => ({
+    id: entry.id,
+    name: entry.name,
+    trashed: entry.trashed,
+    domain: 'faction',
+    aliases: entryAliases(entry),
+    links: linksOf(entry).filter((r) => linkDomain[r.kind] === 'faction'),
+  }));
+}
+function entryAliases(entry: Entry) {
+  if (
+    'profile' in entry &&
+    entry.profile &&
+    typeof entry.profile === 'object' &&
+    'aliases' in entry.profile &&
+    Array.isArray(entry.profile.aliases)
+  )
+    return entry.profile.aliases as string[];
+  return [];
+}
+export function checkDiplomacy(links: FactionLink[], id: string, targets: LinkTarget[]) {
+  for (const link of links) {
+    if (linkDomain[link.kind] !== 'faction') continue;
+    if (link.target === id) throw new Error('Choose a different faction.');
+    const other = targets.find((t) => t.domain === 'faction' && t.id === link.target);
+    if (
+      link.kind !== 'tribute' &&
+      other?.links?.some((r) => r.target === id && r.kind === link.kind)
+    )
+      throw new Error('These factions already share this diplomatic link.');
+  }
+}
+export function removeDiplomacy(entries: Entry[], id: string) {
+  return entries.map((entry) => {
+    const links = linksOf(entry);
+    const keep = links.filter((link) => linkDomain[link.kind] !== 'faction' || link.target !== id);
+    if (keep.length === links.length || !('profile' in entry) || typeof entry.profile !== 'object')
+      return entry;
+    return { ...entry, profile: { ...entry.profile, links: keep } };
   });
 }

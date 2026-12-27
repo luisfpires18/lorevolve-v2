@@ -1,7 +1,13 @@
 import { linksSchemaForRead } from '@/modules/faction';
 import { Service } from './assignments';
-import { useState } from 'react';
-import { related, linkKey, linkDomain, type FactionLink } from '@/modules/faction';
+import { useState, useMemo } from 'react';
+import {
+  diplomaticTargets,
+  related,
+  linkKey,
+  linkDomain,
+  type FactionLink,
+} from '@/modules/faction';
 import { folded, type Entry } from '@/modules/lore';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
@@ -11,6 +17,9 @@ import { DetailSection } from './details';
 import { collectionPaths } from '../destinations';
 
 const titles = {
+  alliance: 'Alliance',
+  war: 'War',
+  tribute: 'Tribute',
   member: 'Roster',
   allegiance: 'Political allegiance',
   capital: 'Capital',
@@ -18,15 +27,18 @@ const titles = {
   territory: 'Territories',
 };
 const addLabels = {
+  alliance: 'Allied with',
+  war: 'At war with',
+  tribute: 'Pays tribute to',
   member: 'Add member',
   allegiance: 'Add allegiance',
   capital: 'Choose capital',
   headquarters: 'Choose headquarters',
   territory: 'Add territory',
 };
-type Props = { links: FactionLink[]; change: (links: FactionLink[]) => void };
-function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] }) {
-  const { endpoints } = useCollection();
+type Props = { owner?: string; links: FactionLink[]; change: (links: FactionLink[]) => void };
+function LinkGroup({ kind, links, change, owner }: Props & { kind: FactionLink['kind'] }) {
+  const endpoints = useEndpoints().filter((t) => t.domain !== 'faction' || t.id !== owner);
   const [query, search] = useState('');
   const targets = endpoints.filter((t) => t.domain === linkDomain[kind]);
   const rows = links.filter((r) => r.kind === kind);
@@ -120,11 +132,15 @@ export function LinkEditor(props: Props) {
       <LinkGroup {...props} kind="capital" />
       <LinkGroup {...props} kind="headquarters" />
       <LinkGroup {...props} kind="territory" />
+      <LinkGroup {...props} kind="alliance" />
+      <LinkGroup {...props} kind="war" />
+      <LinkGroup {...props} kind="tribute" />
     </>
   );
 }
 export function LinkList({ entry }: { entry: Entry }) {
-  const { universeId, domain, endpoints } = useCollection();
+  const { universeId, domain } = useCollection();
+  const endpoints = useEndpoints();
   const rows = related(entry, domain, endpoints);
   if (!rows.length) return null;
   return (
@@ -133,22 +149,32 @@ export function LinkList({ entry }: { entry: Entry }) {
         {rows.map(({ label, link, target }) => (
           <li
             className="flex flex-wrap items-center justify-between gap-x-3 py-1"
-            key={linkKey(link) + String(target?.id)}
+            key={linkKey(link) + String(target?.id) + label}
           >
             <span className="text-muted">{label}</span>
             {target && !target.trashed ? (
-              <a
-                className="link-row"
-                href={
-                  '/workspace/' +
-                  universeId +
-                  collectionPaths[target.domain] +
-                  '#entry/' +
-                  target.id
-                }
-              >
-                {target.name}
-              </a>
+              <span className="flex flex-wrap items-center gap-3">
+                <a
+                  className="link-row"
+                  href={
+                    '/workspace/' +
+                    universeId +
+                    collectionPaths[target.domain] +
+                    '#entry/' +
+                    target.id
+                  }
+                >
+                  {target.name}
+                </a>
+                {domain === 'faction' && target.domain === 'faction' && (
+                  <a
+                    className="link-row"
+                    href={'#edit/' + (link.target === entry.id ? target.id : entry.id)}
+                  >
+                    Edit diplomacy
+                  </a>
+                )}
+              </span>
             ) : (
               <span>Unavailable</span>
             )}
@@ -159,7 +185,8 @@ export function LinkList({ entry }: { entry: Entry }) {
   );
 }
 export function LinkImpact({ item }: { item: { id: string } }) {
-  const { state, domain, endpoints } = useCollection();
+  const { state, domain } = useCollection();
+  const endpoints = useEndpoints();
   const entry = state.entries.find((e) => e.id === item.id);
   if (!entry) return null;
   const rows = related(entry, domain, endpoints);
@@ -169,4 +196,12 @@ export function LinkImpact({ item }: { item: { id: string } }) {
       {rows.map((r) => r.label + ' · ' + (r.target?.name ?? 'Unavailable')).join(', ')}
     </p>
   ) : null;
+}
+
+function useEndpoints() {
+  const { domain, endpoints, state } = useCollection();
+  return useMemo(
+    () => (domain === 'faction' ? [...endpoints, ...diplomaticTargets(state.entries)] : endpoints),
+    [domain, endpoints, state.entries],
+  );
 }

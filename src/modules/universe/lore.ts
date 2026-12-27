@@ -109,7 +109,7 @@ function redactChanges(actor: Actor, id: string, domain: Domain, removed: string
     written,
     eq(p.actorId, actor.id),
     eq(p.universeId, id),
-    sql`((${p.kind} like ${domain + '.%'} and (json_extract(${p.after},'$.id') in ${erased} or (${domain}='faction' and (json_extract(${p.before},'$.profile.parentId') in ${erased} or json_extract(${p.after},'$.profile.parentId') in ${erased})))) or (${p.kind} like 'faction.%' and (exists(select 1 from json_each(${p.before},'$.profile.links') where ${matches}) or exists(select 1 from json_each(${p.after},'$.profile.links') where ${matches}))))`,
+    sql`(exists(select 1 from json_each(${p.before},'$.linked') where json_extract(value,'$.domain')=${domain} and json_extract(value,'$.id') in ${erased}) or (${p.kind} like ${domain + '.%'} and (json_extract(${p.after},'$.id') in ${erased} or (${domain}='faction' and (json_extract(${p.before},'$.profile.parentId') in ${erased} or json_extract(${p.after},'$.profile.parentId') in ${erased})))) or (${p.kind} like 'faction.%' and (exists(select 1 from json_each(${p.before},'$.profile.links') where ${matches}) or exists(select 1 from json_each(${p.after},'$.profile.links') where ${matches}))))`,
   );
   // Capture pending keys in the same guarded batch before erasure redacts the proposals.
   const image = sql<string>`json_extract(${p.after},'$.image')`;
@@ -119,7 +119,7 @@ function redactChanges(actor: Actor, id: string, domain: Domain, removed: string
     .where(
       and(
         affected,
-        eq(p.kind, domain + '.image'),
+        inArray(p.kind, imageKinds),
         eq(p.status, 'pending'),
         sql`${image} is not null`,
       ),
@@ -136,9 +136,7 @@ function redactChanges(actor: Actor, id: string, domain: Domain, removed: string
   return [
     pending,
     redact,
-    ...(domain === 'character' || domain === 'location'
-      ? [retireLinks(actor.id, id, domain, removed, written)]
-      : []),
+    ...(domain !== 'lore' ? [retireLinks(actor.id, id, domain, removed, written)] : []),
     ...(domain === 'faction' ? [detachParents(actor.id, id, removed, written)] : []),
   ] as const;
 }

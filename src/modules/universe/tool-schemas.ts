@@ -86,7 +86,7 @@ const descriptions = {
     'Read a faction or type with effective fields, ancestors and direct children. Lore mentions reference lore_detail IDs.',
   faction_trash: 'Search recoverable factions and types.',
   propose_faction:
-    'Use the factions version and a unique requestId. For creation use a lowercase UUID and create:true. Use profile.links for explicit member (assignments with optional rank, role, start, end and leader, omit assignments to retain history) or allegiance with target Character ID. Use Location targets for one capital, one headquarters and multiple territory links. Submit the full list to change it. Supply complete entries with aliases, status and parentId (null for roots) in profile. Optional founded and dissolved accept signed years or ISO dates. Restore and erase require review.',
+    'Use the factions version and a unique requestId. For creation use a lowercase UUID and create:true. Use profile.links for explicit member (assignments with optional rank, role, start, end and leader, omit assignments to retain history) or allegiance with target Character ID. Use Location targets for one capital, one headquarters and multiple territory links. Use Faction targets for alliance or war (symmetric, store once) and tribute (payer to recipient). Submit the full list to change it. Supply complete entries with aliases, status and parentId (null for roots) in profile. Optional founded and dissolved accept signed years or ISO dates. Restore and erase require review.',
   propose_faction_image:
     'Upload, crop or remove a private faction picture using the same limits as propose_lore_image.',
   location_types:
