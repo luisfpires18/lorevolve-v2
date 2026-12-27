@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { characterJourney } from '../character-journey.helpers.ts';
 import { loreJourney, journey as collectionJourney } from '../lore-journey.helpers.ts';
+import { factionJourney } from './dev-faction.mjs';
 import { locationJourney, foreignPlace } from './dev-location.mjs';
 import { connectMcp } from '../mcp.helpers.ts';
 import { referenceJourney } from '../reference-journey.helpers.ts';
@@ -220,6 +221,7 @@ async function journey() {
   await verifyCollection(a, b, id, foreign, 'lore');
   const places = await create(a, 'Location fixtures', true);
   await locationJourney(a, b, places, id, foreign, await foreignPlace(call));
+  await factionJourney(a, b, await create(a, 'Faction fixtures', true), foreign);
   const references = await create(a, 'Reference fixtures', true);
   const referencePath = '/workspace/' + references;
   const referenceClient = await connectMcp(a, references);
