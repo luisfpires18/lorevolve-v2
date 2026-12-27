@@ -1,5 +1,6 @@
 export {
   linkedFactions,
+  linkMatch,
   retireLinks,
   detachParents,
   factionMentions,

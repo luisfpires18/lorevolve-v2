@@ -4,6 +4,7 @@ import type { Entry } from '../lore';
 
 const id = z.uuid().lowercase();
 const currentLink = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.enum(['capital', 'headquarters', 'territory']), target: id }),
   z.strictObject({
     kind: z.literal('member'),
     target: id,
@@ -26,14 +27,21 @@ export const linksSchema = z
   .array(linkSchema)
   .max(500)
   .refine((rows) => new Set(rows.map(linkKey)).size === rows.length, 'Remove duplicate links.');
-export const linkKey = (r: FactionLink) => r.kind + ':' + r.target;
-export const linkDomain = { member: 'character', allegiance: 'character' } as const;
+export const linkKey = (r: FactionLink) =>
+  r.kind === 'capital' || r.kind === 'headquarters' ? r.kind : r.kind + ':' + r.target;
+export const linkDomain = {
+  member: 'character',
+  allegiance: 'character',
+  capital: 'location',
+  headquarters: 'location',
+  territory: 'location',
+} as const;
 export type LinkTarget = {
   id: string;
   name: string;
   aliases: string[];
   trashed: boolean;
-  domain: 'character' | 'faction';
+  domain: 'character' | 'faction' | 'location';
   links?: FactionLink[];
 };
 export function linksOf(item: unknown): FactionLink[] {
@@ -45,12 +53,15 @@ export function checkLinks(links: FactionLink[], prior: Entry | undefined, targe
   const saved = linksOf(prior);
   for (const link of links) {
     const target = targets.find((t) => t.domain === linkDomain[link.kind] && t.id === link.target);
-    if (!target) throw new Error('Choose an existing character.');
+    if (!target) throw new Error('Choose an existing ' + linkDomain[link.kind] + '.');
     if (target.trashed && !saved.some((r) => JSON.stringify(r) === JSON.stringify(link)))
-      throw new Error('Restore the character before changing this link.');
+      throw new Error('Restore the ' + linkDomain[link.kind] + ' before changing this link.');
   }
 }
 const labels = {
+  capital: ['Capital', 'Capital of'],
+  headquarters: ['Headquarters', 'Headquarters of'],
+  territory: ['Territory', 'Territory of'],
   member: ['Member', 'Member of'],
   allegiance: ['Allegiance from', 'Allegiance to'],
 } as const;

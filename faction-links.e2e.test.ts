@@ -95,3 +95,19 @@ test('add a member and separate allegiance then follow the inverse profile', asy
   await expect(page.getByText('Allegiance to')).toBeVisible();
   expect((await call('character_detail', { id: person.id })).relationships).toHaveLength(2);
 });
+
+test('share a place between capital, headquarters and territory', async ({ page }) => {
+  test.setTimeout(90000);
+  const { path, call, crown, propose, type } = await setup(page);
+  await propose(type, 'location');
+  await propose({ ...crown, profile: { ...crown.profile, parentId: null } }, 'location');
+  await page.goto(path + '/factions#entry/' + crown.id);
+  await link(page, 'Edit faction').click();
+  for (const name of ['Choose capital', 'Choose headquarters', 'Add territory'])
+    await page.getByLabel(name, { exact: true }).selectOption(crown.id);
+  await page.getByRole('button', { name: 'Save faction' }).click();
+  await expect(link(page, 'Crown')).toHaveCount(3);
+  await link(page, 'Crown').first().click();
+  await expect(page.getByText('Capital of', { exact: true })).toBeVisible();
+  expect((await call('location_detail', { id: crown.id })).relationships).toHaveLength(3);
+});

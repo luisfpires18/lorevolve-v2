@@ -136,6 +136,7 @@ async function reads(connection: Context['connection'], name: ReadTool, args: un
       const page = query(state, args);
       return { version, total: page.total, items: page.items.map(summary) };
     }
+    case 'location_detail':
     case 'character_detail':
     case 'faction_detail': {
       const { id } = schemas[name].parse(args);
