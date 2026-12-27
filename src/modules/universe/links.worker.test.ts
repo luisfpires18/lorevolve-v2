@@ -41,7 +41,7 @@ const entry = {
 };
 
 const person = { ...entry, name: 'Ada', profile: { aliases: ['Scout'], status: 'Canon' } };
-const member = { kind: 'member', target: person.id, rank: 'Captain' };
+const member = { kind: 'member', target: person.id, assignments: [{ rank: 'Captain' }] };
 const allegiance = { kind: 'allegiance', target: person.id };
 const group = (links: unknown[]) => ({
   ...entry,
@@ -127,4 +127,30 @@ it('erases character links and stales pending membership while the same-ID facti
   expect((await readCollection(owner, id, 'faction')).state.entries).toMatchObject([
     { id: person.id, profile: { links: [] } },
   ]);
+});
+
+it('retains shared leadership, rejoining and service when assignments are omitted', async () => {
+  const { id, version } = await fixture();
+  const other = { ...person, id: uuid(), name: 'Jo' };
+  const added = await saveLore(owner, id, version, [other], 'character');
+  const terms = [
+    { start: '10', end: '15', role: 'Scout' },
+    { start: '20', rank: 'Captain', leader: true },
+    { start: '20', role: 'Advisor' },
+  ];
+  const first = { ...member, assignments: terms };
+  const next = { ...member, target: other.id, assignments: [{ leader: true }] };
+  const result = await saveLore(owner, id, added.version, [type, group([first, next])], 'faction');
+  expect(result.errors).toEqual([]);
+  const edit = await saveLore(
+    owner,
+    id,
+    result.version,
+    [{ ...group([{ kind: 'member', target: person.id }, next]), create: false }],
+    'faction',
+  );
+  expect(edit.state.entries[0]).toMatchObject({ profile: { links: [first, next] } });
+  const state = (await readCollection(owner, id, 'character')).state;
+  const rows = readings(state, 'character', person.id, await endpoints(owner.id, id, 'character'));
+  expect(rows).toMatchObject([{ assignments: terms }]);
 });

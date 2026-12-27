@@ -95,3 +95,15 @@ it('moves branches independently of types and protects ancestry through Trash', 
   const erased = applyFaction(hidden, { op: 'erase', id: b.id }, []);
   expect(queryFactions(erased, { parentId: null }).items.map((x) => x.id)).toContain(e.id);
 });
+
+it('rejects repeated assignments and reversed known bounds without guessing a day', () => {
+  const valid = (assignments: unknown[]) =>
+    factionProfileSchema.safeParse({
+      ...profile,
+      links: [{ kind: 'member', target: uuid(), assignments }],
+    }).success;
+  expect(valid([])).toBe(false);
+  expect(valid([{ start: '-2', end: '-3' }])).toBe(false);
+  expect(valid([{ rank: 'Captain' }, { rank: 'Captain', leader: false }])).toBe(false);
+  expect(valid([{ start: '2024-12-30', end: '2024' }, { start: '-7' }])).toBe(true);
+});
