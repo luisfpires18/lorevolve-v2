@@ -1,3 +1,5 @@
+import { linksSchemaForRead } from '@/modules/faction';
+import { Service } from './assignments';
 import { useState } from 'react';
 import { related, linkKey, linkDomain, type FactionLink } from '@/modules/faction';
 import { folded, type Entry } from '@/modules/lore';
@@ -38,26 +40,13 @@ function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] 
               {person ? person.name + (person.trashed ? ' (in Trash)' : '') : 'Unavailable'}
             </legend>
             {row.kind === 'member' && !person?.trashed && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Field
-                  name={'rank-' + row.target}
-                  label="Rank"
-                  maxLength={160}
-                  value={row.rank ?? ''}
-                  onChange={(e) => {
-                    update({ ...row, rank: e.target.value });
-                  }}
-                />
-                <Field
-                  name={'role-' + row.target}
-                  label="Role"
-                  maxLength={160}
-                  value={row.role ?? ''}
-                  onChange={(e) => {
-                    update({ ...row, role: e.target.value });
-                  }}
-                />
-              </div>
+              <Service
+                id={row.target}
+                rows={row.assignments ?? [{}]}
+                change={(assignments) => {
+                  update({ ...row, assignments });
+                }}
+              />
             )}
             <Button
               variant="quiet"
@@ -65,7 +54,7 @@ function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] 
                 change(links.filter((r) => r !== row));
               }}
             >
-              {kind === 'member' ? 'Remove member' : 'Remove allegiance'}
+              {kind === 'member' ? 'Remove member and all assignments' : 'Remove allegiance'}
             </Button>
           </fieldset>
         );
@@ -89,7 +78,10 @@ function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] 
         value=""
         onChange={(target) => {
           if (target) {
-            change([...links, { kind, target }]);
+            change([
+              ...links,
+              kind === 'member' ? { kind, target, assignments: [{}] } : { kind, target },
+            ]);
             search('');
           }
         }}
@@ -98,8 +90,14 @@ function LinkGroup({ kind, links, change }: Props & { kind: FactionLink['kind'] 
   );
 }
 export function LinkEditor(props: Props) {
+  const result = linksSchemaForRead.safeParse(props.links);
   return (
     <>
+      {!result.success && (
+        <p role="alert" className="text-danger">
+          Check assignments for duplicate periods or invalid dates.
+        </p>
+      )}
       <LinkGroup {...props} kind="member" />
       <LinkGroup {...props} kind="allegiance" />
     </>

@@ -1,16 +1,26 @@
+import { assignments, describe } from './assignments';
 import { z } from 'zod';
 import type { Entry } from '../lore';
 
 const id = z.uuid().lowercase();
-export const linkSchema = z.discriminatedUnion('kind', [
+const currentLink = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('member'),
     target: id,
-    rank: z.string().trim().max(160).optional(),
-    role: z.string().trim().max(160).optional(),
+    assignments: assignments.optional(),
   }),
   z.strictObject({ kind: z.literal('allegiance'), target: id }),
 ]);
+// Older undated members held rank and role directly. Normalize before editing or reading.
+const undated = z
+  .strictObject({
+    kind: z.literal('member'),
+    target: id,
+    rank: z.string().optional(),
+    role: z.string().optional(),
+  })
+  .transform(({ kind, target, rank, role }) => ({ kind, target, assignments: [{ rank, role }] }));
+export const linkSchema = z.union([currentLink, undated]);
 export type FactionLink = z.infer<typeof linkSchema>;
 export const linksSchema = z
   .array(linkSchema)
@@ -46,7 +56,9 @@ const labels = {
 } as const;
 export function linkText(link: FactionLink, inverse = false) {
   const name = labels[link.kind][inverse ? 1 : 0];
-  return link.kind === 'member' ? [name, link.rank, link.role].filter(Boolean).join(' · ') : name;
+  return link.kind === 'member'
+    ? [name, ...(link.assignments ?? []).map(describe)].filter(Boolean).join(' · ')
+    : name;
 }
 export function related(entry: Entry, domain: string, targets: LinkTarget[]) {
   if (domain === 'faction')
@@ -60,4 +72,13 @@ export function related(entry: Entry, domain: string, targets: LinkTarget[]) {
       .filter((r) => linkDomain[r.kind] === domain && r.target === entry.id)
       .map((link) => ({ link, label: linkText(link, true), target })),
   );
+}
+
+export function service(links: FactionLink[], prior: Entry | undefined) {
+  const saved = linksOf(prior);
+  return links.map((row) => {
+    if (row.kind !== 'member' || row.assignments) return row;
+    const old = saved.find((r) => r.kind === 'member' && r.target === row.target);
+    return { ...row, assignments: old?.kind === 'member' ? (old.assignments ?? [{}]) : [{}] };
+  });
 }

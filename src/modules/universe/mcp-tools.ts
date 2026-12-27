@@ -1,4 +1,4 @@
-import { endpoints, readings } from './links';
+import { relationshipDetails } from './links';
 import { incomingMentions } from './mentions';
 import { schemas, picture, tools } from './tool-schemas';
 import { queryFactions } from '../faction';
@@ -139,17 +139,11 @@ async function reads(connection: Context['connection'], name: ReadTool, args: un
     case 'character_detail':
     case 'faction_detail': {
       const { id } = schemas[name].parse(args);
-      const links = readings(
-        state,
-        domain,
-        id,
-        await endpoints(connection.ownerId, connection.universeId, domain),
-      );
       const data =
         name === 'character_detail'
           ? { version, ...detail(state, id) }
           : profileRead(state, version, name, args);
-      return { ...data, relationships: links };
+      return { ...data, ...(await relationshipDetails(connection, state, domain, id)) };
     }
     case 'lore_detail':
       return { version, ...detail(state, schemas.lore_detail.parse(args).id) };

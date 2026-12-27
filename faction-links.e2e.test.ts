@@ -79,11 +79,19 @@ test('add a member and separate allegiance then follow the inverse profile', asy
   await page.getByLabel('Search characters for roster').fill('Rin alias');
   await page.getByLabel('Add member', { exact: true }).selectOption(person.id);
   await page.getByLabel('Rank', { exact: true }).fill('Captain');
+  await page.getByLabel('Start', { exact: true }).fill('10');
+  await page.getByLabel('End', { exact: true }).fill('15');
+  await page.getByRole('button', { name: 'Add assignment' }).click();
+  await page.getByLabel('Start', { exact: true }).last().fill('20');
+  await page.getByLabel('Leader', { exact: true }).last().check();
   await page.getByLabel('Add allegiance', { exact: true }).selectOption(person.id);
   await page.getByRole('button', { name: 'Save faction' }).click();
   await expect(link(page, 'Rin')).toHaveCount(2);
+  expect(await call('faction_detail', { id: crown.id })).toMatchObject({
+    leaders: [{ id: person.id, assignment: { start: '20', leader: true } }],
+  });
   await link(page, 'Rin').first().click();
-  await expect(page.getByText('Member of · Captain')).toBeVisible();
+  await expect(page.getByText('Member of · Captain · 10 – 15 · Leader · 20 – ?')).toBeVisible();
   await expect(page.getByText('Allegiance to')).toBeVisible();
   expect((await call('character_detail', { id: person.id })).relationships).toHaveLength(2);
 });

@@ -9,7 +9,8 @@ import {
   type Change,
 } from '../lore';
 
-import { checkLinks, type LinkTarget } from './links';
+export type { Assignment } from './assignments';
+import { linksOf, service, checkLinks, type LinkTarget } from './links';
 export {
   linksSchema as linksSchemaForRead,
   linksOf,
@@ -48,10 +49,10 @@ export function queryFactions(state: Lore, input: unknown) {
 }
 function preserveLinks(state: Lore, id: string, data: Faction['profile'], endpoints: LinkTarget[]) {
   const prior = state.entries.find((e) => e.id === id);
-  const links = data.links ?? (prior && isFaction(prior) ? prior.profile.links : undefined);
+  const links = data.links ?? (prior && isFaction(prior) ? linksOf(prior) : undefined);
   if (links) {
-    checkLinks(links, prior, endpoints);
-    data.links = links;
+    data.links = service(links, prior);
+    checkLinks(data.links, prior, endpoints);
   }
 }
 export function applyFaction(

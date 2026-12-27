@@ -1,4 +1,4 @@
-import { isFaction, factionProfileSchema, type Faction } from '@/modules/faction';
+import { linksOf, isFaction, factionProfileSchema, type Faction } from '@/modules/faction';
 import type { ZodError } from 'zod';
 import { useState } from 'react';
 import { isCharacter, profileSchema, type Profile } from '@/modules/character';
@@ -42,7 +42,7 @@ export function StatusPicker({
 
 function factionProfile(entry?: Entry): Faction['profile'] {
   return entry && isFaction(entry)
-    ? entry.profile
+    ? { ...entry.profile, links: linksOf(entry) }
     : { status: 'Idea', aliases: [], kind: 'faction', parentId: null };
 }
 function initialProfile(

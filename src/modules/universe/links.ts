@@ -30,10 +30,34 @@ export function readings(state: Lore, domain: Domain, id: string, targets: LinkT
   if (!entry) return [];
   return related(entry, domain, targets).map(({ link, label, target }) => ({
     kind: link.kind,
+    ...(link.kind === 'member' ? { assignments: link.assignments } : {}),
     label,
     domain: target?.domain,
     id: target?.id,
     name: target?.trashed ? undefined : target?.name,
     unavailable: !target || target.trashed,
   }));
+}
+
+function leaders(links: ReturnType<typeof readings>) {
+  return links.flatMap((link) =>
+    (link.assignments ?? [])
+      .filter((a) => 'leader' in a && a.leader && !link.unavailable)
+      .map((assignment) => ({ id: link.id, name: link.name, assignment })),
+  );
+}
+
+export async function relationshipDetails(
+  connection: { ownerId: string; universeId: string },
+  state: Lore,
+  domain: Domain,
+  id: string,
+) {
+  const relationships = readings(
+    state,
+    domain,
+    id,
+    await endpoints(connection.ownerId, connection.universeId, domain),
+  );
+  return { relationships, leaders: domain === 'faction' ? leaders(relationships) : undefined };
 }
