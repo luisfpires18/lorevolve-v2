@@ -96,6 +96,20 @@ it('moves branches independently of types and protects ancestry through Trash', 
   expect(queryFactions(erased, { parentId: null }).items.map((x) => x.id)).toContain(e.id);
 });
 
+it('accepts undated former territory and validates known control dates', () => {
+  const valid = (period: object) =>
+    factionProfileSchema.safeParse({
+      ...profile,
+      links: [{ kind: 'territory', target: uuid(), ...period }],
+    }).success;
+  expect(valid({})).toBe(true);
+  expect(valid({ former: true })).toBe(true);
+  expect(valid({ former: true, start: '-2', end: '1' })).toBe(true);
+  expect(valid({ former: true, start: '2', end: '1' })).toBe(false);
+  expect(valid({ end: '1' })).toBe(false);
+  expect(valid({ start: '2025-02-29' })).toBe(false);
+});
+
 it('rejects repeated assignments and reversed known bounds without guessing a day', () => {
   const valid = (assignments: unknown[]) =>
     factionProfileSchema.safeParse({

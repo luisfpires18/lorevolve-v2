@@ -1,4 +1,4 @@
-import { type Assignment } from '@/modules/faction';
+import { type Assignment, type FactionLink } from '@/modules/faction';
 import { historicalDate, chronological } from '@/modules/lore';
 import { Button } from '@/ui/button';
 import { Checkbox } from '@/ui/checkbox';
@@ -9,6 +9,49 @@ function error(row: Assignment, key: keyof typeof labels) {
   if (row[key] && !historicalDate.safeParse(row[key]).success) return 'Enter a year or YYYY-MM-DD.';
   if (key === 'end' && !chronological(row.start, row.end)) return 'End cannot precede start.';
 }
+export function TerritoryPeriod({
+  row,
+  change,
+}: {
+  row: Extract<FactionLink, { kind: 'territory' }>;
+  change: (next: typeof row) => void;
+}) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {!row.end && (
+        <Checkbox
+          checked={row.former ?? false}
+          onChange={(former) => {
+            change({ ...row, former });
+          }}
+        >
+          Former territory
+        </Checkbox>
+      )}
+      {row.end && (
+        <p className="text-sm text-muted">
+          Former territory. Clear the end date to mark this territory as current.
+        </p>
+      )}
+      <div className="grid gap-2 sm:col-span-2 sm:grid-cols-2">
+        {(['start', 'end'] as const).map((key) => (
+          <Field
+            key={key}
+            name={'territory-' + row.target + key}
+            label={'Control ' + key}
+            value={row[key] ?? ''}
+            error={error(row, key)}
+            onChange={(event) => {
+              const value = event.target.value || undefined;
+              change({ ...row, [key]: value, former: key === 'end' && value ? true : row.former });
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Service({
   id,
   rows,

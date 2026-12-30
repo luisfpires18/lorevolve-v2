@@ -53,6 +53,9 @@ export function readings(state: Lore, domain: Domain, id: string, targets: LinkT
   ).map(({ link, label, target }) => ({
     kind: link.kind,
     ...(link.kind === 'member' ? { assignments: link.assignments } : {}),
+    ...(link.kind === 'territory'
+      ? { former: link.former ?? false, start: link.start, end: link.end }
+      : {}),
     label,
     domain: target?.domain,
     id: target?.id,
