@@ -105,9 +105,25 @@ test('share a place between capital, headquarters and territory', async ({ page 
   await link(page, 'Edit faction').click();
   for (const name of ['Choose capital', 'Choose headquarters', 'Add territory'])
     await page.getByLabel(name, { exact: true }).selectOption(crown.id);
+  await page.getByLabel('Former territory').press('Space');
+  await page.getByLabel('Control start').fill('-25');
+  await page.getByLabel('Control end').fill('12');
+  for (const [width, colorScheme] of [
+    [390, 'dark'],
+    [1440, 'light'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.emulateMedia({ colorScheme });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
   await page.getByRole('button', { name: 'Save faction' }).click();
   await expect(link(page, 'Crown')).toHaveCount(3);
+  await expect(page.getByText('Former territory · -25 – 12', { exact: true })).toBeVisible();
   await link(page, 'Crown').first().click();
+  await expect(page.getByText('Former territory of · -25 – 12', { exact: true })).toBeVisible();
+  expect((await call('location_detail', { id: crown.id })).relationships).toContainEqual(
+    expect.objectContaining({ kind: 'territory', former: true, start: '-25', end: '12' }),
+  );
   await expect(page.getByText('Capital of', { exact: true })).toBeVisible();
   expect((await call('location_detail', { id: crown.id })).relationships).toHaveLength(3);
 });

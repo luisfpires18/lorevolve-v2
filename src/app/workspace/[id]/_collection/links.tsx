@@ -1,5 +1,5 @@
 import { linksSchemaForRead } from '@/modules/faction';
-import { Service } from './assignments';
+import { Service, TerritoryPeriod } from './assignments';
 import { useState, useMemo } from 'react';
 import {
   diplomaticTargets,
@@ -58,6 +58,7 @@ function LinkGroup({ kind, links, change, owner }: Props & { kind: FactionLink['
     <DetailSection title={title} icon="identity">
       {rows.map((row) => {
         const person = targets.find((t) => t.id === row.target);
+        const editable = !person?.trashed;
         const update = (next: FactionLink) => {
           change(links.map((r) => (r === row ? next : r)));
         };
@@ -66,7 +67,8 @@ function LinkGroup({ kind, links, change, owner }: Props & { kind: FactionLink['
             <legend className="mb-2 font-semibold">
               {person ? person.name + (person.trashed ? ' (in Trash)' : '') : 'Unavailable'}
             </legend>
-            {row.kind === 'member' && !person?.trashed && (
+            {row.kind === 'territory' && editable && <TerritoryPeriod row={row} change={update} />}
+            {row.kind === 'member' && editable && (
               <Service
                 id={row.target}
                 rows={row.assignments ?? [{}]}
@@ -124,7 +126,7 @@ export function LinkEditor(props: Props) {
     <>
       {!result.success && (
         <p role="alert" className="text-danger">
-          Check assignments for duplicate periods or invalid dates.
+          Check for duplicate links, repeated assignments or invalid dates.
         </p>
       )}
       <LinkGroup {...props} kind="member" />

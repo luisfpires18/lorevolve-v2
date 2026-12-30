@@ -1,11 +1,21 @@
 import { assignments, describe } from './assignments';
 import { z } from 'zod';
-import type { Entry } from '../lore';
+import { historicalDate, chronological, type Entry } from '../lore';
 
 const id = z.uuid().lowercase();
 const currentLink = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.enum(['alliance', 'war', 'tribute']), target: id }),
-  z.strictObject({ kind: z.enum(['capital', 'headquarters', 'territory']), target: id }),
+  z.strictObject({ kind: z.enum(['capital', 'headquarters']), target: id }),
+  z
+    .strictObject({
+      kind: z.literal('territory'),
+      target: id,
+      former: z.boolean().optional(),
+      start: historicalDate.optional(),
+      end: historicalDate.optional(),
+    })
+    .refine((r) => !r.end || r.former, 'Only former territories can have an end date.')
+    .refine((r) => chronological(r.start, r.end), 'End cannot precede start.'),
   z.strictObject({
     kind: z.literal('member'),
     target: id,
@@ -74,6 +84,10 @@ const labels = {
 } as const;
 export function linkText(link: FactionLink, inverse = false) {
   const name = labels[link.kind][inverse ? 1 : 0];
+  if (link.kind === 'territory') {
+    const title = link.former ? (inverse ? 'Former territory of' : 'Former territory') : name;
+    return [title, describe({ start: link.start, end: link.end })].filter(Boolean).join(' · ');
+  }
   return link.kind === 'member'
     ? [name, ...(link.assignments ?? []).map(describe)].filter(Boolean).join(' · ')
     : name;
